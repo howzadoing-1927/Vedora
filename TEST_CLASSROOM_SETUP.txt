@@ -1,0 +1,145 @@
+================================================================================
+  MATHEO — TEST CLASSROOM SETUP (share this file on WhatsApp)
+================================================================================
+
+SUMMARY
+-------
+Fake teacher + 2 students + Class 12A, pre-enrolled, onboarding complete.
+Ready for classroom and teacher feature testing on localhost.
+
+
+================================================================================
+  COPY-PASTE THIS INTO CURSOR AGENT
+================================================================================
+
+Set up the Matheo test classroom for local development.
+I already have my .env file at the repo root.
+
+1. Check out branch cursor/test-classroom-setup-1998 (or merge PR #9)
+2. npm install
+3. npm run db:migrate
+4. npm run db:seed-test-classroom
+5. npm run dev          # web-only: server + Vite (fast, good for classroom UI)
+   # OR npm run dev:full # if testing math-helper / solver features
+6. Verify http://localhost:5173/login and http://localhost:4000/api/v1/health return 200
+7. Log in as test.teacher@vedora.local / password1234 and confirm Class 12A appears
+
+
+================================================================================
+  PREREQUISITES
+================================================================================
+
+- Node >= 20, npm >= 10
+- .env file at repo root (you already have this)
+- Postgres + Redis:
+    docker compose up -d
+    OR local Postgres via: npm run db:up
+- Recommended in .env for dev without Redis:
+    REDIS_MOCK=true
+- Recommended dev speed flags (see .env.example):
+    SKIP_LEGACY_CLEANUP=1
+    SKIP_NCERT_PRACTICE=1
+
+
+================================================================================
+  COMMANDS (run in order)
+================================================================================
+
+git fetch origin
+git checkout cursor/test-classroom-setup-1998
+npm install
+npm run db:migrate
+npm run db:seed-test-classroom
+npm run dev
+
+Seed script:  server/prisma/seed-test-classroom.ts
+NPM script:   npm run db:seed-test-classroom
+
+
+================================================================================
+  TEST ACCOUNTS
+================================================================================
+
+Teacher:    test.teacher@vedora.local    /  password1234
+Student 1:  test.student1@vedora.local   /  password1234
+Student 2:  test.student2@vedora.local   /  password1234
+
+
+================================================================================
+  CLASS DETAILS
+================================================================================
+
+Name:       Class 12A
+Join code:  TST-12A1
+Subject:    math (Class 12)
+Students:   Both pre-enrolled (ACTIVE status)
+
+
+================================================================================
+  URLS (always include :5173)
+================================================================================
+
+Login:         http://localhost:5173/login
+Teacher home:  http://localhost:5173/app/teacher
+Student home:  http://localhost:5173/app
+Join class:    http://localhost:5173/app/join-class/TST-12A1
+API:           http://localhost:4000/api/v1
+API health:    http://localhost:4000/api/v1/health
+
+
+================================================================================
+  WHAT TO TEST WITH EACH DEV MODE
+================================================================================
+
+npm run dev (web-only, default — fast)
+  - Teacher login and class picker
+  - Class hub, students list, worksheets list
+  - Homework grading UI, student navigation
+  - Join class flow
+
+npm run dev:full (adds math-helper Python solver)
+  - Everything above, plus math solver features
+  - Requires MATH_HELPER_URL in .env
+  - Run once if needed: npm run math-helper:install
+
+Features that need real API keys in your .env:
+  - Worksheet AI upload/edit     -> AZURE_OPENAI_* or AI_LLM_API_KEY
+  - Quick Worksheet KB planner   -> KB_DATABASE_URL
+  - Google Sign-In               -> GOOGLE_CLIENT_ID + VITE_GOOGLE_CLIENT_ID
+
+
+================================================================================
+  TROUBLESHOOTING
+================================================================================
+
+Safari stuck on "Loading..."
+  -> Use full URL: http://localhost:5173/login
+  -> Do NOT type bare "localhost" (Safari shows Start Page, not the app)
+
+Migrate fails: "Could not find initdb"
+  -> Use Docker: docker compose up -d
+  -> OR set PG_BIN_DIR (Linux example):
+     export PG_BIN_DIR=/usr/lib/postgresql/16/bin
+
+Server slow on every restart
+  -> After first boot, logs should show:
+     "Concepts already in sync (79/79) — skipping"
+  -> Add SKIP_LEGACY_CLEANUP=1 and SKIP_NCERT_PRACTICE=1 to .env
+
+Re-seed test data anytime (safe, idempotent):
+  npm run db:seed-test-classroom
+
+
+================================================================================
+  BRANCH / PR
+================================================================================
+
+Branch:  cursor/test-classroom-setup-1998
+PR:      https://github.com/howzadoing-1927/matheomycopy/pull/9
+
+Includes:
+  - Test classroom seed (this setup)
+  - Safari infinite-loading fix
+  - Local dev performance improvements (faster npm run dev)
+
+================================================================================
