@@ -2,6 +2,7 @@ import axios, { AxiosError, AxiosRequestConfig } from 'axios';
 import { notifySessionExpired } from './auth-session';
 
 const API_BASE = (import.meta as any).env?.VITE_API_BASE_URL ?? '/api/v1';
+const API_TIMEOUT_MS = 15_000;
 
 function isAuthEndpoint(url?: string): boolean {
   if (!url) return false;
@@ -11,6 +12,7 @@ function isAuthEndpoint(url?: string): boolean {
 export const api = axios.create({
   baseURL: API_BASE,
   withCredentials: false,
+  timeout: API_TIMEOUT_MS,
 });
 
 const TOKEN_KEY = 'mathema.access';
@@ -142,6 +144,7 @@ api.interceptors.response.use(
           headers: {
             'X-Device-Id': getDeviceId(),
           },
+          timeout: API_TIMEOUT_MS,
         });
         const access = data.data.accessToken;
         const refresh = data.data.refreshToken;
@@ -232,6 +235,7 @@ export async function postStream<T>(
           headers: {
             'X-Device-Id': getDeviceId(),
           },
+          timeout: API_TIMEOUT_MS,
         });
         tokens.set(data.data.accessToken, data.data.refreshToken);
         res = await send();

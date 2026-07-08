@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import type { ConnectionOptions } from 'bullmq';
-import { createRedisClient } from '../redis/redis-client.factory';
+import { createRedisOrMockClient } from '../redis/redis-client.factory';
 
 @Module({
   imports: [
@@ -14,7 +14,7 @@ import { createRedisClient } from '../redis/redis-client.factory';
         prefix: '{bull}',
         // Cast needed: bullmq bundles its own ioredis copy whose types differ
         // slightly from the app-level ioredis; the runtime API is compatible.
-        connection: createRedisClient(config, { forBullmq: true }) as unknown as ConnectionOptions,
+        connection: createRedisOrMockClient(config, { forBullmq: true }) as unknown as ConnectionOptions,
       }),
       inject: [ConfigService],
     }),

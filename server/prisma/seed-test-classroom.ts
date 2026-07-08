@@ -202,7 +202,7 @@ function printCredentials() {
   console.log(`  Name:      ${CLASS_NAME}`);
   console.log(`  Join code: ${JOIN_CODE}`);
   console.log('\nURLs:\n');
-  console.log('  Login:         http://localhost:5173/login');
+  console.log('  Login:         http://localhost:5173/login   (must include :5173)');
   console.log('  Teacher home:  http://localhost:5173/app/teacher');
   console.log('  Student home:  http://localhost:5173/app');
   console.log(`  Join class:    http://localhost:5173/app/join-class/${JOIN_CODE}`);

@@ -38,6 +38,16 @@ const DEMO_PASSWORD = (import.meta as any).env?.VITE_DEMO_PASSWORD ?? 'password1
 
 const APP_HOME = '/app';
 const TEACHER_HOME = '/app/teacher';
+const AUTH_INIT_TIMEOUT_MS = 12_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('Auth init timed out')), ms),
+    ),
+  ]);
+}
 
 export function getHomePathForRole(role?: Me['role']) {
   return role === 'TEACHER' || role === 'ADMIN' ? TEACHER_HOME : APP_HOME;
@@ -119,14 +129,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       try {
-        if (shouldRefreshAccessToken(access)) {
-          const t = await post<{ accessToken: string; refreshToken: string }>('/auth/refresh', {
+        const restoreSession = shouldRefreshAccessToken(access)
+          ? post<{ accessToken: string; refreshToken: string }>('/auth/refresh', {
             refreshToken: refresh,
-          });
-          await establishSession(t.accessToken, t.refreshToken);
-        } else {
-          await establishSession(access, refresh);
-        }
+          }).then((t) => establishSession(t.accessToken, t.refreshToken))
+          : establishSession(access, refresh);
+        await withTimeout(restoreSession, AUTH_INIT_TIMEOUT_MS);
       } catch {
         clearSession();
       } finally {

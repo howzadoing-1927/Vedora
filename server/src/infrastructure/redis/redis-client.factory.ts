@@ -1,6 +1,18 @@
 import { ConfigService } from '@nestjs/config';
 import Redis, { Cluster, type ClusterOptions } from 'ioredis';
 
+export function createRedisOrMockClient(
+  config: ConfigService,
+  { forBullmq = false }: { forBullmq?: boolean } = {},
+): Redis | Cluster {
+  if (process.env.REDIS_MOCK === 'true') {
+    const RedisMock = require('ioredis-mock');
+    const MockCtor = (RedisMock.default ?? RedisMock) as new () => Redis;
+    return new MockCtor();
+  }
+  return createRedisClient(config, { forBullmq });
+}
+
 /**
  * Builds an ioredis client from the `redis` config namespace.
  *
