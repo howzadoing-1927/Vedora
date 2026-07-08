@@ -1,55 +1,66 @@
-import { useQuery } from '@tanstack/react-query';
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { fetchMe } from '../../lib/queries';
+import { useAuth } from '../../context/AuthContext';
 import { HomeScreen } from '../../components/main/HomeScreen';
 import ClassHubPage from './ClassHubPage';
-import ClassDashboardPage from './ClassDashboardPage';
-import ClassHomeworkPage from './ClassHomeworkPage';
-import ClassHomeworkAttemptPage from './ClassHomeworkAttemptPage';
-import ClassResultsPage from './ClassResultsPage';
-import ClassCorrectorPage from './ClassCorrectorPage';
-import ClassSolverPage, { ClassLibraryPage, ClassTestsPage } from './ClassToolPages';
-import { GeneratedAssessmentScreen } from '../../components/main/GeneratedAssessmentScreen';
-import { AssessmentPlayScreen } from '../../components/main/AssessmentPlayScreen';
-import { AssessmentResultScreen } from '../../components/main/AssessmentResultScreen';
-import { CustomQuestionPaperScreen } from '../../components/main/CustomQuestionPaperScreen';
-import { MockExamPlayScreen } from '../../components/main/MockExamPlayScreen';
-import { MockResultDetailScreen } from '../../components/main/MockResultDetailScreen';
+
+const ClassDashboardPage = lazy(() => import('./ClassDashboardPage'));
+const ClassHomeworkPage = lazy(() => import('./ClassHomeworkPage'));
+const ClassHomeworkAttemptPage = lazy(() => import('./ClassHomeworkAttemptPage'));
+const ClassResultsPage = lazy(() => import('./ClassResultsPage'));
+const ClassCorrectorPage = lazy(() => import('./ClassCorrectorPage'));
+const ClassSolverPage = lazy(() => import('./ClassToolPages').then((m) => ({ default: m.default })));
+const ClassLibraryPage = lazy(() => import('./ClassToolPages').then((m) => ({ default: m.ClassLibraryPage })));
+const ClassTestsPage = lazy(() => import('./ClassToolPages').then((m) => ({ default: m.ClassTestsPage })));
+const GeneratedAssessmentScreen = lazy(() => import('../../components/main/GeneratedAssessmentScreen').then((m) => ({ default: m.GeneratedAssessmentScreen })));
+const AssessmentPlayScreen = lazy(() => import('../../components/main/AssessmentPlayScreen').then((m) => ({ default: m.AssessmentPlayScreen })));
+const AssessmentResultScreen = lazy(() => import('../../components/main/AssessmentResultScreen').then((m) => ({ default: m.AssessmentResultScreen })));
+const CustomQuestionPaperScreen = lazy(() => import('../../components/main/CustomQuestionPaperScreen').then((m) => ({ default: m.CustomQuestionPaperScreen })));
+const MockExamPlayScreen = lazy(() => import('../../components/main/MockExamPlayScreen').then((m) => ({ default: m.MockExamPlayScreen })));
+const MockResultDetailScreen = lazy(() => import('../../components/main/MockResultDetailScreen').then((m) => ({ default: m.MockResultDetailScreen })));
+
+function RouteFallback() {
+  return <div className="student-class-page">Loading…</div>;
+}
+
+function LazyScreen({ children }: { children: JSX.Element }) {
+  return <Suspense fallback={<RouteFallback />}>{children}</Suspense>;
+}
 
 function StudentHomeEntry() {
-  const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
-  if (me.isLoading) return <div className="student-class-page">Loading…</div>;
-  if (me.data?.role === 'STUDENT') return <ClassHubPage />;
+  const { user, ready } = useAuth();
+  if (!ready) return <div className="student-class-page">Loading…</div>;
+  if (user?.role === 'STUDENT') return <ClassHubPage />;
   return <HomeScreen />;
 }
 
 function StudentGlobalRedirect() {
-  const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
-  if (me.isLoading) return null;
-  if (me.data?.role === 'STUDENT') return <Navigate to="/app" replace />;
+  const { user, ready } = useAuth();
+  if (!ready) return null;
+  if (user?.role === 'STUDENT') return <Navigate to="/app" replace />;
   return null;
 }
 
 export function StudentClassRoutes() {
   return (
     <Routes>
-      <Route index element={<ClassDashboardPage />} />
-      <Route path="homework" element={<ClassHomeworkPage />} />
-      <Route path="homework/:assignmentId/attempt" element={<ClassHomeworkAttemptPage />} />
-      <Route path="corrector" element={<ClassCorrectorPage />} />
-      <Route path="solve" element={<ClassSolverPage />} />
-      <Route path="notes" element={<ClassLibraryPage />} />
-      <Route path="results" element={<ClassResultsPage />} />
-      <Route path="mocks" element={<ClassTestsPage />} />
-      <Route path="mocks/generated" element={<GeneratedAssessmentScreen />} />
-      <Route path="mocks/play-assessment/:sessionId" element={<AssessmentPlayScreen />} />
-      <Route path="mocks/assessment-result/:sessionId" element={<AssessmentResultScreen />} />
-      <Route path="mocks/custom-paper" element={<CustomQuestionPaperScreen />} />
-      <Route path="mocks/play/:resultId" element={<MockExamPlayScreen />} />
-      <Route path="mocks/result/:resultId" element={<MockResultDetailScreen />} />
+      <Route index element={<LazyScreen><ClassDashboardPage /></LazyScreen>} />
+      <Route path="homework" element={<LazyScreen><ClassHomeworkPage /></LazyScreen>} />
+      <Route path="homework/:assignmentId/attempt" element={<LazyScreen><ClassHomeworkAttemptPage /></LazyScreen>} />
+      <Route path="corrector" element={<LazyScreen><ClassCorrectorPage /></LazyScreen>} />
+      <Route path="solve" element={<LazyScreen><ClassSolverPage /></LazyScreen>} />
+      <Route path="notes" element={<LazyScreen><ClassLibraryPage /></LazyScreen>} />
+      <Route path="results" element={<LazyScreen><ClassResultsPage /></LazyScreen>} />
+      <Route path="mocks" element={<LazyScreen><ClassTestsPage /></LazyScreen>} />
+      <Route path="mocks/generated" element={<LazyScreen><GeneratedAssessmentScreen /></LazyScreen>} />
+      <Route path="mocks/play-assessment/:sessionId" element={<LazyScreen><AssessmentPlayScreen /></LazyScreen>} />
+      <Route path="mocks/assessment-result/:sessionId" element={<LazyScreen><AssessmentResultScreen /></LazyScreen>} />
+      <Route path="mocks/custom-paper" element={<LazyScreen><CustomQuestionPaperScreen /></LazyScreen>} />
+      <Route path="mocks/play/:resultId" element={<LazyScreen><MockExamPlayScreen /></LazyScreen>} />
+      <Route path="mocks/result/:resultId" element={<LazyScreen><MockResultDetailScreen /></LazyScreen>} />
       <Route path="*" element={<Navigate to="." replace />} />
     </Routes>
   );
 }
 
-export { StudentHomeEntry };
+export { StudentHomeEntry, StudentGlobalRedirect };

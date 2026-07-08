@@ -1,8 +1,7 @@
 import { ArrowLeft, CircleHelp, Settings } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { vedoraLogoUrl } from '@/lib/brandAssets';
-import { fetchMe } from '@/lib/queries';
+import { useAuth } from '../../context/AuthContext';
 import { getInitials } from '@/lib/user-name';
 
 const SUPPORT_EMAIL = 'support@edvera.app';
@@ -10,8 +9,8 @@ const SUPPORT_EMAIL = 'support@edvera.app';
 export function HubChrome() {
   const navigate = useNavigate();
   const location = useLocation();
-  const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
-  const initials = getInitials(me.data?.name);
+  const { user } = useAuth();
+  const initials = getInitials(user?.name);
   const showBack = location.pathname !== '/app';
 
   return (

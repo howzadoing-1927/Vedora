@@ -2,13 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import { ClassLayout } from '../../components/student/ClassLayout';
 import { AssignmentReportCard, ClassResultsEmpty } from '../../components/student/StudentGradingReportPanel';
-import { fetchMe, fetchStudentClassPortal } from '../../lib/queries';
+import { useAuth } from '../../context/AuthContext';
+import { fetchStudentClassPortal } from '../../lib/queries';
 import { buildTeacherClassName } from '../../lib/teacherClassroom';
 import { getFirstName } from '../../lib/user-name';
 
 export default function ClassResultsPage() {
   const { classId = '' } = useParams();
-  const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
+  const { user } = useAuth();
   const portal = useQuery({
     queryKey: ['student-class-portal', classId],
     queryFn: () => fetchStudentClassPortal(classId),
@@ -24,7 +25,7 @@ export default function ClassResultsPage() {
       return bTime - aTime;
     });
 
-  const firstName = getFirstName(me.data?.name, 'Student');
+  const firstName = getFirstName(user?.name, 'Student');
 
   return (
     <ClassLayout>

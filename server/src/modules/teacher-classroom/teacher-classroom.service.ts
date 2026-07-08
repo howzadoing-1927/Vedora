@@ -133,24 +133,25 @@ export class TeacherClassroomService {
       },
     });
 
-    return Promise.all(classes.map(async (classRoom) => {
+    const allStudentIds = [...new Set(classes.flatMap((classRoom) =>
+      classRoom.enrollments.map((row) => row.studentId),
+    ))];
+    const weakTrajectories = allStudentIds.length
+      ? await this.prisma.masteryTrajectory.findMany({
+          where: {
+            userId: { in: allStudentIds },
+            masteryScore: { lt: 60 },
+          },
+          select: { userId: true, masteryScore: true },
+        })
+      : [];
+
+    return classes.map((classRoom) => {
       const studentIds = classRoom.enrollments.map((row) => row.studentId);
-      const weakConceptCount = studentIds.length
-        ? await this.prisma.masteryTrajectory.count({
-            where: {
-              userId: { in: studentIds },
-              masteryScore: { lt: 60 },
-            },
-          })
-        : 0;
-      const veryWeakConceptCount = studentIds.length
-        ? await this.prisma.masteryTrajectory.count({
-            where: {
-              userId: { in: studentIds },
-              masteryScore: { lt: 35 },
-            },
-          })
-        : 0;
+      const studentSet = new Set(studentIds);
+      const classTrajectories = weakTrajectories.filter((row) => studentSet.has(row.userId));
+      const weakConceptCount = classTrajectories.length;
+      const veryWeakConceptCount = classTrajectories.filter((row) => row.masteryScore < 35).length;
 
       return this.toClassRow({
         ...classRoom,
@@ -161,7 +162,7 @@ export class TeacherClassroomService {
         veryWeakConceptCount,
         announcementCount: classRoom._count.announcements,
       });
-    }));
+    });
   }
 
   async createClass(userId: string, dto: CreateClassDto) {
@@ -238,22 +239,17 @@ export class TeacherClassroomService {
       },
     });
     const studentIds = counts.enrollments.map((row) => row.studentId);
-    const weakConceptCount = studentIds.length
-      ? await this.prisma.masteryTrajectory.count({
+    const weakTrajectories = studentIds.length
+      ? await this.prisma.masteryTrajectory.findMany({
           where: {
             userId: { in: studentIds },
             masteryScore: { lt: 60 },
           },
+          select: { masteryScore: true },
         })
-      : 0;
-    const veryWeakConceptCount = studentIds.length
-      ? await this.prisma.masteryTrajectory.count({
-          where: {
-            userId: { in: studentIds },
-            masteryScore: { lt: 35 },
-          },
-        })
-      : 0;
+      : [];
+    const weakConceptCount = weakTrajectories.length;
+    const veryWeakConceptCount = weakTrajectories.filter((row) => row.masteryScore < 35).length;
     return this.toClassRow({
       ...classRoom,
       _count: counts._count,

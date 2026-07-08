@@ -5,7 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { fetchConceptLessons, fetchMe, type ConceptLessonSummary, type NcertClass } from '../../lib/queries';
+import { fetchConceptLessons, type ConceptLessonSummary, type NcertClass } from '../../lib/queries';
+import { useAuth } from '../../context/AuthContext';
 import { AppScaffold } from './AppScaffold';
 import { CurriculumModuleCard } from './curriculum/CurriculumModuleCard';
 import { TabBar } from './TabBar';
@@ -94,15 +95,15 @@ function dedupeLessons(lessons: ConceptLessonSummary[]) {
 
 export function LearnScreen() {
   const navigate = useNavigate();
-  const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
+  const { user } = useAuth();
   const [ncertClass, setNcertClass] = useState<NcertClass>('CLASS_11');
   const [filter, setFilter] = useState<LessonFilter>('all');
 
   useEffect(() => {
-    if (me.data?.gradeLevel && classOrder.includes(me.data.gradeLevel)) {
-      setNcertClass(me.data.gradeLevel);
+    if (user?.gradeLevel && classOrder.includes(user.gradeLevel)) {
+      setNcertClass(user.gradeLevel);
     }
-  }, [me.data?.gradeLevel]);
+  }, [user?.gradeLevel]);
 
   const lessons = useQuery({
     queryKey: ['lessons', ncertClass],

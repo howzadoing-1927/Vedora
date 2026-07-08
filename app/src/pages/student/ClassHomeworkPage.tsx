@@ -47,6 +47,7 @@ export default function ClassHomeworkPage() {
     queryFn: () => fetchStudentClassPortal(classId),
     enabled: !!classId,
     refetchInterval: (query) => {
+      if (import.meta.env.DEV) return false;
       const items = query.state.data?.assignments ?? [];
       const needsPoll = items.some((assignment) => {
         const gradingStatus = assignment.submission?.gradingStatus;

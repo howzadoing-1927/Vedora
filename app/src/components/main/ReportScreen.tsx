@@ -5,12 +5,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   fetchAchievements,
-  fetchMe,
   fetchMentorMessage,
   fetchNextFocus,
   fetchReportCurrent,
   fetchTimeVsAccuracy,
 } from '../../lib/queries';
+import { useAuth } from '../../context/AuthContext';
 import {
   AppScaffold,
   AppTopBar,
@@ -23,14 +23,14 @@ import { TabBar } from './TabBar';
 import { getDisplayName, getFirstName } from '../../lib/user-name';
 
 export function ReportScreen() {
-  const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
+  const { user } = useAuth();
   const cur = useQuery({ queryKey: ['report-current'], queryFn: fetchReportCurrent });
   const tva = useQuery({ queryKey: ['tva'], queryFn: fetchTimeVsAccuracy });
   const nfx = useQuery({ queryKey: ['next-focus'], queryFn: fetchNextFocus });
   const ach = useQuery({ queryKey: ['achievements'], queryFn: fetchAchievements });
   const mentor = useQuery({ queryKey: ['mentor'], queryFn: fetchMentorMessage });
 
-  const userName = getFirstName(me.data?.name, 'friend');
+  const userName = getFirstName(user?.name, 'friend');
   const today = new Date();
   const weekStart = new Date(today);
   weekStart.setDate(today.getDate() - today.getDay() + 1);
@@ -54,7 +54,7 @@ export function ReportScreen() {
 
   return (
     <AppScaffold footer={<TabBar />}>
-      <AppTopBar contextIcon={<BarChart3 size={12} />} contextLabel="Weekly report" name={getDisplayName(me.data?.name, '')} />
+      <AppTopBar contextIcon={<BarChart3 size={12} />} contextLabel="Weekly report" name={getDisplayName(user?.name, '')} />
 
       <PageIntro
         eyebrow={weekLabel}

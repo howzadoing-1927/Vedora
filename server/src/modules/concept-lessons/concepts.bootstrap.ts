@@ -44,6 +44,16 @@ export class ConceptsBootstrap implements OnModuleInit {
    * 79 챕터 → Concept upsert + Problem↔Concept 자동 link (unit/subUnit 기반).
    */
   private async sync(): Promise<void> {
+    if (process.env.FORCE_CONCEPT_SYNC !== '1') {
+      const conceptCount = await this.prisma.concept.count();
+      if (conceptCount >= NCERT_CHAPTERS.length) {
+        this.logger.log(
+          `Concepts already in sync (${conceptCount}/${NCERT_CHAPTERS.length}) — skipping. Set FORCE_CONCEPT_SYNC=1 to force.`,
+        );
+        return;
+      }
+    }
+
     // 1) 챕터 → Concept upsert. ConceptLesson 의 unitId 를 참고해 Concept.unitId 도 채움.
     let upserted = 0;
     for (const ch of NCERT_CHAPTERS) {

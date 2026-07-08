@@ -1,25 +1,41 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { AdminDraftEditorScreen } from '../components/admin/AdminDraftEditorScreen';
-import { AdminDraftListScreen } from '../components/admin/AdminDraftListScreen';
-import { AdminIngestScreen } from '../components/admin/AdminIngestScreen';
-import { CustomQuestionPaperScreen } from '../components/main/CustomQuestionPaperScreen';
-import { GeneratedAssessmentScreen } from '../components/main/GeneratedAssessmentScreen';
-import { AssessmentPlayScreen } from '../components/main/AssessmentPlayScreen';
-import { AssessmentResultScreen } from '../components/main/AssessmentResultScreen';
-import { MathHelperScreen } from '../components/main/MathHelperScreen';
-import { MeScreen } from '../components/main/MeScreen';
-import { MockExamPlayScreen } from '../components/main/MockExamPlayScreen';
-import { MockResultDetailScreen } from '../components/main/MockResultDetailScreen';
-import { MocksScreen } from '../components/main/MocksScreen';
-import { NotesListScreen } from '../components/main/NotesListScreen';
-import { ReportScreen } from '../components/main/ReportScreen';
-import { SettingsScreen } from '../components/main/SettingsScreen';
-import { UploadProblemScreen } from '../components/main/UploadProblemModal';
-import JoinClassPage from './JoinClassPage';
 import { HubLayout } from '../components/student/HubLayout';
-import { StudentClassRoutes, StudentHomeEntry } from './student/StudentAppRoutes';
 import { StudentAwareScreen, StudentOnlyRedirect } from './student/StudentRouteGuards';
+import { StudentHomeEntry } from './student/StudentAppRoutes';
 import '../styles/student-shell.css';
+
+const AdminDraftEditorScreen = lazy(() => import('../components/admin/AdminDraftEditorScreen').then((m) => ({ default: m.AdminDraftEditorScreen })));
+const AdminDraftListScreen = lazy(() => import('../components/admin/AdminDraftListScreen').then((m) => ({ default: m.AdminDraftListScreen })));
+const AdminIngestScreen = lazy(() => import('../components/admin/AdminIngestScreen').then((m) => ({ default: m.AdminIngestScreen })));
+const CustomQuestionPaperScreen = lazy(() => import('../components/main/CustomQuestionPaperScreen').then((m) => ({ default: m.CustomQuestionPaperScreen })));
+const GeneratedAssessmentScreen = lazy(() => import('../components/main/GeneratedAssessmentScreen').then((m) => ({ default: m.GeneratedAssessmentScreen })));
+const AssessmentPlayScreen = lazy(() => import('../components/main/AssessmentPlayScreen').then((m) => ({ default: m.AssessmentPlayScreen })));
+const AssessmentResultScreen = lazy(() => import('../components/main/AssessmentResultScreen').then((m) => ({ default: m.AssessmentResultScreen })));
+const MathHelperScreen = lazy(() => import('../components/main/MathHelperScreen').then((m) => ({ default: m.MathHelperScreen })));
+const MeScreen = lazy(() => import('../components/main/MeScreen').then((m) => ({ default: m.MeScreen })));
+const MockExamPlayScreen = lazy(() => import('../components/main/MockExamPlayScreen').then((m) => ({ default: m.MockExamPlayScreen })));
+const MockResultDetailScreen = lazy(() => import('../components/main/MockResultDetailScreen').then((m) => ({ default: m.MockResultDetailScreen })));
+const MocksScreen = lazy(() => import('../components/main/MocksScreen').then((m) => ({ default: m.MocksScreen })));
+const NotesListScreen = lazy(() => import('../components/main/NotesListScreen').then((m) => ({ default: m.NotesListScreen })));
+const ReportScreen = lazy(() => import('../components/main/ReportScreen').then((m) => ({ default: m.ReportScreen })));
+const SettingsScreen = lazy(() => import('../components/main/SettingsScreen').then((m) => ({ default: m.SettingsScreen })));
+const UploadProblemScreen = lazy(() => import('../components/main/UploadProblemModal').then((m) => ({ default: m.UploadProblemScreen })));
+const JoinClassPage = lazy(() => import('./JoinClassPage'));
+const StudentClassRoutes = lazy(() => import('./student/StudentAppRoutes').then((m) => ({ default: m.StudentClassRoutes })));
+
+function RouteFallback() {
+  return (
+    <div style={{
+      minHeight: '40vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
+      color: '#5C6B85', fontFamily: '"Inter", system-ui, sans-serif',
+    }}>Loading…</div>
+  );
+}
+
+function LazyScreen({ children }: { children: JSX.Element }) {
+  return <Suspense fallback={<RouteFallback />}>{children}</Suspense>;
+}
 
 function StudentProfilePage() {
   return (
@@ -46,14 +62,21 @@ export default function MainAppPage() {
             <Routes>
               <Route index element={<StudentHomeEntry />} />
               <Route path="classes" element={<Navigate to="/app" replace />} />
-              <Route path="classes/:classId/*" element={<StudentClassRoutes />} />
+              <Route
+                path="classes/:classId/*"
+                element={(
+                  <LazyScreen>
+                    <StudentClassRoutes />
+                  </LazyScreen>
+                )}
+              />
               <Route path="learn/*" element={<Navigate to="/app" replace />} />
 
               <Route
                 path="notes"
                 element={(
                   <StudentOnlyRedirect>
-                    <NotesListScreen />
+                    <LazyScreen><NotesListScreen /></LazyScreen>
                   </StudentOnlyRedirect>
                 )}
               />
@@ -61,7 +84,7 @@ export default function MainAppPage() {
                 path="corrector"
                 element={(
                   <StudentOnlyRedirect>
-                    <UploadProblemScreen />
+                    <LazyScreen><UploadProblemScreen /></LazyScreen>
                   </StudentOnlyRedirect>
                 )}
               />
@@ -69,7 +92,7 @@ export default function MainAppPage() {
                 path="mocks"
                 element={(
                   <StudentOnlyRedirect>
-                    <MocksScreen />
+                    <LazyScreen><MocksScreen /></LazyScreen>
                   </StudentOnlyRedirect>
                 )}
               />
@@ -77,7 +100,7 @@ export default function MainAppPage() {
                 path="mocks/generated"
                 element={(
                   <StudentOnlyRedirect>
-                    <GeneratedAssessmentScreen />
+                    <LazyScreen><GeneratedAssessmentScreen /></LazyScreen>
                   </StudentOnlyRedirect>
                 )}
               />
@@ -85,7 +108,7 @@ export default function MainAppPage() {
                 path="mocks/play-assessment/:sessionId"
                 element={(
                   <StudentOnlyRedirect>
-                    <AssessmentPlayScreen />
+                    <LazyScreen><AssessmentPlayScreen /></LazyScreen>
                   </StudentOnlyRedirect>
                 )}
               />
@@ -93,7 +116,7 @@ export default function MainAppPage() {
                 path="mocks/assessment-result/:sessionId"
                 element={(
                   <StudentOnlyRedirect>
-                    <AssessmentResultScreen />
+                    <LazyScreen><AssessmentResultScreen /></LazyScreen>
                   </StudentOnlyRedirect>
                 )}
               />
@@ -101,7 +124,7 @@ export default function MainAppPage() {
                 path="mocks/custom-paper"
                 element={(
                   <StudentOnlyRedirect>
-                    <CustomQuestionPaperScreen />
+                    <LazyScreen><CustomQuestionPaperScreen /></LazyScreen>
                   </StudentOnlyRedirect>
                 )}
               />
@@ -109,7 +132,7 @@ export default function MainAppPage() {
                 path="solve"
                 element={(
                   <StudentOnlyRedirect>
-                    <MathHelperScreen />
+                    <LazyScreen><MathHelperScreen /></LazyScreen>
                   </StudentOnlyRedirect>
                 )}
               />
@@ -117,7 +140,7 @@ export default function MainAppPage() {
                 path="helper"
                 element={(
                   <StudentOnlyRedirect>
-                    <MathHelperScreen />
+                    <LazyScreen><MathHelperScreen /></LazyScreen>
                   </StudentOnlyRedirect>
                 )}
               />
@@ -125,7 +148,7 @@ export default function MainAppPage() {
                 path="mocks/play/:resultId"
                 element={(
                   <StudentOnlyRedirect>
-                    <MockExamPlayScreen />
+                    <LazyScreen><MockExamPlayScreen /></LazyScreen>
                   </StudentOnlyRedirect>
                 )}
               />
@@ -133,7 +156,7 @@ export default function MainAppPage() {
                 path="mocks/result/:resultId"
                 element={(
                   <StudentOnlyRedirect>
-                    <MockResultDetailScreen />
+                    <LazyScreen><MockResultDetailScreen /></LazyScreen>
                   </StudentOnlyRedirect>
                 )}
               />
@@ -142,8 +165,8 @@ export default function MainAppPage() {
                 path="me"
                 element={(
                   <StudentAwareScreen
-                    fallback={<MeScreen />}
-                    student={<StudentProfilePage />}
+                    fallback={<LazyScreen><MeScreen /></LazyScreen>}
+                    student={<LazyScreen><StudentProfilePage /></LazyScreen>}
                   />
                 )}
               />
@@ -151,18 +174,18 @@ export default function MainAppPage() {
                 path="me/settings"
                 element={(
                   <StudentAwareScreen
-                    fallback={<SettingsScreen />}
-                    student={<StudentSettingsPage />}
+                    fallback={<LazyScreen><SettingsScreen /></LazyScreen>}
+                    student={<LazyScreen><StudentSettingsPage /></LazyScreen>}
                   />
                 )}
               />
-              <Route path="report" element={<ReportScreen />} />
-              <Route path="admin/ingest" element={<AdminIngestScreen />} />
-              <Route path="admin/drafts" element={<AdminDraftListScreen />} />
-              <Route path="admin/drafts/:id" element={<AdminDraftEditorScreen />} />
+              <Route path="report" element={<LazyScreen><ReportScreen /></LazyScreen>} />
+              <Route path="admin/ingest" element={<LazyScreen><AdminIngestScreen /></LazyScreen>} />
+              <Route path="admin/drafts" element={<LazyScreen><AdminDraftListScreen /></LazyScreen>} />
+              <Route path="admin/drafts/:id" element={<LazyScreen><AdminDraftEditorScreen /></LazyScreen>} />
               <Route path="teacher" element={<Navigate to="/app/teacher" replace />} />
               <Route path="teacher/*" element={<Navigate to="/app/teacher" replace />} />
-              <Route path="join-class/:joinCode" element={<JoinClassPage />} />
+              <Route path="join-class/:joinCode" element={<LazyScreen><JoinClassPage /></LazyScreen>} />
               <Route path="*" element={<Navigate to="." replace />} />
             </Routes>
           </div>

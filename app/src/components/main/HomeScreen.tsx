@@ -11,7 +11,8 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { fetchMe, fetchStreak, fetchStudentClasses } from '../../lib/queries';
+import { useAuth } from '../../context/AuthContext';
+import { fetchStreak, fetchStudentClasses } from '../../lib/queries';
 import { AppScaffold } from './AppScaffold';
 import { TabBar } from './TabBar';
 import { getFirstName, getInitials } from '../../lib/user-name';
@@ -19,16 +20,16 @@ import { deriveClassIdentity } from '../../lib/teacherClassroom';
 
 export function HomeScreen() {
   const navigate = useNavigate();
-  const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
+  const { user } = useAuth();
   const streak = useQuery({ queryKey: ['streak'], queryFn: fetchStreak });
   const studentClasses = useQuery({
     queryKey: ['student-classes'],
     queryFn: fetchStudentClasses,
-    enabled: me.data?.role === 'STUDENT',
+    enabled: user?.role === 'STUDENT',
   });
 
-  const firstName = getFirstName(me.data?.name, 'friend');
-  const initials = getInitials(me.data?.name);
+  const firstName = getFirstName(user?.name, 'friend');
+  const initials = getInitials(user?.name);
   const streakDays = streak.data?.days ?? 0;
   const classPreview = (studentClasses.data ?? []).slice(0, 2);
   const joinedClasses = (studentClasses.data ?? []).length;
@@ -183,7 +184,7 @@ export function HomeScreen() {
           </div>
         </div>
 
-        {me.data?.role === 'STUDENT' && classPreview.length ? (
+        {user?.role === 'STUDENT' && classPreview.length ? (
           <div className="stitch-dashboard-tools">
             <div className="stitch-section-head stitch-section-head--plain">
               <h2>Joined Classes</h2>

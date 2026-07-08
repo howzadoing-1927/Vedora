@@ -8,7 +8,8 @@ import MathText from '../../components/MathText';
 import StudentAssignmentQuestions from '../../components/student/StudentAssignmentQuestions';
 import { StudentGradingReportPanel } from '../../components/student/StudentGradingReportPanel';
 import { DownloadGradingReportButton } from '../../components/grading/DownloadGradingReportButton';
-import { fetchMe, fetchStudentClassPortal, fetchStudentGradingResult, submitStudentAssignment } from '../../lib/queries';
+import { fetchStudentClassPortal, fetchStudentGradingResult, submitStudentAssignment } from '../../lib/queries';
+import { useAuth } from '../../context/AuthContext';
 import { openFileUrl } from '../../lib/utils';
 
 const MAX_UPLOAD_SIZE_BYTES = 16 * 1024 * 1024;
@@ -40,7 +41,7 @@ export default function ClassHomeworkAttemptPage() {
     queryFn: () => fetchStudentClassPortal(classId),
     enabled: !!classId,
   });
-  const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
+  const { user } = useAuth();
 
   const assignment = useMemo(
     () => portal.data?.assignments.find((item) => item.id === assignmentId) ?? null,
@@ -261,8 +262,8 @@ export default function ClassHomeworkAttemptPage() {
                       <DownloadGradingReportButton
                         label="Download PDF"
                         result={gradingResult.data}
-                        studentId={me.data?.id ?? 'student'}
-                        studentName={me.data?.name ?? 'Student'}
+                        studentId={user?.id ?? 'student'}
+                        studentName={user?.name ?? 'Student'}
                       />
                     ) : null}
                   </div>

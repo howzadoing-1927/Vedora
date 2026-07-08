@@ -7,7 +7,7 @@ const ROOT = path.resolve(__dirname, '..');
 const HOST = '127.0.0.1';
 const PORT = 5432;
 const isWindows = process.platform === 'win32';
-const mode = process.argv[2] === 'web' ? 'web' : 'full';
+const mode = process.argv[2] === 'full' ? 'full' : 'web';
 
 function npmCommand() {
   return isWindows ? 'npm.cmd' : 'npm';
@@ -159,9 +159,26 @@ async function clearStaleDevPorts() {
 
     console.log(`[dev] clearing stale listener on port ${port} (pid ${pid})`);
     killTree(pid);
-    await wait(500);
+    await wait(100);
   }
   console.log('[dev] stale port check complete');
+}
+
+function runMigrations() {
+  if (process.env.SKIP_DEV_MIGRATE === '1') {
+    console.log('[dev] skipping prisma migrate (SKIP_DEV_MIGRATE=1)');
+    return;
+  }
+  console.log('[dev] running prisma migrate deploy');
+  const result = spawnSync(npmCommand(), ['run', 'db:migrate'], {
+    cwd: ROOT,
+    stdio: 'inherit',
+    windowsHide: true,
+    shell: shouldUseShell(npmCommand()),
+  });
+  if (result.status !== 0) {
+    process.exit(result.status ?? 1);
+  }
 }
 
 function canQueryDatabase() {
@@ -242,6 +259,7 @@ async function ensureDatabase() {
 
 async function main() {
   await ensureDatabase();
+  runMigrations();
   runNodeScript('sync-env.cjs');
   await clearStaleDevPorts();
 

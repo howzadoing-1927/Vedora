@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Navigate } from 'react-router-dom';
-import { fetchMe } from '../../lib/queries';
+import { useAuth } from '../../context/AuthContext';
 
 export function StudentOnlyRedirect({ children }: { children: ReactNode }) {
-  const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
-  if (me.isLoading) return null;
-  if (me.data?.role === 'STUDENT') return <Navigate to="/app" replace />;
+  const { user, ready } = useAuth();
+  if (!ready) return null;
+  if (user?.role === 'STUDENT') return <Navigate to="/app" replace />;
   return <>{children}</>;
 }
 
@@ -17,8 +16,8 @@ export function StudentAwareScreen({
   student: ReactNode;
   fallback: ReactNode;
 }) {
-  const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
-  if (me.isLoading) return <div className="student-class-page">Loading…</div>;
-  if (me.data?.role === 'STUDENT') return <>{student}</>;
+  const { user, ready } = useAuth();
+  if (!ready) return <div className="student-class-page">Loading…</div>;
+  if (user?.role === 'STUDENT') return <>{student}</>;
   return <>{fallback}</>;
 }

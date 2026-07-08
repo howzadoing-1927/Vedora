@@ -24,7 +24,8 @@ export default defineConfig(({ mode }) => {
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      injectRegister: 'auto',
+      injectRegister: null,
+      devOptions: { enabled: false },
       manifest: {
         id: '/app',
         name: 'Vedora',
@@ -64,6 +65,23 @@ export default defineConfig(({ mode }) => {
     proxy: {
       '/api': { target: 'http://localhost:4000', changeOrigin: true },
     },
+    warmup: {
+      clientFiles: [
+        './src/pages/LoginPage.tsx',
+        './src/pages/TeacherClassPickerPage.tsx',
+        './src/context/AuthContext.tsx',
+      ],
+    },
+  },
+  optimizeDeps: {
+    include: [
+      'react',
+      'react-dom',
+      'react-router-dom',
+      '@tanstack/react-query',
+      'axios',
+      'lucide-react',
+    ],
   },
   build: {
     chunkSizeWarningLimit: 700,

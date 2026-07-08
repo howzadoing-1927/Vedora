@@ -1,9 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
 import { BarChart3, Bot, Calculator, CircleHelp, Home, Library, Plus, Search, Settings, Users } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { vedoraLogoUrl } from '@/lib/brandAssets';
-import { fetchMe } from '@/lib/queries';
+import { useAuth } from '../../context/AuthContext';
 import { cn } from '@/lib/utils';
 
 type TabId = 'home' | 'classes' | 'solve' | 'corrector' | 'notes' | 'mocks';
@@ -53,8 +52,8 @@ export function TabBar({
 }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
-  const tabs = me.data?.role === 'STUDENT'
+  const { user } = useAuth();
+  const tabs = user?.role === 'STUDENT'
     ? [
       baseTabs[0],
       { id: 'classes' as const, label: 'Classes', hint: 'Joined', path: '/app/classes', icon: Users },

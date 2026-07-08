@@ -17,13 +17,17 @@ export default function ProtectedRoute({ children }: { children: JSX.Element }) 
     queryKey: ['onboarding-session-guard'],
     queryFn: () => get<OnboardingSession | null>('/onboarding/session'),
     enabled: !!user,
+    staleTime: 10 * 60_000,
+    gcTime: 30 * 60_000,
   });
 
   if (!ready) return <FullPageMessage text={t('common.loading')} />;
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
-  if (session.isLoading) return <FullPageMessage text={t('common.loading')} />;
+  if (session.isLoading && session.data === undefined) {
+    return <FullPageMessage text={t('common.loading')} />;
+  }
   if (session.isError) {
     return <FullPageMessage text="Could not load session. Please refresh." />;
   }

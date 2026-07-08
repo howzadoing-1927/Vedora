@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { post, tokens, get } from '../lib/api';
 import { setSessionExpiredHandler } from '../lib/auth-session';
@@ -26,6 +26,20 @@ type GoogleAuthResponse = GoogleLoginResult & {
   accessToken: string;
   refreshToken: string;
 };
+
+type OnboardingSession = {
+  currentStep: string;
+  completedAt: string | null;
+};
+
+async function prefetchOnboardingSession(queryClient: QueryClient) {
+  try {
+    const session = await get<OnboardingSession | null>('/onboarding/session');
+    queryClient.setQueryData(['onboarding-session-guard'], session);
+  } catch {
+    // ProtectedRoute will retry if needed.
+  }
+}
 
 export type GradeLevel = 'CLASS_7' | 'CLASS_8' | 'CLASS_9' | 'CLASS_10' | 'CLASS_11' | 'CLASS_12';
 
@@ -83,6 +97,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     tokens.set(accessToken, refreshToken);
     const me = await get<Me>('/users/me');
     setUser(me);
+    queryClient.setQueryData(['me'], me);
+    void prefetchOnboardingSession(queryClient);
     return me;
   }, [queryClient]);
 

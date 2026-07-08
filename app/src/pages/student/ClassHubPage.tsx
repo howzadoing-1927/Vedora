@@ -1,24 +1,25 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Flame } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useState } from 'react';
 import { HubLayout } from '../../components/student/HubLayout';
 import { EmptyState } from '../../components/main/AppScaffold';
-import { fetchMe, fetchStreak, fetchStudentClasses } from '../../lib/queries';
+import { useAuth } from '../../context/AuthContext';
+import { fetchStreak, fetchStudentClasses } from '../../lib/queries';
 import { buildTeacherClassName } from '../../lib/teacherClassroom';
 import { getFirstName } from '../../lib/user-name';
 
 export default function ClassHubPage() {
   const navigate = useNavigate();
   const [joinCode, setJoinCode] = useState('');
-  const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
+  const { user } = useAuth();
   const streak = useQuery({ queryKey: ['streak'], queryFn: fetchStreak });
   const classes = useQuery({ queryKey: ['student-classes'], queryFn: fetchStudentClasses });
 
-  const firstName = getFirstName(me.data?.name, 'friend');
+  const firstName = getFirstName(user?.name, 'friend');
   const streakDays = streak.data?.days ?? 0;
   const classRows = classes.data ?? [];
 

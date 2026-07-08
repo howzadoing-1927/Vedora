@@ -29,7 +29,7 @@ export default function GradingHub({ classId, assignmentId }: GradingHubProps) {
   const hub = useQuery({
     queryKey: ['assignment-grading-hub', classId, assignmentId],
     queryFn: () => fetchAssignmentGradingHub(classId, assignmentId),
-    refetchInterval: 15_000,
+    refetchInterval: import.meta.env.DEV ? false : 15_000,
   });
 
   const selected = useMemo(
