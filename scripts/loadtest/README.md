@@ -1,8 +1,11 @@
-# Azure classroom load test
+# Classroom load test
 
-Drive the **same Nest `/api/v1` APIs** the SPA uses: **10 automated students** submit homework and poll AI grading, plus **one human** who submits in the real website during peak PROCESSING.
+Drive the **same Nest `/api/v1` APIs** the SPA uses: **10 automated students** submit homework and poll AI grading.
 
-This folder is **tooling only**. Committing or cloning it does **not** change production app behavior. Running the harness **will** hit Azure (auth, Postgres, Blob, AOAI) and can incur cost.
+- **Local loop (recommended while iterating on AI grading):** see **[LOCAL.md](./LOCAL.md)** — Nest + Postgres + Corrector on your machine; Azure OpenAI keys stay in `.env`.
+- **Azure production / Container Apps war-room:** continue with this README (SWA + ACA + Postgres flexible server).
+
+This folder is **tooling only**. Committing or cloning it does **not** change production app behavior. Running against Azure **will** hit cloud resources and can incur cost.
 
 ---
 

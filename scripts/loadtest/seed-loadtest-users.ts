@@ -273,8 +273,8 @@ async function main() {
     ],
   };
 
-  // Resolve from repo root when run via `npm run loadtest:seed` (cwd = monorepo root).
-  const outPath = join(process.cwd(), 'scripts/loadtest/seed-manifest.json');
+  // Always write next to this script (works whether cwd is repo root or server/).
+  const outPath = join(__dirname, 'seed-manifest.json');
   writeFileSync(outPath, JSON.stringify(manifest, null, 2));
 
   console.log('\nLoad-test seed complete.');

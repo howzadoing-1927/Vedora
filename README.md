@@ -80,9 +80,12 @@ npm run cap:sync       # rebuild + sync to Android (Capacitor)
 npm run cap:open       # open Android Studio
 ```
 
-### Azure classroom load testing
+### Classroom load testing (local + Azure)
 
-To run a monitored **10 k6 students + 1 human SPA** load test against the Azure deployment (same `/api/v1` APIs as the app), see **[scripts/loadtest/README.md](scripts/loadtest/README.md)**. Helpers: `npm run loadtest:seed|prefetch|snapshot|monitor`. Tooling only — does not change app runtime unless you execute those commands.
+- **Local iteration** (Nest + Corrector on localhost, Azure OpenAI keys in `.env`): **[scripts/loadtest/LOCAL.md](scripts/loadtest/LOCAL.md)**
+- **Azure war-room** (ACA / SWA): **[scripts/loadtest/README.md](scripts/loadtest/README.md)**
+
+Helpers: `npm run loadtest:seed|prefetch|snapshot|monitor`. Tooling only — does not change app runtime unless you execute those commands.
 
 ### Safari shows an old UI (but Private Browsing is fine)
 
