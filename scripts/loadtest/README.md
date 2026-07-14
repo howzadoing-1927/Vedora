@@ -309,6 +309,7 @@ Cost Management $ for Postgres often **lags hours–day**; live CPU/connections 
 | Path | Purpose |
 |------|---------|
 | `LOCAL.md` | Local Nest + Corrector runbook (Upload my own → k6 → review) |
+| `check-aoai.cjs` | DNS + chat preflight (`npm run loadtest:check-aoai`) |
 | `run-local-k6.sh` | Local k6 wrapper (`npm run loadtest:local`); requires `ASSIGNMENT_ID` |
 | `seed-loadtest-users.ts` | Upsert teacher + students + class (gated) |
 | `prefetch-tokens.cjs` | Slow login → `tokens.json` (default 10 students) |
@@ -324,6 +325,7 @@ Cost Management $ for Postgres often **lags hours–day**; live CPU/connections 
 ```bash
 npm run loadtest:seed       # needs ALLOW_AZURE_LOADTEST_SEED=1 + DATABASE_URL
 npm run loadtest:prefetch   # LOADTEST_STUDENT_COUNT=10
+npm run loadtest:check-aoai # DNS + chat ping before publish
 npm run loadtest:local      # local k6; needs ASSIGNMENT_ID + tokens.json
 npm run loadtest:snapshot   # before | after (Azure)
 npm run loadtest:monitor    # needs ASSIGNMENT_ID + tokens.json

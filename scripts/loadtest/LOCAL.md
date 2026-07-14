@@ -8,6 +8,15 @@ Drive Nest `/api/v1` on **localhost** with **10 students** while you publish wor
 - Postgres on `localhost:5432`, Redis on `6379`, Corrector on `8030`
 - Root `.env` with `DATABASE_URL` for local Postgres and your Azure OpenAI vars
 - `CORRECTOR_URL=http://127.0.0.1:8030`
+- **AOAI must resolve from this machine** before Upload my own:
+
+```bash
+npm run loadtest:check-aoai
+```
+
+If DNS fails for `*.openai.azure.com`, copy the live **Endpoint** from Azure Portal → OpenAI / AI Foundry → Keys and Endpoint into `AZURE_OPENAI_ENDPOINT`, run `npm run sync:env`, restart Nest + Corrector, and re-check. Private-endpoint-only resources will not work for local OCR/k6 — use a public AOAI (or OpenAI direct) for the local loop.
+
+Production matheo-prod currently uses `https://mathema-aoai-mpcj.openai.azure.com/` (instance `mathema-aoai-mpcj`). Do **not** use stale hosts that NXDOMAIN (e.g. old `*-eus-*` Foundry gateway CNAMEs).
 
 ```bash
 npm install
@@ -115,3 +124,4 @@ node scripts/loadtest/regrade-one.cjs
 - Auth is ~5 logins/min/IP — always prefetch before k6.
 - `tokens.json` is gitignored.
 - Do not use `publish-local-assignment.cjs` when you need to inspect Upload-my-own rendering.
+- If Upload-my-own fails with `Name or service not known` / host does not resolve, run `npm run loadtest:check-aoai` and fix `AZURE_OPENAI_ENDPOINT` (Corrector fails fast before OCR retries).

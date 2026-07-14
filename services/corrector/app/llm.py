@@ -5,7 +5,9 @@ import json
 import logging
 import os
 import re
+import socket
 from typing import TypeVar
+from urllib.parse import urlparse
 
 from langchain_core.messages import HumanMessage
 from langchain_openai import AzureChatOpenAI
@@ -60,6 +62,7 @@ class Settings(BaseSettings):
 
 settings = Settings()
 
+
 def _resolved_azure_endpoint() -> str:
     endpoint = settings.azure_openai_endpoint.strip()
     if endpoint:
@@ -67,9 +70,43 @@ def _resolved_azure_endpoint() -> str:
     instance = settings.azure_openai_instance.strip()
     if not instance:
         return ""
-    if instance.startswith("http"):
+    if instance.startswith("http://") or instance.startswith("https://"):
         return instance.rstrip("/")
+    if instance.endswith(".openai.azure.com") or instance.endswith(".cognitiveservices.azure.com"):
+        return f"https://{instance}"
     return f"https://{instance}.openai.azure.com"
+
+
+def _hostname_from_endpoint(endpoint: str) -> str:
+    parsed = urlparse(endpoint if "://" in endpoint else f"https://{endpoint}")
+    return (parsed.hostname or "").strip()
+
+
+def assert_azure_endpoint_resolvable(endpoint: str | None = None) -> str:
+    """Fail fast when AZURE_OPENAI_ENDPOINT / INSTANCE does not resolve in DNS."""
+    resolved = (endpoint or _resolved_azure_endpoint()).rstrip("/")
+    if not resolved:
+        raise RuntimeError(
+            "Azure OpenAI endpoint is not configured. Set AZURE_OPENAI_ENDPOINT or AZURE_OPENAI_INSTANCE.",
+        )
+    hostname = _hostname_from_endpoint(resolved)
+    if not hostname:
+        raise RuntimeError(
+            f"Azure OpenAI endpoint is invalid ({resolved!r}). "
+            "Use a base URL like https://<resource>.openai.azure.com/",
+        )
+    try:
+        socket.getaddrinfo(hostname, 443)
+    except socket.gaierror as exc:
+        raise RuntimeError(
+            f"Azure OpenAI host {hostname!r} does not resolve (DNS: {exc}). "
+            "Copy the live Endpoint from Azure Portal → your OpenAI / AI Foundry resource → "
+            "Keys and Endpoint into AZURE_OPENAI_ENDPOINT, then restart Corrector/Nest. "
+            "If the resource uses a private endpoint only, point local .env at a publicly "
+            "reachable AOAI resource (or OpenAI direct) for Upload-my-own / k6. "
+            "Run: npm run loadtest:check-aoai"
+        ) from exc
+    return resolved
 
 
 _llm: AzureChatOpenAI | None = None
@@ -83,10 +120,11 @@ def _is_reasoning_model(deployment: str) -> bool:
 def get_chat_llm() -> AzureChatOpenAI:
     global _llm
     if _llm is None:
+        endpoint = assert_azure_endpoint_resolvable()
         kwargs: dict = {
             "azure_deployment": settings.azure_openai_deployment,
             "api_version": settings.azure_openai_api_version,
-            "azure_endpoint": _resolved_azure_endpoint(),
+            "azure_endpoint": endpoint,
             "api_key": settings.azure_openai_api_key,
         }
         if not _is_reasoning_model(settings.azure_openai_deployment):
@@ -156,11 +194,7 @@ async def structured(prompt: str, schema: type[T], retries: int = 1) -> T:
 
 
 def get_ocr_config() -> dict[str, str | int]:
-    endpoint = _resolved_azure_endpoint()
-    if not endpoint:
-        raise RuntimeError(
-            "Azure OpenAI endpoint is not configured. Set AZURE_OPENAI_ENDPOINT or AZURE_OPENAI_INSTANCE.",
-        )
+    endpoint = assert_azure_endpoint_resolvable()
     if not settings.azure_openai_api_key:
         raise RuntimeError("Azure OpenAI API key is not configured (AZURE_OPENAI_API_KEY).")
     return {
