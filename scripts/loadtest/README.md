@@ -2,10 +2,17 @@
 
 Drive the **same Nest `/api/v1` APIs** the SPA uses: **10 automated students** submit homework and poll AI grading.
 
-- **Local loop (recommended while iterating on AI grading):** see **[LOCAL.md](./LOCAL.md)** — Nest + Postgres + Corrector on your machine; Azure OpenAI keys stay in `.env`.
+- **Local loop (recommended while iterating on AI grading):** see **[LOCAL.md](./LOCAL.md)** — Nest + Postgres + Corrector on your machine; Azure OpenAI keys stay in `.env`. Helper: `npm run loadtest:local` (needs `ASSIGNMENT_ID` after you publish via Upload my own).
 - **Azure production / Container Apps war-room:** continue with this README (SWA + ACA + Postgres flexible server).
 
 This folder is **tooling only**. Committing or cloning it does **not** change production app behavior. Running against Azure **will** hit cloud resources and can incur cost.
+
+### Local quick path
+
+1. Seed + prefetch (`LOADTEST_STUDENT_COUNT=10`) — see [LOCAL.md](./LOCAL.md)
+2. You publish Upload my own as `loadtest.teacher@vedora.load`
+3. `export ASSIGNMENT_ID=<uuid>` then `npm run loadtest:local`
+4. Review AI feedback on each student account; fix Corrector; republish and repeat
 
 ---
 

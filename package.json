@@ -23,6 +23,7 @@
     "lint": "npm -w server run lint && npm -w app run lint",
     "perf:load": "node scripts/load-test-backend.cjs",
     "loadtest:prefetch": "node scripts/loadtest/prefetch-tokens.cjs",
+    "loadtest:local": "bash scripts/loadtest/run-local-k6.sh",
     "loadtest:snapshot": "bash scripts/loadtest/snapshot-azure.sh",
     "loadtest:monitor": "node scripts/loadtest/live-monitor.cjs",
     "loadtest:seed": "npm -w server exec -- ts-node --compiler-options {\"module\":\"commonjs\"} ../scripts/loadtest/seed-loadtest-users.ts",

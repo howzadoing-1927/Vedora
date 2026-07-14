@@ -63,6 +63,16 @@ Prefer a **fresh** publish each iteration.
 
 ### 3. k6 submit (10 students)
 
+From repo root (requires `ASSIGNMENT_ID` and fresh `tokens.json`):
+
+```bash
+export ASSIGNMENT_ID='paste-uuid-here'   # replace after UI publish
+npm run loadtest:local
+# equivalent: bash scripts/loadtest/run-local-k6.sh
+```
+
+Or the full `k6 run` command:
+
 ```bash
 cd scripts/loadtest
 k6 run \
@@ -82,7 +92,7 @@ k6 run \
 
 If every VU should use the same answer PDF, set both `SOLUTION_A` and `SOLUTION_B` to that file.
 
-Target: `submit_ok` = **10/10**.
+Target: `submit_ok` = **10/10**. JSON summary lands under `artifacts/load-tests/`.
 
 ### 4. You review feedback
 
