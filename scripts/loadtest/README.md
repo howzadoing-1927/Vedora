@@ -308,13 +308,15 @@ Cost Management $ for Postgres often **lags hours–day**; live CPU/connections 
 
 | Path | Purpose |
 |------|---------|
+| `LOCAL.md` | Local Nest + Corrector runbook (Upload my own → k6 → review) |
+| `run-local-k6.sh` | Local k6 wrapper (`npm run loadtest:local`); requires `ASSIGNMENT_ID` |
 | `seed-loadtest-users.ts` | Upsert teacher + students + class (gated) |
 | `prefetch-tokens.cjs` | Slow login → `tokens.json` (default 10 students) |
 | `classroom-load.js` | k6 scenarios + JWT refresh + A/B PDF split |
 | `live-monitor.cjs` | Live hub / Azure proxies |
 | `snapshot-azure.sh` | Before/after Azure snapshot |
 | `fixtures/*.pdf` | Assignment + solution papers |
-| `.env.example` | Env reference |
+| `.env.example` | Env reference (localhost BASE_URL for local) |
 | `.gitignore` | Ignores `tokens.json`, `.env`, local manifests |
 
 ## npm helpers
@@ -322,7 +324,8 @@ Cost Management $ for Postgres often **lags hours–day**; live CPU/connections 
 ```bash
 npm run loadtest:seed       # needs ALLOW_AZURE_LOADTEST_SEED=1 + DATABASE_URL
 npm run loadtest:prefetch   # LOADTEST_STUDENT_COUNT=10
-npm run loadtest:snapshot   # before | after
+npm run loadtest:local      # local k6; needs ASSIGNMENT_ID + tokens.json
+npm run loadtest:snapshot   # before | after (Azure)
 npm run loadtest:monitor    # needs ASSIGNMENT_ID + tokens.json
 ```
 
