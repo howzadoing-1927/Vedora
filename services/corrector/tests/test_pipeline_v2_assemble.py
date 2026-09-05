@@ -773,3 +773,52 @@ def test_folds_lifted_internal_or_into_first_subpart() -> None:
     assert "photon of 3.8 eV" in question.subQuestions[0].body
     assert "OR" in question.subQuestions[0].body
     assert question.subQuestions[1].questionNumber == "(ii)"
+
+
+def test_transcription_repairs_unicode_math_and_caps_confidence() -> None:
+    question = transcription_to_question(
+        _segment(4),
+        QuestionTranscription(stem="Find the area when r = 2 and π = 3.14", confidence=0.95),
+        marks=1,
+        extra_issues=[],
+    )
+    assert r"\pi" in question.question
+    assert question.confidence == 0.85
+
+
+def test_transcription_leaves_clean_stem_and_confidence_untouched() -> None:
+    stem = (
+        r"If \(x = \sqrt{a^{\sin^{-1} t}}\), \(y = \sqrt{a^{\cos^{-1} t}}\) "
+        r"show that \(\frac{dy}{dx} = -\frac{y}{x}\)"
+    )
+    question = transcription_to_question(
+        _segment(5),
+        QuestionTranscription(stem=stem, confidence=0.95),
+        marks=5,
+        extra_issues=[],
+    )
+    assert question.question == stem
+    assert question.confidence == 0.95
+
+
+def test_repair_preserves_case_study_choice_lines() -> None:
+    question = transcription_to_question(
+        _segment(6),
+        QuestionTranscription(
+            stem="",
+            passage="A shopkeeper sells pens.",
+            questionType="case_study",
+            confidence=0.9,
+            subParts=[
+                TranscribeSubPart(
+                    label="(i)",
+                    text="How many pens?\n(A) 10\n(B) 20\n(C) 30\n(D) 40",
+                ),
+            ],
+        ),
+        marks=4,
+        extra_issues=[],
+    )
+    body = question.subQuestions[0].body
+    assert r"\qquad" not in body
+    assert body.count("\n") == 4

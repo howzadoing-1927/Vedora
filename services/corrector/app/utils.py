@@ -1318,6 +1318,63 @@ def _repair_math_notation(text: str) -> tuple[str, bool]:
     return "\n".join(out), any_changed
 
 
+def _apply_structured_safe_repairs(text: str) -> tuple[str, bool]:
+    """Math repairs that cannot reshape layout-v2's structured fields.
+
+    Same chain as ``_repair_math_notation_body`` minus
+    ``_repair_mcq_options_line``, which joins one-per-line choice lines with
+    ``\\qquad``.
+
+    The returned flag compares input to output instead of trusting each
+    repair's own flag: several of them report a change after substituting a
+    fragment with an identical one (``_repair_trailing_delimiters`` rewrites
+    every well-formed ``\\)`` that way), which would cap confidence on clean
+    questions.
+    """
+    if not text:
+        return text, False
+    result = text
+    for repair_fn in (
+        _repair_double_braces,
+        _repair_trailing_delimiters,
+        _repair_invalid_latex_commands,
+        _repair_dollar_delimiters,
+        _repair_stray_text_braces,
+        _repair_nested_exponents,
+        _repair_sqrt_notation,
+        _repair_math_symbols,
+        _repair_bare_fractions,
+        _repair_bare_trig,
+        _remove_extra_closing_braces,
+        _close_unclosed_inline_delimiters,
+    ):
+        result, _ = repair_fn(result)
+    return result, result != text
+
+
+def repair_math_only(text: str) -> tuple[str, bool]:
+    """Repair math notation in text that is already structured (layout-v2).
+
+    Unlike ``normalize_question_text`` this skips ``dedupe_text`` and
+    ``_repair_mcq_options_line``, both of which reshape sub-question and
+    option text that layout-v2 has already laid out correctly.
+    """
+    if not text:
+        return text, False
+    lines = text.split("\n")
+    if not any(_is_table_markup_line(line) for line in lines):
+        return _apply_structured_safe_repairs(text)
+    out: list[str] = []
+    for line in lines:
+        if _is_table_markup_line(line):
+            out.append(line)
+            continue
+        repaired, _ = _apply_structured_safe_repairs(line)
+        out.append(repaired)
+    result = "\n".join(out)
+    return result, result != text
+
+
 def restructure_case_studies(
     questions: list[ExtractedQuestion],
 ) -> list[ExtractedQuestion]:

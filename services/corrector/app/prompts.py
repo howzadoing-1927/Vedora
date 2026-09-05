@@ -817,6 +817,12 @@ Rules:
 - Set printedNumber to the question number actually printed at the start of the crop.
 - Set containsOtherQuestionStart to true if the crop also shows the START of a different question (another "N." anchor after the first).
 - Use \\( ... \\) for mathematical expressions only. Never wrap English sentences in math delimiters; words inside math must use \\text{{...}}.
+- Nested exponents: preserve every superscript exactly. Write e^{x^{n}}, never e^{x/n}, and never drop an inner exponent.
+- Roots: the horizontal bar (vinculum) shows how far the root extends. Transcribe the ENTIRE expression under the bar as the radicand — \\sqrt{a^{\\sin^{-1} t}}, never \\sqrt{a}\\sin^{-1} t. Never move a factor out from under the root to beside it.
+- Inverse trigonometric functions: write \\sin^{-1}, \\cos^{-1}, \\tan^{-1}. Never emit unicode superscripts such as sin⁻¹.
+- Fractions: use \\frac{numerator}{denominator} and preserve the orientation. A stacked derivative is \\frac{dy}{dx}, not dy/dx.
+- Greek symbols: use LaTeX names (\\pi, \\theta, \\alpha, \\beta). Never substitute a Latin letter — π is never "n" and never "pi".
+- When one printed line holds two or more definitions, separate them with a comma: \\( x = ... \\), \\( y = ... \\). Never leave two math spans adjacent with only a space between them.
 - Do not include the marks digit printed at the right margin.
 - Do not describe figures; set figurePresent if a diagram is visible.
 - Keep JSON valid.

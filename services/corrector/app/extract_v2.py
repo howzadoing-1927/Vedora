@@ -54,7 +54,11 @@ from app.schemas import (
 )
 from app.segmenter import Segment, segment_document
 from app.stream_utils import heartbeat_while
-from app.utils import ensure_top_level_question_coverage, inventoried_parent_numbers
+from app.utils import (
+    ensure_top_level_question_coverage,
+    inventoried_parent_numbers,
+    repair_math_only,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -340,13 +344,32 @@ def transcription_to_question(
                         "Stem recovered from layout OCR — verify against the paper"
                     )
 
+    confidence = transcription.confidence
+    stem, repaired_any = repair_math_only(stem)
+    if passage:
+        passage, passage_repaired = repair_math_only(passage)
+        repaired_any = repaired_any or passage_repaired
+    for option in options or []:
+        option.text, option_repaired = repair_math_only(option.text)
+        repaired_any = repaired_any or option_repaired
+    for part in sub_questions or []:
+        part.body, part_repaired = repair_math_only(part.body)
+        repaired_any = repaired_any or part_repaired
+    for branch in or_branches or []:
+        branch.text, branch_repaired = repair_math_only(branch.text)
+        repaired_any = repaired_any or branch_repaired
+    if repaired_any:
+        # Mirrors layout-v1 (question_extractor.py): a repaired item is less
+        # trustworthy, but 0.85 stays above the 0.8 review-badge threshold.
+        confidence = min(confidence, 0.85)
+
     return ExtractedQuestion(
         questionNumber=str(segment.number),
         originalQuestionNumber=str(segment.number),
         questionLabel=f"Q{segment.number}",
         question=stem,
         passage=passage,
-        confidence=transcription.confidence,
+        confidence=confidence,
         validationIssues=issues,
         orBranches=or_branches,
         hasInternalChoice=bool(or_branches),

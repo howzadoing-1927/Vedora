@@ -7,6 +7,7 @@ from app.utils import (
     dedupe_text,
     normalize_question_text,
     prepare_question_paper_ocr_for_extraction,
+    repair_math_only,
     restructure_case_studies,
     strip_file_wrappers,
 )
@@ -212,3 +213,36 @@ def test_normalize_question_text_leaves_markdown_tables_intact():
     assert "●●●" in text
     assert "______" in text
     assert "| Sweet | Tally Marks | Number |" in text
+
+
+def test_repair_math_only_keeps_choice_lines_on_separate_lines():
+    text = "How many pens?\n(A) 10\n(B) 20\n(C) 30\n(D) 40"
+    collapsed, _ = normalize_question_text(text)
+    # Documents why the narrow helper exists: the full chain runs
+    # _repair_mcq_options_line, which joins the choice lines with \qquad.
+    assert r"\qquad" in collapsed
+    safe, _ = repair_math_only(text)
+    assert r"\qquad" not in safe
+    assert safe.count("\n") == 4
+
+
+def test_repair_math_only_keeps_repeated_sibling_lines():
+    text = "(i) Find the value of x.\n(ii) Find the value of x."
+    safe, _ = repair_math_only(text)
+    assert safe.count("Find the value of x.") == 2
+
+
+def test_repair_math_only_still_fixes_unicode_pi():
+    safe, changed = repair_math_only("Area = πr^2")
+    assert changed
+    assert r"\pi" in safe
+
+
+def test_repair_math_only_leaves_correct_latex_untouched():
+    stem = (
+        r"If \(x = \sqrt{a^{\sin^{-1} t}}\), \(y = \sqrt{a^{\cos^{-1} t}}\) "
+        r"show that \(\frac{dy}{dx} = -\frac{y}{x}\)"
+    )
+    safe, changed = repair_math_only(stem)
+    assert safe == stem
+    assert not changed
