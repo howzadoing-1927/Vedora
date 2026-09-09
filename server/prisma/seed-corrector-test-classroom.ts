@@ -7,10 +7,11 @@ import {
 } from '@prisma/client';
 
 /**
- * Corrector Test demo classroom:
- * - One school (tenant) shared by principal + teacher + 35 students
+ * Corrector Test demo classrooms:
+ * - One school (tenant) shared by principal + teacher
+ * - Class 6 Maths: 28 students (answer sheets via submit:corrector-test)
+ * - Class 10 Maths: 1 student (teacher uploads the paper; student uploads the solution)
  * - Teacher email is @vedora.demo so it appears in /admin/review
- * - No worksheet/assignment — teacher uploads the question paper in the UI
  *
  * Password for all: password1234
  */
@@ -35,7 +36,15 @@ const TEACHER = {
 
 const CLASS_ID = 'corrector-test-class';
 const JOIN_CODE = 'CORTST';
-const STUDENT_COUNT = 35;
+const STUDENT_COUNT = 28;
+
+const CLASS10_ID = 'corrector-test-class-10';
+const CLASS10_JOIN_CODE = 'CORT10';
+const CLASS10_STUDENT = {
+  id: 'corrector-test-student-class10',
+  email: 'student.class10.corrector@vedora.demo',
+  name: 'Class 10 Student',
+};
 
 function studentPad(index: number) {
   return String(index).padStart(2, '0');
@@ -150,7 +159,7 @@ async function main() {
     update: {
       tenantId: tenant.id,
       teacherId: teacher.id,
-      name: 'Testing',
+      name: 'Class 6 Maths',
       subject: 'math',
       gradeLevel: GradeLevel.CLASS_6,
       section: 'TEST',
@@ -163,7 +172,7 @@ async function main() {
       id: CLASS_ID,
       tenantId: tenant.id,
       teacherId: teacher.id,
-      name: 'Testing',
+      name: 'Class 6 Maths',
       subject: 'math',
       gradeLevel: GradeLevel.CLASS_6,
       section: 'TEST',
@@ -226,15 +235,95 @@ async function main() {
     });
   }
 
+  const class10 = await prisma.teacherClass.upsert({
+    where: { id: CLASS10_ID },
+    update: {
+      tenantId: tenant.id,
+      teacherId: teacher.id,
+      name: 'Class 10 Maths',
+      subject: 'math',
+      gradeLevel: GradeLevel.CLASS_10,
+      section: 'TEST',
+      joinCode: CLASS10_JOIN_CODE,
+      joinCodeEnabled: true,
+      joinCodeExpiresAt: null,
+      archivedAt: null,
+    },
+    create: {
+      id: CLASS10_ID,
+      tenantId: tenant.id,
+      teacherId: teacher.id,
+      name: 'Class 10 Maths',
+      subject: 'math',
+      gradeLevel: GradeLevel.CLASS_10,
+      section: 'TEST',
+      joinCode: CLASS10_JOIN_CODE,
+      joinCodeEnabled: true,
+    },
+  });
+
+  const class10Student = await prisma.user.upsert({
+    where: { email: CLASS10_STUDENT.email },
+    update: {
+      name: CLASS10_STUDENT.name,
+      passwordHash,
+      role: UserRole.STUDENT,
+      gradeLevel: GradeLevel.CLASS_10,
+      schoolLevel: 'HIGH',
+      studyGoal: 'SCHOOL',
+      tenantId: tenant.id,
+      emailVerifiedAt: new Date(),
+      examDate,
+      targetGrade: 10,
+      country: 'IN',
+      deletedAt: null,
+    },
+    create: {
+      id: CLASS10_STUDENT.id,
+      email: CLASS10_STUDENT.email,
+      name: CLASS10_STUDENT.name,
+      passwordHash,
+      role: UserRole.STUDENT,
+      gradeLevel: GradeLevel.CLASS_10,
+      schoolLevel: 'HIGH',
+      studyGoal: 'SCHOOL',
+      tenantId: tenant.id,
+      emailVerifiedAt: new Date(),
+      examDate,
+      targetGrade: 10,
+      country: 'IN',
+    },
+  });
+
+  await prisma.classEnrollment.upsert({
+    where: {
+      classId_studentId: {
+        classId: class10.id,
+        studentId: class10Student.id,
+      },
+    },
+    update: {
+      status: ClassEnrollmentStatus.ACTIVE,
+      archivedAt: null,
+    },
+    create: {
+      classId: class10.id,
+      studentId: class10Student.id,
+      status: ClassEnrollmentStatus.ACTIVE,
+    },
+  });
+
   console.log('Corrector Test classroom ready.');
   console.log('');
   console.log('Credentials (password for all: password1234)');
   console.log(`  School:     ${tenant.name} (code ${tenant.code}, join token ${JOIN_TOKEN})`);
   console.log(`  Principal:  ${PRINCIPAL.email}`);
   console.log(`  Teacher:    ${TEACHER.email}`);
-  console.log(`  Class:      ${classRoom.name} (${classRoom.id}), join code ${JOIN_CODE}`);
-  console.log(`  Students:   student01.corrector@vedora.demo … student35.corrector@vedora.demo`);
-  console.log('  Submit PDFs: npm run submit:corrector-test  (after the teacher publishes the paper)');
+  console.log(`  Class 6:    ${classRoom.name} (${classRoom.id}), join code ${JOIN_CODE}`);
+  console.log(`  Students:   student01.corrector@vedora.demo … student28.corrector@vedora.demo`);
+  console.log(`  Class 10:   ${class10.name} (${class10.id}), join code ${CLASS10_JOIN_CODE}`);
+  console.log(`  Student:    ${CLASS10_STUDENT.email}  (upload the Class 10 solution here)`);
+  console.log('  Submit Class 6 PDFs: npm run submit:corrector-test  (after the teacher publishes)');
 }
 
 main()

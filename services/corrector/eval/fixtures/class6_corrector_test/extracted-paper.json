@@ -1,0 +1,226 @@
+{
+  "meta": {
+    "title": "Test corrector",
+    "classId": "corrector-test-class",
+    "assignmentId": "a7503647-c8a3-4052-a3e6-f66592115801",
+    "classLevel": 6,
+    "subject": "math",
+    "questionCount": 10,
+    "totalMarks": 17,
+    "source": "published gradingSetup + WorksheetQuestion (no PDF, no base64)"
+  },
+  "questions": [
+    {
+      "questionNumber": "1",
+      "questionLabel": "Q1",
+      "question": "Q1. Which of the following numbers is a palindrome?\n\n(A) 123\n(B) 242\n(C) 356\n(D) 678",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "123"
+          },
+          {
+            "key": "B",
+            "text": "242"
+          },
+          {
+            "key": "C",
+            "text": "356"
+          },
+          {
+            "key": "D",
+            "text": "678"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "2",
+      "questionLabel": "Q2",
+      "question": "Q2. The digit sum of 849 is:\n\n(A) 19\n(B) 20\n(C) 21\n(D) 22",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "19"
+          },
+          {
+            "key": "B",
+            "text": "20"
+          },
+          {
+            "key": "C",
+            "text": "21"
+          },
+          {
+            "key": "D",
+            "text": "22"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "3",
+      "questionLabel": "Q3",
+      "question": "Q3. Which number lies exactly halfway between 3,000 and 7,000?\n\n(A) 4,000\n(B) 5,000\n(C) 6,000\n(D) 5,500",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "4,000"
+          },
+          {
+            "key": "B",
+            "text": "5,000"
+          },
+          {
+            "key": "C",
+            "text": "6,000"
+          },
+          {
+            "key": "D",
+            "text": "5,500"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "4",
+      "questionLabel": "Q4",
+      "question": "Q4. A number is called a supercell when:\n\n(A) it is the smallest number\n(B) it is greater than its neighbouring number(s)\n(C) it is a palindrome\n(D) it has digit sum 10",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "it is the smallest number"
+          },
+          {
+            "key": "B",
+            "text": "it is greater than its neighbouring number(s)"
+          },
+          {
+            "key": "C",
+            "text": "it is a palindrome"
+          },
+          {
+            "key": "D",
+            "text": "it has digit sum 10"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "5",
+      "questionLabel": "Q5",
+      "question": "Q5. The best estimate for the number of pages in a Class 6 textbook is:\n\n(A) 20\n(B) 200\n(C) 2,000\n(D) 20,000",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "20"
+          },
+          {
+            "key": "B",
+            "text": "200"
+          },
+          {
+            "key": "C",
+            "text": "2,000"
+          },
+          {
+            "key": "D",
+            "text": "20,000"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "6",
+      "questionLabel": "Q6",
+      "question": "Q6. Look at the numbers below:\nA number is called a supercell if it is greater than its neighbouring number(s).\na) Write all the supercells.\nb) Why is 82 a supercell?\n(2 marks)",
+      "confidence": 1,
+      "questionType": "short_answer"
+    },
+    {
+      "questionNumber": "7",
+      "questionLabel": "Q7",
+      "question": "Q7.\na) Find the digit sum of 576.\nb) Write the smallest 2-digit number whose digit sum is 9.",
+      "confidence": 1,
+      "questionType": "short_answer"
+    },
+    {
+      "questionNumber": "8",
+      "questionLabel": "Q8",
+      "question": "Q8. Look at the number line below.\n\na) Write the missing numbers in the boxes.\nb) What is the difference between two consecutive numbers?\n(2 marks)",
+      "confidence": 1,
+      "questionType": "short_answer"
+    },
+    {
+      "questionNumber": "9",
+      "questionLabel": "Q9",
+      "question": "Q9. Palindrome Challenge\na) Is 7337 a palindrome? Give reason.\nb) Write any two 3-digit palindromes.\nc) Take the number 28. Reverse its digits and add the two numbers. Is the sum a palindrome?\n(3 marks)",
+      "confidence": 1,
+      "questionType": "short_answer"
+    },
+    {
+      "questionNumber": "10",
+      "questionLabel": "Q10",
+      "question": "Q10. Digit Arrangement\nUse the digits 3, 5, 7, 9 only once.\na) Make the largest 4-digit number.\nb) Make the smallest 4-digit number.\nc) Find the difference between the largest and the smallest number.",
+      "confidence": 1,
+      "questionType": "short_answer"
+    }
+  ],
+  "marks": [
+    {
+      "questionNumber": "1",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "2",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "3",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "4",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "5",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "6",
+      "maxMarks": 2
+    },
+    {
+      "questionNumber": "7",
+      "maxMarks": 2
+    },
+    {
+      "questionNumber": "8",
+      "maxMarks": 2
+    },
+    {
+      "questionNumber": "9",
+      "maxMarks": 3
+    },
+    {
+      "questionNumber": "10",
+      "maxMarks": 3
+    }
+  ]
+}

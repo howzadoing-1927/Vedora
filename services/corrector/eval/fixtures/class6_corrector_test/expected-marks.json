@@ -1,0 +1,1632 @@
+{
+  "threshold": 1.5,
+  "maxMarks": 17,
+  "assignmentId": "a7503647-c8a3-4052-a3e6-f66592115801",
+  "title": "Test corrector",
+  "students": [
+    {
+      "index": 1,
+      "email": "student01.corrector@vedora.demo",
+      "pdf": "Student1_Corrector.pdf",
+      "marksScored": 11,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1.5,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 0.5,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 3,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "email": "student02.corrector@vedora.demo",
+      "pdf": "Student2_Corrector.pdf",
+      "marksScored": 13,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 0.5,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 1.5,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 1.5,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 2.5,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 2,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "email": "student03.corrector@vedora.demo",
+      "pdf": "Student3_Corrector.pdf",
+      "marksScored": 12.5,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 0,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 1.5,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 2,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 2,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "email": "student04.corrector@vedora.demo",
+      "pdf": "Student4_Corrector.pdf",
+      "marksScored": 12.5,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 0,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 1.5,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 2,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 2,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "email": "student05.corrector@vedora.demo",
+      "pdf": "Student5_Corrector.pdf",
+      "marksScored": 13.5,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1.5,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 0.5,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 1.5,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 3,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "email": "student06.corrector@vedora.demo",
+      "pdf": "Student6_Corrector.pdf",
+      "marksScored": 12.5,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 1.5,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 3,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "email": "student07.corrector@vedora.demo",
+      "pdf": "Student7_Corrector.pdf",
+      "marksScored": 10,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 2,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "email": "student08.corrector@vedora.demo",
+      "pdf": "Student8_Corrector.pdf",
+      "marksScored": 7,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 0,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 0.5,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 1.5,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 0,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "email": "student09.corrector@vedora.demo",
+      "pdf": "Student9_Corrector.pdf",
+      "marksScored": 8,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 0,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 0,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "email": "student10.corrector@vedora.demo",
+      "pdf": "Student10_Corrector.pdf",
+      "marksScored": 9.5,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 0,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 0.5,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 1.5,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 1.5,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "email": "student11.corrector@vedora.demo",
+      "pdf": "Student11_Corrector.pdf",
+      "marksScored": 11,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 0.5,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 2.5,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "email": "student12.corrector@vedora.demo",
+      "pdf": "Student12_Corrector.pdf",
+      "marksScored": 7,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 0,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 0.5,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 1.5,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 0,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "email": "student13.corrector@vedora.demo",
+      "pdf": "Student13_Corrector.pdf",
+      "marksScored": 13,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1.5,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0.5,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 2,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "email": "student14.corrector@vedora.demo",
+      "pdf": "Student14_Corrector.pdf",
+      "marksScored": 8.5,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 0.5,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 0,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1.5,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0.5,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 1,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "email": "student15.corrector@vedora.demo",
+      "pdf": "Student15_Corrector.pdf",
+      "marksScored": 12,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 0,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 1,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 2,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "email": "student16.corrector@vedora.demo",
+      "pdf": "Student16_Corrector.pdf",
+      "marksScored": 11.5,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 0,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 1.5,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 1,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 2,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "email": "student17.corrector@vedora.demo",
+      "pdf": "Student17_Corrector.pdf",
+      "marksScored": 8.5,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 0,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 1.5,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 0,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "email": "student18.corrector@vedora.demo",
+      "pdf": "Student18_Corrector.pdf",
+      "marksScored": 10,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 0,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 0.5,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0.5,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 2,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "email": "student19.corrector@vedora.demo",
+      "pdf": "Student19_Corrector.pdf",
+      "marksScored": 10,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 0,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 1,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 20,
+      "email": "student20.corrector@vedora.demo",
+      "pdf": "Student20_Corrector.pdf",
+      "marksScored": 12,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 0,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0.5,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 2.5,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 21,
+      "email": "student21.corrector@vedora.demo",
+      "pdf": "Student21_Corrector.pdf",
+      "marksScored": 8,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 0,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 0.5,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 0.5,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 22,
+      "email": "student22.corrector@vedora.demo",
+      "pdf": "Student22_Corrector.pdf",
+      "marksScored": 7,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 0,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 0,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 0,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 0,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 2,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 23,
+      "email": "student23.corrector@vedora.demo",
+      "pdf": "Student23_Corrector.pdf",
+      "marksScored": 8,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 0,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 0,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 0,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 2,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 24,
+      "email": "student24.corrector@vedora.demo",
+      "pdf": "Student24_Corrector.pdf",
+      "marksScored": 7.5,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 0,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 0.5,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 0,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 1.5,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 1.5,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 25,
+      "email": "student25.corrector@vedora.demo",
+      "pdf": "Student25_Corrector.pdf",
+      "marksScored": 10,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 0,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 1.5,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0.5,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 2,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 26,
+      "email": "student26.corrector@vedora.demo",
+      "pdf": "Student26_Corrector.pdf",
+      "marksScored": 7.5,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 0.5,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 0,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 0,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 0.5,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0.5,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 2,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 27,
+      "email": "student27.corrector@vedora.demo",
+      "pdf": "Student27_Corrector.pdf",
+      "marksScored": 10.5,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 1.5,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 0,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 1,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "index": 28,
+      "email": "student28.corrector@vedora.demo",
+      "pdf": "Student28_Corrector.pdf",
+      "marksScored": 17,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "7",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "8",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "9",
+          "awarded": 3,
+          "max": 3
+        },
+        {
+          "q": "10",
+          "awarded": 3,
+          "max": 3
+        }
+      ]
+    }
+  ]
+}

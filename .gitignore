@@ -50,3 +50,4 @@ artifacts/
 *.pdf
 # Allow committed classroom load-test fixture papers
 !scripts/loadtest/fixtures/*.pdf
+services/corrector/tmp_e2e/

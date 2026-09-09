@@ -1,0 +1,208 @@
+{
+  "threshold": 1.5,
+  "maxMarks": 80,
+  "assignmentId": "755c3fff-8678-4e97-9e22-80d9ec27f9d4",
+  "title": "Class 10 board",
+  "note": "Golden total is full marks (80/80). This run's AI score was 77.",
+  "students": [
+    {
+      "index": 1,
+      "email": "student.class10.corrector@vedora.demo",
+      "pdf": "Class10_Student_Answer.pdf",
+      "marksScored": 80,
+      "aiMarksScored": 77,
+      "perQuestion": [
+        {
+          "q": "1",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "2",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "3",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "4",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "5",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "6",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "7",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "8",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "9",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "10",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "11",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "12",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "13",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "14",
+          "awarded": 0,
+          "max": 1
+        },
+        {
+          "q": "15",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "16",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "17",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "18",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "19",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "20",
+          "awarded": 1,
+          "max": 1
+        },
+        {
+          "q": "21",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "22",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "23",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "24",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "25",
+          "awarded": 2,
+          "max": 2
+        },
+        {
+          "q": "26",
+          "awarded": 3,
+          "max": 3
+        },
+        {
+          "q": "27",
+          "awarded": 2.5,
+          "max": 3
+        },
+        {
+          "q": "28",
+          "awarded": 3,
+          "max": 3
+        },
+        {
+          "q": "29",
+          "awarded": 3,
+          "max": 3
+        },
+        {
+          "q": "30",
+          "awarded": 3,
+          "max": 3
+        },
+        {
+          "q": "31",
+          "awarded": 3,
+          "max": 3
+        },
+        {
+          "q": "32",
+          "awarded": 4,
+          "max": 5
+        },
+        {
+          "q": "33",
+          "awarded": 5,
+          "max": 5
+        },
+        {
+          "q": "34",
+          "awarded": 5,
+          "max": 5
+        },
+        {
+          "q": "35",
+          "awarded": 5,
+          "max": 5
+        },
+        {
+          "q": "36",
+          "awarded": 4,
+          "max": 4
+        },
+        {
+          "q": "37",
+          "awarded": 4,
+          "max": 4
+        },
+        {
+          "q": "38",
+          "awarded": 3.5,
+          "max": 4
+        }
+      ]
+    }
+  ]
+}

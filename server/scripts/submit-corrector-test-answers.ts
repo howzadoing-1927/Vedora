@@ -2,7 +2,7 @@
  * Submit OS_CorrectorTest PDFs as students 1–N of the Corrector Test class.
  *
  * Run after the teacher has published the question paper:
- *   npm run submit:corrector-test -- --count 10
+ *   npm run submit:corrector-test -- --count 28
  *   npm run submit:corrector-test -- --pdf-dir /path/to/OS_CorrectorTest
  *   npm run submit:corrector-test -- --assignment-id <id>
  *
@@ -16,7 +16,7 @@ const API = process.env.E2E_API_BASE ?? 'http://127.0.0.1:4000/api/v1';
 const CLASS_ID = 'corrector-test-class';
 const PASSWORD = 'password1234';
 const DEVICE = 'corrector-test-submit';
-const DEFAULT_SUBMIT_COUNT = 10;
+const DEFAULT_SUBMIT_COUNT = 28;
 const REPO_ROOT = path.resolve(__dirname, '../..');
 
 function studentEmail(index: number) {
@@ -24,7 +24,15 @@ function studentEmail(index: number) {
 }
 
 function studentPdfName(index: number) {
-  return `Student${index}_CorrectorTest.pdf`;
+  return `Student${index}_Corrector.pdf`;
+}
+
+function resolveStudentPdf(pdfDir: string, index: number): string | null {
+  const withExt = path.join(pdfDir, studentPdfName(index));
+  const withoutExt = path.join(pdfDir, `Student${index}_Corrector`);
+  if (fs.existsSync(withExt)) return withExt;
+  if (fs.existsSync(withoutExt)) return withoutExt;
+  return null;
 }
 
 function parseArgs(argv: string[]) {
@@ -113,7 +121,7 @@ async function findPublishedAssignment(token: string, explicitId?: string): Prom
   );
   if (!published.length) {
     throw new Error(
-      'No published assignment in class Testing. Upload and publish the question paper as the teacher first.',
+      'No published assignment in class Class 6 Maths. Upload and publish the question paper as the teacher first.',
     );
   }
   const chosen = [...published].sort((a, b) => {
@@ -159,8 +167,8 @@ async function main() {
   const missing: string[] = [];
   const pdfPaths: string[] = [];
   for (let i = 1; i <= count; i += 1) {
-    const pdfPath = path.join(pdfDir, studentPdfName(i));
-    if (!fs.existsSync(pdfPath)) missing.push(pdfPath);
+    const pdfPath = resolveStudentPdf(pdfDir, i);
+    if (!pdfPath) missing.push(path.join(pdfDir, `Student${i}_Corrector`));
     else pdfPaths.push(pdfPath);
   }
   if (missing.length) {

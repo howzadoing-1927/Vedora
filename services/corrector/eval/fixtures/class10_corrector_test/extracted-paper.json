@@ -1,0 +1,957 @@
+{
+  "meta": {
+    "title": "Class 10 board",
+    "classId": "corrector-test-class-10",
+    "assignmentId": "755c3fff-8678-4e97-9e22-80d9ec27f9d4",
+    "classLevel": 10,
+    "subject": "math",
+    "questionCount": 38,
+    "totalMarks": 80,
+    "source": "published gradingSetup + WorksheetQuestion (no PDF, no base64)"
+  },
+  "questions": [
+    {
+      "questionNumber": "1",
+      "questionLabel": "Q1",
+      "question": "The system of equations \\(x + 5 = 0\\) and \\(2x - 1 = 0\\), has\n\n(A) No solution\n(B) Unique solution\n(C) Two solutions\n(D) Infinite solutions",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "No solution"
+          },
+          {
+            "key": "B",
+            "text": "Unique solution"
+          },
+          {
+            "key": "C",
+            "text": "Two solutions"
+          },
+          {
+            "key": "D",
+            "text": "Infinite solutions"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "2",
+      "questionLabel": "Q2",
+      "question": "In a right triangle ABC, right-angled at A, if \\(\\\\sin B = \\frac{1}{4}\\), then the value of \\(\\\\sec B\\) is\n\n(A) \\(4\\)\n(B) \\(\\frac{\\sqrt{15}}{4}\\)\n(C) \\(\\sqrt{15}\\)\n(D) \\(\\frac{4}{\\sqrt{15}}\\)",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "\\(4\\)"
+          },
+          {
+            "key": "B",
+            "text": "\\(\\frac{\\sqrt{15}}{4}\\)"
+          },
+          {
+            "key": "C",
+            "text": "\\(\\sqrt{15}\\)"
+          },
+          {
+            "key": "D",
+            "text": "\\(\\frac{4}{\\sqrt{15}}\\)"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "3",
+      "questionLabel": "Q3",
+      "question": "\\(\\sqrt{0.4}\\) is a/an\n\n(A) natural number\n(B) integer\n(C) rational number\n(D) irrational number",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "natural number"
+          },
+          {
+            "key": "B",
+            "text": "integer"
+          },
+          {
+            "key": "C",
+            "text": "rational number"
+          },
+          {
+            "key": "D",
+            "text": "irrational number"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "4",
+      "questionLabel": "Q4",
+      "question": "Which of the following cannot be the unit digit of \\(8^{n}\\), where \\(n\\) is a natural number ?\n\n(A) 4\n(B) 2\n(C) 0\n(D) 6",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "4"
+          },
+          {
+            "key": "B",
+            "text": "2"
+          },
+          {
+            "key": "C",
+            "text": "0"
+          },
+          {
+            "key": "D",
+            "text": "6"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "5",
+      "questionLabel": "Q5",
+      "question": "Which of the following quadratic equations has real and distinct roots ?\n\n(A) \\(x^2 + 2x = 0\\)\n(B) \\(x^2 + x + 1 = 0\\)\n(C) \\((x-1)^2 = 1 - 2x\\)\n(D) \\(2x^2 + x + 1 = 0\\)",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "\\(x^2 + 2x = 0\\)"
+          },
+          {
+            "key": "B",
+            "text": "\\(x^2 + x + 1 = 0\\)"
+          },
+          {
+            "key": "C",
+            "text": "\\((x-1)^2 = 1 - 2x\\)"
+          },
+          {
+            "key": "D",
+            "text": "\\(2x^2 + x + 1 = 0\\)"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "6",
+      "questionLabel": "Q6",
+      "question": "If the zeroes of the polynomial \\(ax^2 + bx + \\frac{2a}{b}\\) are reciprocal of each other, then the value of b is\n\n(A) 2\n(B) \\frac{1}{2}\n(C) -2\n(D) -\\frac{1}{2}",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "2"
+          },
+          {
+            "key": "B",
+            "text": "\\frac{1}{2}"
+          },
+          {
+            "key": "C",
+            "text": "-2"
+          },
+          {
+            "key": "D",
+            "text": "-\\frac{1}{2}"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "7",
+      "questionLabel": "Q7",
+      "question": "The distance of point \\( (a, -b) \\) from \\(x\\)-axis is\n\n(A) \\(a\\)\n(B) \\(-a\\)\n(C) \\(b\\)\n(D) \\(-b\\)",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "\\(a\\)"
+          },
+          {
+            "key": "B",
+            "text": "\\(-a\\)"
+          },
+          {
+            "key": "C",
+            "text": "\\(b\\)"
+          },
+          {
+            "key": "D",
+            "text": "\\(-b\\)"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "8",
+      "questionLabel": "Q8",
+      "question": "In the adjoining figure, PQ || XY || BC, AP = 2 cm, PX = 1.5 cm and BX = 4 cm. If QY = 0.75 cm, then AQ + CY =\n\n(A) 6 cm\n(B) 4.5 cm\n(C) 3 cm\n(D) 5.25 cm",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "6 cm"
+          },
+          {
+            "key": "B",
+            "text": "4.5 cm"
+          },
+          {
+            "key": "C",
+            "text": "3 cm"
+          },
+          {
+            "key": "D",
+            "text": "5.25 cm"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "9",
+      "questionLabel": "Q9",
+      "question": "Given ΔABC ~ ΔPQR, ∠A = 30° and ∠Q = 90°. The value of (∠R + ∠B) is\n\n(A) 90°\n(B) 120°\n(C) 150°\n(D) 180°",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "90°"
+          },
+          {
+            "key": "B",
+            "text": "120°"
+          },
+          {
+            "key": "C",
+            "text": "150°"
+          },
+          {
+            "key": "D",
+            "text": "180°"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "10",
+      "questionLabel": "Q10",
+      "question": "Two coins are tossed simultaneously. The probability of getting atleast one head is\n\n(A) \\frac{1}{4}\n(B) \\frac{1}{2}\n(C) \\frac{3}{4}\n(D) 1",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "\\frac{1}{4}"
+          },
+          {
+            "key": "B",
+            "text": "\\frac{1}{2}"
+          },
+          {
+            "key": "C",
+            "text": "\\frac{3}{4}"
+          },
+          {
+            "key": "D",
+            "text": "1"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "11",
+      "questionLabel": "Q11",
+      "question": "In the adjoining figure, PA and PB are tangents to a circle with centre O such that \\angle P = 90^\\circ. If $AB = 3\\sqrt{2}\\ \\text{cm}$, then the diameter of the circle is\n\n(A) $3\\sqrt{2}\\ \\text{cm}$\n(B) $6\\sqrt{2}\\ \\text{cm}$\n(C) $3\\ \\text{cm}$\n(D) $6\\ \\text{cm}$",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "$3\\sqrt{2}\\ \\text{cm}$"
+          },
+          {
+            "key": "B",
+            "text": "$6\\sqrt{2}\\ \\text{cm}$"
+          },
+          {
+            "key": "C",
+            "text": "$3\\ \\text{cm}$"
+          },
+          {
+            "key": "D",
+            "text": "$6\\ \\text{cm}$"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "12",
+      "questionLabel": "Q12",
+      "question": "If \\(x = \\cos 30^\\circ - \\sin 30^\\circ\\) and \\(y = \\tan 60^\\circ - \\cot 60^\\circ\\), then\n\n(A) \\(x = y\\)\n(B) \\(x > y\\)\n(C) \\(x < y\\)\n(D) \\(x > 1, y < 1\\)",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "\\(x = y\\)"
+          },
+          {
+            "key": "B",
+            "text": "\\(x > y\\)"
+          },
+          {
+            "key": "C",
+            "text": "\\(x < y\\)"
+          },
+          {
+            "key": "D",
+            "text": "\\(x > 1, y < 1\\)"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "13",
+      "questionLabel": "Q13",
+      "question": "For a circle with centre O and radius 5 cm, which of the following statements is true ?\nP : Distance between every pair of parallel tangents is 5 cm.\nQ : Distance between every pair of parallel tangents is 10 cm.\nR : Distance between every pair of parallel tangents must be between\n5 cm and 10 cm.\nS : There does not exist a point outside the circle from where length of\ntangent is 5 cm.\n\n(A) P\n(B) Q\n(C) R\n(D) S",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "P"
+          },
+          {
+            "key": "B",
+            "text": "Q"
+          },
+          {
+            "key": "C",
+            "text": "R"
+          },
+          {
+            "key": "D",
+            "text": "S"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "14",
+      "questionLabel": "Q14",
+      "question": "In the adjoining figure, TS is a tangent to a circle with centre O. The value of 2x° is\n\n(A) 22.5\n(B) 45\n(C) 67.5\n(D) 90",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "22.5"
+          },
+          {
+            "key": "B",
+            "text": "45"
+          },
+          {
+            "key": "C",
+            "text": "67.5"
+          },
+          {
+            "key": "D",
+            "text": "90"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "15",
+      "questionLabel": "Q15",
+      "question": "A peacock sitting on the top of a tree of height \\(10\\) m observes a snake moving on the ground. If the snake is \\(10\\sqrt{3}\\) m away from the base of the tree, then angle of depression of the snake from the eye of the peacock is\n\n(A) 30°\n(B) 45°\n(C) 60°\n(D) 90°",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "30°"
+          },
+          {
+            "key": "B",
+            "text": "45°"
+          },
+          {
+            "key": "C",
+            "text": "60°"
+          },
+          {
+            "key": "D",
+            "text": "90°"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "16",
+      "questionLabel": "Q16",
+      "question": "If a cone of greatest possible volume is hollowed out from a solid wooden cylinder, then the ratio of the volume of remaining wood to the volume of cone hollowed out is\n\n(A) 1 : 1\n(B) 1 : 3\n(C) 2 : 1\n(D) 3 : 1",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "1 : 1"
+          },
+          {
+            "key": "B",
+            "text": "1 : 3"
+          },
+          {
+            "key": "C",
+            "text": "2 : 1"
+          },
+          {
+            "key": "D",
+            "text": "3 : 1"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "17",
+      "questionLabel": "Q17",
+      "question": "If the mode of some observations is 10 and sum of mean and median is 25, then the mean and median respectively are\n\n(A) 12 and 13\n(B) 13 and 12\n(C) 10 and 15\n(D) 15 and 10",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "12 and 13"
+          },
+          {
+            "key": "B",
+            "text": "13 and 12"
+          },
+          {
+            "key": "C",
+            "text": "10 and 15"
+          },
+          {
+            "key": "D",
+            "text": "15 and 10"
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "18",
+      "questionLabel": "Q18",
+      "question": "If the maximum number of students has obtained 52 marks out of 80, then\n\n(A) 52 is the mean of the data.\n(B) 52 is the median of the data.\n(C) 52 is the mode of the data.\n(D) 52 is the range of the data.",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "52 is the mean of the data."
+          },
+          {
+            "key": "B",
+            "text": "52 is the median of the data."
+          },
+          {
+            "key": "C",
+            "text": "52 is the mode of the data."
+          },
+          {
+            "key": "D",
+            "text": "52 is the range of the data."
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "19",
+      "questionLabel": "Q19",
+      "question": "Assertion (A) : For two prime numbers \\(x\\) and \\(y\\) (\\(x < y\\)), \\(\\mathrm{HCF}(x, y) = x\\) and \\(\\mathrm{LCM}(x, y) = y\\).\nReason (R) : \\(\\mathrm{HCF}(x, y) \\le \\mathrm{LCM}(x, y)\\), where \\(x, y\\) are any two natural numbers.\n\n(A) Both A and R are true and R is the correct explanation of A.\n(B) Both A and R are true but R is not the correct explanation of A.\n(C) A is true but R is false.\n(D) A is false but R is true.",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "Both A and R are true and R is the correct explanation of A."
+          },
+          {
+            "key": "B",
+            "text": "Both A and R are true but R is not the correct explanation of A."
+          },
+          {
+            "key": "C",
+            "text": "A is true but R is false."
+          },
+          {
+            "key": "D",
+            "text": "A is false but R is true."
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "20",
+      "questionLabel": "Q20",
+      "question": "In an experiment of throwing a die,\nAssertion (A) : Event E1 : getting a number less than 3 and Event E2 : getting a number greater than 3 are complementary events.\nReason (R) : If two events E and F are complementary events, then P(E) + P(F) = 1.\n\n(A) Both A and R are true and R is correct explanation for A.\n(B) Both A and R are true but R is not the correct explanation for A.\n(C) A is true but R is false.\n(D) A is false but R is true.",
+      "confidence": 1,
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "Both A and R are true and R is correct explanation for A."
+          },
+          {
+            "key": "B",
+            "text": "Both A and R are true but R is not the correct explanation for A."
+          },
+          {
+            "key": "C",
+            "text": "A is true but R is false."
+          },
+          {
+            "key": "D",
+            "text": "A is false but R is true."
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "21",
+      "questionLabel": "Q21",
+      "question": "In the adjoining figure, $\\frac{AD}{BD} = \\frac{AE}{EC}$ and $\\angle BDE = \\angle CED$, prove that $\\triangle ABC$ is an isosceles triangle.",
+      "confidence": 1,
+      "questionType": "long_answer"
+    },
+    {
+      "questionNumber": "22",
+      "questionLabel": "Q22",
+      "question": "(i) a perfect square\n\n(ii) a 2-digit number",
+      "passage": "A bag contains cards which are numbered from 5 to 100 such that each card bears a different number. A card is drawn at random. Find the probability that number on the card is",
+      "confidence": 1,
+      "subQuestions": [
+        {
+          "body": "a perfect square",
+          "questionNumber": "(i)"
+        },
+        {
+          "body": "a 2-digit number",
+          "questionNumber": "(ii)"
+        }
+      ],
+      "questionType": "case_study"
+    },
+    {
+      "questionNumber": "23",
+      "questionLabel": "Q23",
+      "question": "(a) (a) Solve the following pair of equations algebraically :\n \\(101x + 102y = 304\\)\n \\(102x + 101y = 305\\)\nOR\n(b) (b) In a pair of supplementary angles, the greater angle exceeds the smaller by 50°. Express the given situation as a system of linear equations in two variables and hence obtain the measure of each angle.\n\n(A) Solve the following pair of equations algebraically : \\(101x + 102y = 304\\) \\(102x + 101y = 305\\) OR\n(B) In a pair of supplementary angles, the greater angle exceeds the smaller by 50°. Express the given situation as a system of linear equations in two variables and hence obtain the measure of each angle.",
+      "confidence": 1,
+      "hasInternalChoice": true,
+      "orBranches": [
+        {
+          "text": "(a) Solve the following pair of equations algebraically :\n \\(101x + 102y = 304\\)\n \\(102x + 101y = 305\\)",
+          "label": "a"
+        },
+        {
+          "text": "(b) In a pair of supplementary angles, the greater angle exceeds the smaller by 50°. Express the given situation as a system of linear equations in two variables and hence obtain the measure of each angle.",
+          "label": "b"
+        }
+      ],
+      "options": {
+        "choices": [
+          {
+            "key": "A",
+            "text": "Solve the following pair of equations algebraically : \\(101x + 102y = 304\\) \\(102x + 101y = 305\\) OR"
+          },
+          {
+            "key": "B",
+            "text": "In a pair of supplementary angles, the greater angle exceeds the smaller by 50°. Express the given situation as a system of linear equations in two variables and hence obtain the measure of each angle."
+          }
+        ]
+      },
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "24",
+      "questionLabel": "Q24",
+      "question": "(a) (a) If \\( a \\sec \\theta + b \\tan \\theta = m \\) and \\( b \\sec \\theta + a \\tan \\theta = n \\), prove that \\( a^{2} + n^{2} = b^{2} + m^{2} \\).\nOR\n(b) (b) Use the identity : \\( \\sin^{2}A + \\cos^{2}A = 1 \\) to prove that \\( \\tan^{2}A + 1 = \\sec^{2}A \\).\n\nHence, find the value of \\( \\\\tan A \\), when \\( \\\\sec A = \\frac{5}{3} \\), where A is an acute angle.\n\n(A) If \\( a \\sec \\theta + b \\tan \\theta = m \\) and \\( b \\sec \\theta + a \\tan \\theta = n \\), prove that \\( a^{2} + n^{2} = b^{2} + m^{2} \\). OR\n(B) Use the identity : \\( \\sin^{2}A + \\cos^{2}A = 1 \\) to prove that \\( \\tan^{2}A + 1 = \\sec^{2}A \\). Hence, find the value of \\( \\\\tan A \\), when \\( \\\\sec A = \\frac{5}{3} \\), where A is an acute angle.",
+      "confidence": 1,
+      "hasInternalChoice": true,
+      "orBranches": [
+        {
+          "text": "(a) If \\( a \\sec \\theta + b \\tan \\theta = m \\) and \\( b \\sec \\theta + a \\tan \\theta = n \\), prove that \\( a^{2} + n^{2} = b^{2} + m^{2} \\).",
+          "label": "a"
+        },
+        {
+          "text": "(b) Use the identity : \\( \\sin^{2}A + \\cos^{2}A = 1 \\) to prove that \\( \\tan^{2}A + 1 = \\sec^{2}A \\).\n\nHence, find the value of \\( \\\\tan A \\), when \\( \\\\sec A = \\frac{5}{3} \\), where A is an acute angle.",
+          "label": "b"
+        }
+      ],
+      "questionType": "long_answer"
+    },
+    {
+      "questionNumber": "25",
+      "questionLabel": "Q25",
+      "question": "Prove that abscissa of a point P which is equidistant from points with coordinates A(7, 1) and B(3, 5) is 2 more than its ordinate.",
+      "confidence": 1,
+      "questionType": "short_answer"
+    },
+    {
+      "questionNumber": "26",
+      "questionLabel": "Q26",
+      "question": "(a) Prove that : \\(\\frac{\\cos\\theta - 2 \\cos^{3}\\theta}{\\sin\\theta - 2 \\sin^{3}\\theta} + \\cot \\theta = 0\\).\nOR\n(b) Given that \\(\\sin\\theta + \\cos\\theta = x\\), prove that \\(\\sin^{4}\\theta + \\cos^{4}\\theta = \\frac{2 - (x^{2} - 1)^{2}}{2}\\).",
+      "confidence": 1,
+      "hasInternalChoice": true,
+      "orBranches": [
+        {
+          "text": "Prove that : \\(\\frac{\\cos\\theta - 2 \\cos^{3}\\theta}{\\sin\\theta - 2 \\sin^{3}\\theta} + \\cot \\theta = 0\\).",
+          "label": "a"
+        },
+        {
+          "text": "Given that \\(\\sin\\theta + \\cos\\theta = x\\), prove that \\(\\sin^{4}\\theta + \\cos^{4}\\theta = \\frac{2 - (x^{2} - 1)^{2}}{2}\\).",
+          "label": "b"
+        }
+      ],
+      "questionType": "mcq"
+    },
+    {
+      "questionNumber": "27",
+      "questionLabel": "Q27",
+      "question": "In the adjoining figure, TP and TQ are tangents drawn to a circle with centre O. If \\(\\angle OPQ = 15^\\circ\\) and \\(\\angle PTQ = \\theta\\), then find the value of \\(\\sin 2\\theta\\).",
+      "confidence": 1,
+      "questionType": "short_answer"
+    },
+    {
+      "questionNumber": "28",
+      "questionLabel": "Q28",
+      "question": "(a) Prove that \\(\\sqrt{5}\\) is an irrational number.\nOR\n(b) Let p, q and r be three distinct prime numbers.\n\nCheck whether \\(p \\cdot q \\cdot r + q\\) is a composite number or not.\n\nFurther, give an example for 3 distinct primes p, q, r such that",
+      "confidence": 1,
+      "hasInternalChoice": true,
+      "orBranches": [
+        {
+          "text": "Prove that \\(\\sqrt{5}\\) is an irrational number.",
+          "label": "a"
+        },
+        {
+          "text": "Let p, q and r be three distinct prime numbers.\n\nCheck whether \\(p \\cdot q \\cdot r + q\\) is a composite number or not.\n\nFurther, give an example for 3 distinct primes p, q, r such that\n(i) \\(p \\cdot q \\cdot r + 1\\) is a composite number.\n(ii) \\(p \\cdot q \\cdot r + 1\\) is a prime number.",
+          "label": "b"
+        }
+      ],
+      "questionType": "long_answer"
+    },
+    {
+      "questionNumber": "29",
+      "questionLabel": "Q29",
+      "question": "Find the zeroes of the polynomial \\(q(x) = 8x^{2} - 2x - 3\\). Hence, find a polynomial whose zeroes are 2 less than the zeroes of \\(q(x)\\).",
+      "confidence": 1,
+      "questionType": "short_answer"
+    },
+    {
+      "questionNumber": "30",
+      "questionLabel": "Q30",
+      "question": "Check whether the following system of equations is consistent or not.\nIf consistent, solve graphically\n\\(x - 2y + 4 = 0\\), \\(2x - y - 4 = 0\\)",
+      "confidence": 1,
+      "questionType": "long_answer"
+    },
+    {
+      "questionNumber": "31",
+      "questionLabel": "Q31",
+      "question": "If the points A(6, 1), B(p, 2), C(9, 4) and D(7, q) are the vertices of a parallelogram ABCD, then find the values of p and q. Hence, check whether ABCD is a rectangle or not.",
+      "confidence": 1,
+      "questionType": "short_answer"
+    },
+    {
+      "questionNumber": "32",
+      "questionLabel": "Q32",
+      "question": "Following data shows the number of family members living in different bungalows of a locality:\n\n| Number of Members | 0-2 | 2-4 | 4-6 | 6-8 | 8-10 | Total |\n|---|---:|---:|---:|---:|---:|---:|\n| Number of Bungalows | 10 | p | 60 | q | 5 | 120 |\n\nIf the median number of members is found to be $5$, find the values of $p$ and $q$.",
+      "confidence": 1,
+      "questionType": "long_answer"
+    },
+    {
+      "questionNumber": "33",
+      "questionLabel": "Q33",
+      "question": "(a) There is a circular park of diameter 65 m as shown in the following figure, where AB is a diameter.\n\nAn entry gate is to be constructed at a point P on the boundary of the park such that distance of P from A is 35 m more than the distance of P from B. Find distance of point P from A and B respectively.\nOR\n(b) Find the smallest value of p for which the quadratic equation \\( x^{2} - 2(p + 1)x + p^{2} = 0 \\) has real roots. Hence, find the roots of the equation so obtained.",
+      "confidence": 1,
+      "hasInternalChoice": true,
+      "orBranches": [
+        {
+          "text": "There is a circular park of diameter 65 m as shown in the following figure, where AB is a diameter.\n\nAn entry gate is to be constructed at a point P on the boundary of the park such that distance of P from A is 35 m more than the distance of P from B. Find distance of point P from A and B respectively.",
+          "label": "a"
+        },
+        {
+          "text": "Find the smallest value of p for which the quadratic equation \\( x^{2} - 2(p + 1)x + p^{2} = 0 \\) has real roots. Hence, find the roots of the equation so obtained.",
+          "label": "b"
+        }
+      ],
+      "questionType": "long_answer"
+    },
+    {
+      "questionNumber": "34",
+      "questionLabel": "Q34",
+      "question": "On the day of her examination, Riya sharpened her pencil from both ends as shown below :\n\nThe diameter of the cylindrical and conical part of the pencil is 4.2 mm. If the height of each conical part is 2.8 mm and length of entire pencil is 105.6 mm, find the total surface area of the pencil.",
+      "confidence": 1,
+      "questionType": "short_answer"
+    },
+    {
+      "questionNumber": "35",
+      "questionLabel": "Q35",
+      "question": "From one face of a solid cube of side 14 cm, the largest possible cone is carved out. Find the volume and surface area of the remaining solid. (Use \\pi = \\frac{22}{7}, \\sqrt{5} = 2.2)",
+      "confidence": 1,
+      "questionType": "long_answer"
+    },
+    {
+      "questionNumber": "36",
+      "questionLabel": "Q36",
+      "question": "In order to organise, Annual Sports Day, a school prepared an eight lane running track with an integrated football field inside the track area as shown below :\n\n(i) What is the length of the 6th lane ?\n\n(ii) How long is the 8th lane than that of 4th lane ?\n\n(iii) (a) While practicing for a race, a student took one round each in first six lanes. Find the total distance covered by the student.\n\nOR\n\n(b) A student took one round each in lane 4 to lane 8. Find the total distance covered by the student.",
+      "passage": "In order to organise, Annual Sports Day, a school prepared an eight lane running track with an integrated football field inside the track area as shown below :\n\nThe length of innermost lane of the track is 400 m and each subsequent lane is 7.6 m longer than the preceding lane.\n\nBased on given information, answer the following questions, using concept of Arithmetic Progression.",
+      "confidence": 1,
+      "subQuestions": [
+        {
+          "body": "What is the length of the 6th lane ?",
+          "questionNumber": "(i)"
+        },
+        {
+          "body": "How long is the 8th lane than that of 4th lane ?",
+          "questionNumber": "(ii)"
+        },
+        {
+          "body": "(a) While practicing for a race, a student took one round each in first six lanes. Find the total distance covered by the student.\n\nOR\n\n(b) A student took one round each in lane 4 to lane 8. Find the total distance covered by the student.",
+          "questionNumber": "(iii)"
+        }
+      ],
+      "questionType": "case_study"
+    },
+    {
+      "questionNumber": "37",
+      "questionLabel": "Q37",
+      "question": "(i) Represent the Situation – I with the help of a diagram.\n\n(ii) Represent the Situation – II with the help of a diagram.\n\n(iii) (a) Calculate the height of Statue excluding the base and also find the height including the base with the help of Situation – I.\n\nOR\n\n(b) Find the horizontal distance of point B (Situation – II) from the Statue and the value of tan α, where α is the angle of elevation of top of base of the Statue from point B.",
+      "passage": "The Statue of Unity situated in Gujarat is the world's largest Statue which stands over a 58 m high base. As part of the project, a student constructed an inclinometer and wishes to find the height of Statue of Unity using it.\n\nHe noted following observations from two places :\n\nSituation – I :\n\nThe angle of elevation of the top of Statue from Place A which is 80\\sqrt{3}m away from the base of the Statue is found to be 60°.\n\nSituation – II :\n\nThe angle of elevation of the top of Statue from a Place B which is 40 m above the ground is found to be 30° and entire height of the Statue including the base is found to be 240 m.\n\nBased on given information, answer the following questions :",
+      "confidence": 1,
+      "subQuestions": [
+        {
+          "body": "Represent the Situation – I with the help of a diagram.",
+          "questionNumber": "(i)"
+        },
+        {
+          "body": "Represent the Situation – II with the help of a diagram.",
+          "questionNumber": "(ii)"
+        },
+        {
+          "body": "(a) Calculate the height of Statue excluding the base and also find the height including the base with the help of Situation – I.\n\nOR\n\n(b) Find the horizontal distance of point B (Situation – II) from the Statue and the value of tan α, where α is the angle of elevation of top of base of the Statue from point B.",
+          "questionNumber": "(iii)"
+        }
+      ],
+      "questionType": "case_study"
+    },
+    {
+      "questionNumber": "38",
+      "questionLabel": "Q38",
+      "question": "(i) What is the measure of ∠POA ?\n\n(ii) Find the length of wire needed to fence entire piece of land.\n\n(iii) (a) Find the area of region in which saplings of Mango tree are planted. OR\n(b) Find the length of wire needed to fence the region III.",
+      "passage": "Anurag purchased a farmhouse which is in the form of a semicircle of diameter 70 m. He divides it into three parts by taking a point P on the semicircle in such a way that ∠PAB = 30° as shown in the following figure, where O is the centre of semicircle.\n\nIn part I, he planted saplings of Mango tree, in part II, he grew tomatoes and in part III, he grew oranges. Based on given information, answer the following questions.",
+      "confidence": 1,
+      "subQuestions": [
+        {
+          "body": "What is the measure of ∠POA ?",
+          "questionNumber": "(i)"
+        },
+        {
+          "body": "Find the length of wire needed to fence entire piece of land.",
+          "questionNumber": "(ii)"
+        },
+        {
+          "body": "(a) Find the area of region in which saplings of Mango tree are planted. OR\n(b) Find the length of wire needed to fence the region III.",
+          "questionNumber": "(iii)"
+        }
+      ],
+      "questionType": "case_study"
+    }
+  ],
+  "marks": [
+    {
+      "questionNumber": "1",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "2",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "3",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "4",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "5",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "6",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "7",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "8",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "9",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "10",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "11",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "12",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "13",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "14",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "15",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "16",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "17",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "18",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "19",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "20",
+      "maxMarks": 1
+    },
+    {
+      "questionNumber": "21",
+      "maxMarks": 2
+    },
+    {
+      "questionNumber": "22",
+      "maxMarks": 2
+    },
+    {
+      "questionNumber": "23",
+      "maxMarks": 2
+    },
+    {
+      "questionNumber": "24",
+      "maxMarks": 2
+    },
+    {
+      "questionNumber": "25",
+      "maxMarks": 2
+    },
+    {
+      "questionNumber": "26",
+      "maxMarks": 3
+    },
+    {
+      "questionNumber": "27",
+      "maxMarks": 3
+    },
+    {
+      "questionNumber": "28",
+      "maxMarks": 3
+    },
+    {
+      "questionNumber": "29",
+      "maxMarks": 3
+    },
+    {
+      "questionNumber": "30",
+      "maxMarks": 3
+    },
+    {
+      "questionNumber": "31",
+      "maxMarks": 3
+    },
+    {
+      "questionNumber": "32",
+      "maxMarks": 5
+    },
+    {
+      "questionNumber": "33",
+      "maxMarks": 5
+    },
+    {
+      "questionNumber": "34",
+      "maxMarks": 5
+    },
+    {
+      "questionNumber": "35",
+      "maxMarks": 5
+    },
+    {
+      "questionNumber": "36",
+      "maxMarks": 4
+    },
+    {
+      "questionNumber": "37",
+      "maxMarks": 4
+    },
+    {
+      "questionNumber": "38",
+      "maxMarks": 4
+    }
+  ]
+}
