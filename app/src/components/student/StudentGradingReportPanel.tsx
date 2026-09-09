@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { EmptyState } from '../../components/main/AppScaffold';
 import MathText from '../../components/MathText';
 import StudentGradingReport from '../../components/student/StudentGradingReport';
-import { readFeedbackStyle, writeFeedbackStyle, type FeedbackStyle } from '../../lib/feedback-style';
+import { writeFeedbackStyle, type FeedbackStyle } from '../../lib/feedback-style';
 import { fetchStudentGradingResult } from '../../lib/queries';
 
 export function StudentGradingReportPanel({
@@ -24,7 +24,7 @@ export function StudentGradingReportPanel({
   onReopenGradingProgress?: () => void;
 }) {
   const canLoadResult = released;
-  const [style, setStyle] = useState<FeedbackStyle>(readFeedbackStyle);
+  const [style, setStyle] = useState<FeedbackStyle>('en');
 
   const result = useQuery({
     queryKey: ['student-grading-result', classId, assignmentId, style],
