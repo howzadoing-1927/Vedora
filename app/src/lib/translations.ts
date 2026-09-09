@@ -6,7 +6,7 @@
 const en = {
   // Brand
   'app.brand': 'Vedora',
-  'app.tagline': '· NCERT Maths',
+  'app.tagline': '',
 
   // Common
   'common.cancel': 'Cancel',
@@ -481,7 +481,7 @@ const en = {
 const hi: Partial<Record<keyof typeof en, string>> = {
   // Brand
   'app.brand': 'Vedora',
-  'app.tagline': '· NCERT गणित',
+  'app.tagline': '',
 
   // Common
   'common.cancel': 'रद्द करें',

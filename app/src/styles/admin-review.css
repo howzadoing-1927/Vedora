@@ -14,6 +14,13 @@
   border-bottom: 1px solid #e5e5e5;
 }
 
+.admin-review__logout {
+  margin-left: auto;
+  cursor: pointer;
+  font: inherit;
+  appearance: none;
+}
+
 .admin-review__console-link {
   display: inline-block;
   padding: 7px 12px;

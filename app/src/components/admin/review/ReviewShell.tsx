@@ -1,8 +1,10 @@
 import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../../../context/AuthContext';
 import '../../../styles/admin-review.css';
 
 function AdminConsoleNav() {
   const { pathname } = useLocation();
+  const { logout } = useAuth();
   const onCognitive = pathname.startsWith('/app/admin/cognitive');
   const onReview = pathname.startsWith('/app/admin/review');
   const onSchools = pathname.startsWith('/app/admin/schools');
@@ -27,6 +29,13 @@ function AdminConsoleNav() {
       >
         Schools
       </Link>
+      <button
+        className="admin-review__console-link admin-review__logout"
+        onClick={() => void logout()}
+        type="button"
+      >
+        Log out
+      </button>
     </nav>
   );
 }

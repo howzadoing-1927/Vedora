@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Glyph } from '../onboarding/Glyph';
 
-export function AuthHeroArtwork({ alt = 'Study desk with mathematics notes' }: { alt?: string }) {
+export function AuthHeroArtwork({ alt = 'Study desk with an open notebook' }: { alt?: string }) {
   return (
     <div className="edvera-auth__visual-art">
       <img
