@@ -576,3 +576,50 @@ def test_boundary_line_attaches_to_next_segment() -> None:
     q32_text = " ".join(str(item.get("content") or "") for item in q32.lines)
     assert "phasor" not in q31_text.lower()
     assert "phasor" in q32_text.lower()
+
+
+def test_english_path_ignores_hindi_section_headers() -> None:
+    lines = [
+        line("1. First", 0.85, 1.0),
+        line("2. Second", 0.85, 2.0),
+        line("खण्ड ब", 0.85, 3.0),
+        line("1. Restarted", 0.85, 4.0),
+        line("3. Third", 0.85, 5.5),
+    ]
+    layout = layout_from_pages([_page(lines)])
+    segments, sections = segment_document(layout)
+    assert [segment.number for segment in segments] == [1, 2, 3]
+    assert sections == []
+
+
+def test_hindi_section_restart_renumbers_globally() -> None:
+    lines = [
+        line("खण्ड अ", 0.85, 0.3),
+        line("1. HCF ज्ञात कीजिए", 0.85, 1.0),
+        line("2. शून्यक ज्ञात कीजिए", 0.85, 2.0),
+        line("खण्ड ब", 0.85, 3.0),
+        line("प्रश्न 1. छह भाग हल कीजिए", 0.85, 4.0),
+        line("प्रश्न 2. पाँच भाग चुनिए", 0.85, 6.0),
+        line("प्रश्न 3. रैखिक समीकरण हल कीजिए", 0.85, 8.0),
+    ]
+    layout = layout_from_pages([_page(lines)])
+    segments, sections = segment_document(layout, language="hi")
+    assert [segment.number for segment in segments] == [1, 2, 3, 4, 5]
+    assert [segment.printed_number for segment in segments] == [None, None, 1, 2, 3]
+    by_label = {section.label: section for section in sections}
+    assert set(by_label) == {"A", "B"}
+    assert by_label["A"].question_range == (1, 2)
+    assert by_label["B"].question_range == (3, 5)
+
+
+def test_hindi_devanagari_digits_and_prashn_anchors() -> None:
+    lines = [
+        line("खंड अ", 0.85, 0.3),
+        line("१. पहला प्रश्न", 0.85, 1.0),
+        line("२. दूसरा प्रश्न", 0.85, 2.0),
+        line("३. तीसरा प्रश्न", 0.85, 3.5),
+        line("प्रश्न 4. चौथा प्रश्न", 0.85, 5.0),
+    ]
+    layout = layout_from_pages([_page(lines)])
+    segments, _ = segment_document(layout, language="hi")
+    assert [segment.number for segment in segments] == [1, 2, 3, 4]

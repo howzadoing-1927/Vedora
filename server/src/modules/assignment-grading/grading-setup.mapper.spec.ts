@@ -15,6 +15,7 @@ import {
   toMarkingSetup,
   toOcrSetupQuestions,
   optionalSetupFields,
+  paperLanguageFromMetadata,
 } from '../assignment-grading/grading-setup.mapper';
 
 describe('grading-setup.mapper', () => {
@@ -440,5 +441,35 @@ describe('grading-setup.mapper', () => {
     });
     expect(marking.subject).toBe('science');
     expect(marking.classLevel).toBe(12);
+  });
+
+  it('forwards Hindi paper language through sanitize and drops English', () => {
+    expect(paperLanguageFromMetadata({ paperLanguage: 'hi' })).toBe('hi');
+    expect(paperLanguageFromMetadata({ paperLanguage: 'en' })).toBeUndefined();
+    expect(paperLanguageFromMetadata(null)).toBeUndefined();
+    expect(
+      optionalSetupFields({
+        questions: [],
+        marks: [],
+        language: 'hi',
+      }),
+    ).toEqual({ language: 'hi' });
+
+    const hindi = buildGradingSetupFromWorksheetQuestions(
+      [baseQuestion],
+      new Map([[baseQuestion.id, 1]]),
+      10,
+      'math',
+      'hi',
+    );
+    expect(hindi.language).toBe('hi');
+    const english = buildGradingSetupFromWorksheetQuestions(
+      [baseQuestion],
+      new Map([[baseQuestion.id, 1]]),
+      10,
+      'math',
+      'en',
+    );
+    expect(english.language).toBeUndefined();
   });
 });

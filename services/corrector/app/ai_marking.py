@@ -257,6 +257,38 @@ def combined_mark_template(subject: str | None = None) -> str:
     )
 
 
+def hindi_combined_mark_template() -> str:
+    """Hindi maths Part A + Part B. Not used for English or physics."""
+    from app.prompts_hindi import AI_MARKING_PROMPT as HI_AI_MARKING
+    from app.prompts_hindi import METHOD_ALIGN_PROMPT as HI_METHOD_ALIGN
+
+    return (
+        COMBINED_GLUE
+        + "\n=== PART A: METHOD PLAN ===\n"
+        + _part_a_from(HI_METHOD_ALIGN)
+        + "\n=== PART B: MARKING ===\n"
+        + HI_AI_MARKING
+    )
+
+
+def render_hindi_internal_choice_rules(item: MatchedQuestionAnswer) -> str:
+    """अथवा rules for Hindi maths marking. English marking does not call this."""
+    if not (item.hasInternalChoice or item.orBranches):
+        return ""
+    labels = [branch.label for branch in (item.orBranches or [])]
+    label_a = labels[0] if len(labels) == 2 else "A"
+    label_b = labels[1] if len(labels) == 2 else "B"
+    return (
+        "आंतरिक विकल्प (अथवा) — इस प्रश्न में दो विकल्प हैं:\n"
+        f"- विद्यार्थी ({label_a}) अथवा ({label_b}) में से कोई एक हल कर सकता है. "
+        f"जो विकल्प हल किया गया है, उसे पूरे {item.maxMarks} अंकों में जाँचो.\n"
+        "- यदि विद्यार्थी ने दोनों विकल्प हल किए हैं, तो दोनों को अलग-अलग जाँचो और awardedMarks "
+        "उनमें से बड़े अंक पर रखो. दोनों अंक कभी मत जोड़ो. overallFeedback में लिखो कि कौन सा "
+        "विकल्प गिना गया.\n"
+        "- केवल उसी विकल्प से मिलाओ जो विद्यार्थी ने हल किया है. दूसरा विकल्प न हल करने पर अंक मत काटो.\n\n"
+    )
+
+
 def render_internal_choice_rules(item: MatchedQuestionAnswer) -> str:
     """Best-of-attempted-branch rules injected when the question has an internal choice."""
     if not (item.hasInternalChoice or item.orBranches):
@@ -678,15 +710,23 @@ def render_class_level_for_prompt(class_level: int | None) -> str:
 
 def build_combined_mark_prompt(item: MatchedQuestionAnswer, *, student_work: str, student_answer: str) -> str:
     """Stitch Part A (align) + Part B (mark) with shared field substitution."""
+    from app.prompt_pack import is_hindi_maths
+
+    if is_hindi_maths(item.language, item.subject):
+        template = hindi_combined_mark_template()
+        internal_choice_rules = render_hindi_internal_choice_rules(item)
+    else:
+        template = combined_mark_template(item.subject)
+        internal_choice_rules = render_internal_choice_rules(item)
     return format_prompt_template(
-        combined_mark_template(item.subject),
+        template,
         max_marks=item.maxMarks,
         question_number=item.questionNumber,
         question=item.question,
         official_answer_key=render_official_answer_key(item.solution),
         student_work=student_work or "(none extracted)",
         student_answer=student_answer,
-        internal_choice_rules=render_internal_choice_rules(item),
+        internal_choice_rules=internal_choice_rules,
         ocr_slice=(item.ocrSliceText or "").strip() or "(none)",
         extraction_confidence=item.extractionConfidence if item.extractionConfidence is not None else 0.5,
         class_level=render_class_level_for_prompt(item.classLevel),

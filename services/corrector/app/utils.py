@@ -351,6 +351,13 @@ _TOP_LEVEL_HEADER_RE = re.compile(
     r"(?:[ \t]*[.\):](?!\d)|[ \t]+(?=\())",
     re.MULTILINE | re.IGNORECASE,
 )
+_HI_PRASHN_HEADER_RE = re.compile(
+    r"^(?P<indent>[ \t]*)(?:प्रश्न|प्र)[ \t]*"
+    r"(?P<num>\d+)(?!\d)"
+    r"(?:[ \t]*[.\):](?!\d)|[ \t]+(?=\())",
+    re.MULTILINE,
+)
+_DEVANAGARI_DIGIT_TRANS = str.maketrans("०१२३४५६७८९", "0123456789")
 _PAPER_CLOSER_RE = re.compile(
     r"(?is)(?:\n|\A)[ \t]*(?:all the best!?|best of luck!?|"
     r"end of (?:the )?(?:question )?paper|thank you)[ \t!.]*\s*$"
@@ -371,9 +378,23 @@ _ROMAN_PRESENT_RE = re.compile(
 )
 
 
-def _iter_top_level_headers(text: str):
+def _iter_top_level_headers(text: str, language: str | None = None):
     """Yield header matches in document order."""
     if not text:
+        return
+    if (language or "").strip().lower() == "hi":
+        source = text.translate(_DEVANAGARI_DIGIT_TRANS)
+        matches = sorted(
+            list(_TOP_LEVEL_HEADER_RE.finditer(source))
+            + list(_HI_PRASHN_HEADER_RE.finditer(source)),
+            key=lambda match: match.start(),
+        )
+        seen: set[int] = set()
+        for match in matches:
+            if match.start() in seen:
+                continue
+            seen.add(match.start())
+            yield match
         return
     yield from _TOP_LEVEL_HEADER_RE.finditer(text)
 
@@ -409,18 +430,19 @@ def _slice_map_first_hits(text: str) -> dict[str, str]:
 def inventoried_parent_numbers(
     ocr_text: str,
     layout_text: str | None = None,
+    language: str | None = None,
 ) -> list[str]:
     """Unique parent numbers: OCR document order, then layout-only numbers."""
     ordered: list[str] = []
     seen: set[str] = set()
-    for match in _iter_top_level_headers(ocr_text or ""):
+    for match in _iter_top_level_headers(ocr_text or "", language=language):
         number = match.group("num")
         if number in seen:
             continue
         seen.add(number)
         ordered.append(number)
     if layout_text:
-        for match in _iter_top_level_headers(layout_text):
+        for match in _iter_top_level_headers(layout_text, language=language):
             number = match.group("num")
             if number in seen:
                 continue
@@ -558,6 +580,7 @@ def ensure_top_level_question_coverage(
     ocr_text: str,
     items: list[ExtractedQuestion],
     layout_text: str | None = None,
+    language: str | None = None,
 ) -> list[ExtractedQuestion]:
     """Append missing top-level numbered questions from OCR (layout as fallback).
 
@@ -569,7 +592,7 @@ def ensure_top_level_question_coverage(
     present = _present_parent_numbers(items)
     merged = list(items)
 
-    for number in inventoried_parent_numbers(ocr_text, layout_text):
+    for number in inventoried_parent_numbers(ocr_text, layout_text, language=language):
         if number in present:
             continue
         body = _recover_body_for_parent(number, ocr_text, layout_text)
@@ -882,7 +905,13 @@ def normalize_question_only_setup(setup: QuestionOnlySetup) -> QuestionOnlySetup
                 maxMarks=marks_by_number.get(original, 1),
             )
         )
-    return QuestionOnlySetup(questions=new_questions, marks=new_marks)
+    return QuestionOnlySetup(
+        questions=new_questions,
+        marks=new_marks,
+        classLevel=setup.classLevel,
+        subject=setup.subject,
+        language=setup.language,
+    )
 
 
 def _repair_math_symbols(text: str) -> tuple[str, bool]:

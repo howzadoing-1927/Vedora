@@ -68,6 +68,7 @@ async def validate_extracted_questions(
     question_paper_ocr: str,
     items: list[ExtractedQuestion],
     subject: str | None = None,
+    language: str | None = None,
 ) -> list[ExtractedQuestion]:
     if not items:
         return items
@@ -77,7 +78,7 @@ async def validate_extracted_questions(
         ensure_ascii=False,
     )
     prompt = format_prompt_template(
-        prompts_for(subject).validation,
+        prompts_for(subject, language=language).validation,
         question_paper_ocr=question_paper_ocr,
         extracted_json=extracted_json,
     )
@@ -111,13 +112,14 @@ async def extract_questions(
     question_paper_ocr: str,
     layout_text: str | None = None,
     subject: str | None = None,
+    language: str | None = None,
 ) -> QuestionExtractResult:
     cleaned_ocr = prepare_question_paper_ocr_for_extraction(question_paper_ocr)
     cleaned_layout = (
         prepare_question_paper_ocr_for_extraction(layout_text) if layout_text else None
     )
     prompt = format_prompt_template(
-        prompts_for(subject).question_extract,
+        prompts_for(subject, language=language).question_extract,
         question_paper_ocr=cleaned_ocr,
     )
     result = await structured(prompt, QuestionExtractResult)
@@ -137,12 +139,13 @@ async def extract_questions(
     ]
     if _validation_enabled():
         result.items = await validate_extracted_questions(
-            cleaned_ocr, result.items, subject=subject
+            cleaned_ocr, result.items, subject=subject, language=language
         )
     result.items = ensure_top_level_question_coverage(
         cleaned_ocr,
         result.items,
         layout_text=cleaned_layout,
+        language=language,
     )
     result.items = complete_truncated_subparts(
         cleaned_ocr,

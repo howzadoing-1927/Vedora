@@ -24,7 +24,7 @@ from app.layout_pipeline import (
 from app.marks_column import cross_check_marks, extract_marks, learn_marks_band
 from app.ocr import MAX_FILES
 from app.or_choice import detect_or_branches
-from app.pdf_utils import split_pdf_into_pages
+from app.pdf_utils import rasterize_page_files, split_pdf_into_pages
 from app.question_setup_pipeline import (
     _emit,
     run_extract_questions_stream_v1,
@@ -365,7 +365,7 @@ def transcription_to_question(
 
     return ExtractedQuestion(
         questionNumber=str(segment.number),
-        originalQuestionNumber=str(segment.number),
+        originalQuestionNumber=str(segment.printed_number or segment.number),
         questionLabel=f"Q{segment.number}",
         question=stem,
         passage=passage,
@@ -392,6 +392,15 @@ def _apply_printed_number_reconciliation(
             break
         printed = transcriptions[index].printedNumber
         if printed is None or printed == segment.number:
+            continue
+        # Hindi papers restart at "प्रश्न 1" in each खण्ड. The crop correctly
+        # shows that printed number; do not treat it as a duplicate of an
+        # earlier section's Q1 / Q2 / …
+        if (
+            segment.printed_number is not None
+            and printed == segment.printed_number
+        ):
+            questions[index].originalQuestionNumber = str(segment.printed_number)
             continue
         claimed_by_other_segment = any(
             other.number == printed for j, other in enumerate(segments) if j != index
@@ -501,8 +510,13 @@ def apply_layout_coverage(
     layout_doc: LayoutDocumentResult | None,
     *,
     extra_text: str = "",
+    language: str | None = None,
 ) -> list[ExtractedQuestion]:
     """Recover missing printed numbers from linearized layout / OCR text."""
+    # Hindi papers restart numbering per खण्ड; inventory-by-printed-number
+    # would treat Section B "प्रश्न 1" as a duplicate of MCQ 1.
+    if (language or "").strip().lower() == "hi":
+        return questions
     layout_text = _layout_coverage_text(layout_doc)
     ocr_text = extra_text.strip() or layout_text
     if not ocr_text and not layout_text:
@@ -549,6 +563,7 @@ def copy_segment_as(segment: Segment, number: int, *, flagged: bool = True) -> S
         flagged=flagged,
         page_height=segment.page_height,
         page_width=segment.page_width,
+        printed_number=segment.printed_number,
     )
 
 
@@ -559,6 +574,7 @@ async def recover_swallowed_questions(
     *,
     transcribe_one_fn: Callable = transcribe_one,
     subject: str | None = None,
+    language: str | None = None,
 ) -> tuple[list[Segment], list[QuestionTranscription]]:
     """Re-transcribe a crop that contains two question starts, at most once per segment."""
     claimed = {segment.number for segment in segments}
@@ -585,7 +601,7 @@ async def recover_swallowed_questions(
         if not images:
             continue
         retry = await transcribe_one_fn(
-            images, expected_number=missing, subject=subject
+            images, expected_number=missing, subject=subject, language=language
         )
         if not transcription_has_content(retry):
             continue
@@ -770,6 +786,7 @@ def build_transcribe_jobs(
 async def run_extract_questions_stream_v2(
     question_paper_files: Sequence[UploadFileMeta],
     subject: str | None = None,
+    language: str | None = None,
 ) -> AsyncIterator[str]:
     try:
         if not layout_configured():
@@ -787,6 +804,11 @@ async def run_extract_questions_stream_v2(
                 f"PDF has {len(page_files)} pages; maximum {MAX_FILES} pages allowed per upload. "
                 "Split the document or upload fewer pages."
             )
+
+        if (language or "").strip().lower() == "hi":
+            # Hindi PDFs frequently ship broken font-to-Unicode maps; force DI
+            # to OCR the rendered page instead of trusting the text layer.
+            page_files = rasterize_page_files(page_files)
 
         yield _emit(
             StageEvent(
@@ -807,14 +829,14 @@ async def run_extract_questions_stream_v2(
             raise RuntimeError("Layout detection returned no document")
 
         yield _emit(StageEvent(node="segment", stage="Anchoring questions from layout…"))
-        segments, sections = segment_document(layout_doc)
+        segments, sections = segment_document(layout_doc, language=language)
         if should_fallback_to_v1(segments):
             logger.warning(
                 "layout-v2 falling back to layout-v1 (segments=%s)",
                 len(segments),
             )
             async for line in run_extract_questions_stream_v1(
-                question_paper_files, subject=subject
+                question_paper_files, subject=subject, language=language
             ):
                 yield line
             return
@@ -843,7 +865,7 @@ async def run_extract_questions_stream_v2(
         )
         transcriptions: list[QuestionTranscription] = []
         async for item in heartbeat_while(
-            transcribe_segments(jobs, subject=subject),
+            transcribe_segments(jobs, subject=subject, language=language),
             message="Transcribing questions…",
         ):
             if isinstance(item, str):
@@ -852,7 +874,7 @@ async def run_extract_questions_stream_v2(
                 transcriptions = item
 
         segments, transcriptions = await recover_swallowed_questions(
-            jobs, segments, transcriptions, subject=subject
+            jobs, segments, transcriptions, subject=subject, language=language
         )
 
         yield _emit(StageEvent(node="bind_figures", stage="Attaching figure crops to questions…"))
@@ -883,10 +905,13 @@ async def run_extract_questions_stream_v2(
                 )
                 _attach_figure(question, f"FIG_{figure.id}", figure, note=note)
 
-        questions.sort(
-            key=lambda item: int(item.originalQuestionNumber or item.questionNumber or 0)
-        )
-        questions = apply_layout_coverage(questions, layout_doc)
+        if (language or "").strip().lower() == "hi":
+            questions.sort(key=lambda item: int(item.questionNumber or 0))
+        else:
+            questions.sort(
+                key=lambda item: int(item.originalQuestionNumber or item.questionNumber or 0)
+            )
+        questions = apply_layout_coverage(questions, layout_doc, language=language)
 
         page_assets = [
             _figure_to_asset(f"FIG_{figure.id or index}", figure, index)

@@ -26,6 +26,7 @@ from app.llm import GRADING_MAX_CHAT_LLM_CALLS, chat_llm_budget, settings
 from app.ocr import OCR_CONCURRENCY
 from app.pipeline import (
     MARKING_CONCURRENCY,
+    marking_timeout_seconds,
     run_homework_extract_stage,
     run_homework_mark_stage,
     run_homework_ocr_stage,
@@ -208,15 +209,19 @@ async def extract_questions(
     questionPaper: list[UploadFile] = File(...),
     stream: bool = Form(True),
     subject: str = Form("math"),
+    language: str = Form("en"),
 ):
     if not questionPaper:
         return JSONResponse({"error": "questionPaper is required"}, status_code=400)
 
+    paper_language = "hi" if (language or "").strip().lower() == "hi" else "en"
     question_files = await _read_upload_files(questionPaper)
 
     if not stream:
         lines: list[str] = []
-        async for line in run_extract_questions_stream(question_files, subject=subject):
+        async for line in run_extract_questions_stream(
+            question_files, subject=subject, language=paper_language
+        ):
             lines.append(line)
         for line in reversed(lines):
             event = json.loads(line)
@@ -241,7 +246,7 @@ async def extract_questions(
 
             async with asyncio.timeout(timeout_seconds):
                 async for line in run_extract_questions_stream(
-                    question_files, subject=subject
+                    question_files, subject=subject, language=paper_language
                 ):
                     yield line
         except TimeoutError:
@@ -408,6 +413,7 @@ async def homework_ocr(
     timeout_seconds = settings.corrector_timeout_ms / 1000
     stem_questions = None
     ocr_subject = None
+    ocr_language = None
     try:
         if setup and setup.strip():
             raw_setup = json.loads(setup)
@@ -416,6 +422,9 @@ async def homework_ocr(
                 raw_subject = raw_setup.get("subject")
                 if isinstance(raw_subject, str) and raw_subject.strip():
                     ocr_subject = raw_subject.strip()
+                raw_language = raw_setup.get("language")
+                if isinstance(raw_language, str) and raw_language.strip().lower() == "hi":
+                    ocr_language = "hi"
             elif isinstance(raw_setup, list):
                 stem_questions = raw_setup
             else:
@@ -438,6 +447,7 @@ async def homework_ocr(
                         answer_files,
                         questions=stem_questions,
                         subject=ocr_subject,
+                        language=ocr_language,
                     ):
                         yield line
             except TimeoutError:
@@ -457,7 +467,10 @@ async def homework_ocr(
     try:
         async with asyncio.timeout(timeout_seconds):
             ocr = await run_homework_ocr_stage(
-                answer_files, questions=stem_questions, subject=ocr_subject
+                answer_files,
+                questions=stem_questions,
+                subject=ocr_subject,
+                language=ocr_language,
             )
         return {
             "text": ocr.text,
@@ -551,6 +564,12 @@ async def homework_mark(request: Request):
         # Reject setups with missing/zero marks up front so questions can
         # never be silently marked out of 0.
         validate_question_only_setup(setup)
+        timeout_seconds = marking_timeout_seconds(
+            len(setup.questions),
+            language=setup.language,
+            subject=setup.subject,
+            base_seconds=settings.corrector_timeout_ms / 1000,
+        )
     except (ValidationError, json.JSONDecodeError, KeyError, ValueError) as exc:
         return _error_stream(str(exc))
 

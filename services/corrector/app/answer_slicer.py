@@ -570,7 +570,9 @@ def _slice_tagged_answer_sheet(
     for kind, body, q_key, is_raw in source_blocks:
         if q_key is not None:
             # OCR attributed this block: strip a redundant AnsN header, no splits.
-            header_key, body_after = _extract_block_header(body, max_parent=max_parent)
+            header_key, body_after = _extract_block_header(
+                body, max_parent=max_parent
+            )
             if header_key is not None and _parent_int(header_key) == _parent_int(q_key):
                 body = body_after
             if kind != "diagram":
@@ -758,7 +760,9 @@ def _slice_legacy_answer_sheet(
     questions: list[ExtractedQuestion],
 ) -> dict[str, str]:
     question_keys = {normalize_question_number(q.questionNumber) for q in questions}
-    headers = _find_question_headers(ocr_text, max_parent=_max_parent_number(questions))
+    headers = _find_question_headers(
+        ocr_text, max_parent=_max_parent_number(questions)
+    )
     if not headers:
         return {}
     slices: dict[str, str] = {}

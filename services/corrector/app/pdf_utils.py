@@ -215,3 +215,27 @@ def render_pdf_pages_to_png(
         return list(iter_pdf_pages_as_png(data, filename=filename, dpi=dpi))
     except PdfRasterizeEmptyError:
         return []
+
+
+def rasterize_page_files(page_files: list[UploadFileMeta]) -> list[UploadFileMeta]:
+    """Convert per-page PDF files to PNG so downstream OCR reads rendered ink.
+
+    Used for papers whose embedded text layer is unreliable (e.g. Hindi PDFs
+    with broken font-to-Unicode maps). Image pages pass through unchanged, and
+    a page that fails to rasterize falls back to its original PDF bytes.
+    """
+    out: list[UploadFileMeta] = []
+    for page in page_files:
+        if page.content_type != "application/pdf":
+            out.append(page)
+            continue
+        rendered = render_pdf_pages_to_png(page.data, filename=page.filename)
+        if rendered:
+            out.extend(rendered)
+        else:
+            logger.warning(
+                "Could not rasterize %s for text-layer bypass; keeping PDF bytes",
+                page.filename,
+            )
+            out.append(page)
+    return out

@@ -10,6 +10,7 @@ from typing import Any
 from app.ai_marking import mark_with_ai
 from app.answer_extractor import extract_answers
 from app.answer_slicer import build_slice_hints, slice_answer_sheet
+from app.prompt_pack import is_hindi_maths
 from app.concurrency_limits import clamp_int
 from app.extraction_validator import apply_grounding_and_merge, ensure_coverage
 from app.ocr import ocr_files, question_stems_for_ocr, OcrProgressCallback
@@ -42,6 +43,25 @@ from app.utils import (
 logger = logging.getLogger(__name__)
 
 MARKING_CONCURRENCY = clamp_int("MARKING_CONCURRENCY", default=24, lo=1, hi=32)
+# Hindi marking runs one question at a time locally. Give it about 90s each,
+# never less than the English budget, and never more than 20 minutes.
+_HINDI_MARK_SECONDS_PER_QUESTION = 90
+_HINDI_MARK_TIMEOUT_CAP_SECONDS = 20 * 60
+
+
+def marking_timeout_seconds(question_count: int, *, language: str | None, subject: str | None, base_seconds: float) -> float:
+    """English marking keeps ``base_seconds``. Hindi maths scales with the question count."""
+    if not is_hindi_maths(language, subject):
+        return base_seconds
+    count = max(int(question_count), 1)
+    scaled = _HINDI_MARK_SECONDS_PER_QUESTION * count / max(MARKING_CONCURRENCY, 1)
+    return min(_HINDI_MARK_TIMEOUT_CAP_SECONDS, max(base_seconds, scaled))
+
+
+def _hindi_maths_kwargs(language: str | None, subject: str | None) -> dict[str, str]:
+    if is_hindi_maths(language, subject):
+        return {"language": "hi"}
+    return {}
 
 
 @dataclass(frozen=True)
@@ -62,6 +82,7 @@ async def _extract_answers(
     answer_sheet_ocr: str,
     questions: list,
     subject: str | None = None,
+    language: str | None = None,
 ) -> tuple[list, dict[str, str], dict[str, object], str, str]:
     """Always-LLM extraction with slicer anchors and deterministic validators.
 
@@ -71,7 +92,13 @@ async def _extract_answers(
     Returns (items, slices, telemetry, cleaned_ocr, slice_hints).
     """
     cleaned = prepare_answer_sheet_ocr_for_extraction(answer_sheet_ocr)
-    slices = slice_answer_sheet(cleaned, questions)
+    hindi = _hindi_maths_kwargs(language, subject)
+    if hindi:
+        from app.answer_slicer_hindi import slice_hindi_answer_sheet
+
+        slices = slice_hindi_answer_sheet(cleaned, questions)
+    else:
+        slices = slice_answer_sheet(cleaned, questions)
     hints = build_slice_hints(slices)
 
     answers_result = await extract_answers(
@@ -80,10 +107,11 @@ async def _extract_answers(
         slice_hints=hints,
         answer_slices=slices,
         subject=subject,
+        **hindi,
     )
     logger.info("extract stage: coverage check (%s items)", len(answers_result.items))
     items, retried = await ensure_coverage(
-        answers_result.items, cleaned, questions, subject=subject
+        answers_result.items, cleaned, questions, subject=subject, **hindi
     )
     logger.info("extract stage: grounding merge (retried=%s)", retried)
     merged, grounding_failures = apply_grounding_and_merge(items, slices, cleaned, questions)
@@ -124,6 +152,7 @@ async def run_homework_ocr_stage(
     questions: Sequence[ExtractedQuestion | dict] | None = None,
     on_progress: OcrProgressCallback | None = None,
     subject: str | None = None,
+    language: str | None = None,
 ) -> HomeworkOcrStageResult:
     stems = question_stems_for_ocr(questions)
     _, answer_sheet_ocr = await ocr_files(
@@ -132,6 +161,7 @@ async def run_homework_ocr_stage(
         question_stems=stems,
         on_progress=on_progress,
         subject=subject,
+        **_hindi_maths_kwargs(language, subject),
     )
     return HomeworkOcrStageResult(
         text=answer_sheet_ocr.text,
@@ -151,6 +181,7 @@ async def run_homework_ocr_stage_stream(
     answer_sheet_files: Sequence[UploadFileMeta],
     questions: Sequence[ExtractedQuestion | dict] | None = None,
     subject: str | None = None,
+    language: str | None = None,
 ) -> AsyncIterator[str]:
     """NDJSON progress so Nest/Azure keep the homework OCR hop alive."""
     yield _emit(
@@ -177,6 +208,7 @@ async def run_homework_ocr_stage_stream(
                 questions=questions,
                 on_progress=on_progress,
                 subject=subject,
+                language=language,
             )
             await queue.put(("result", result))
         except Exception as exc:  # noqa: BLE001 — stream error event to the client
@@ -232,7 +264,9 @@ async def run_homework_extract_stage(
     setup: QuestionOnlySetup,
     ocr_text: str,
 ) -> tuple[list, dict[str, str], dict[str, object], str, str]:
-    return await _extract_answers(ocr_text, setup.questions, subject=setup.subject)
+    return await _extract_answers(
+        ocr_text, setup.questions, subject=setup.subject, language=setup.language
+    )
 
 
 async def run_homework_mark_stage(
@@ -328,6 +362,7 @@ async def run_candidate_marking_stream(
             document_type="answer_sheet",
             question_stems=stems,
             subject=setup.subject,
+            **_hindi_maths_kwargs(setup.language, setup.subject),
         ),
         message=f"OCR answer sheet for {candidate_name}…",
     ):
@@ -343,7 +378,12 @@ async def run_candidate_marking_stream(
         )
     )
     async for heartbeat in heartbeat_while(
-        _extract_answers(answer_sheet_ocr.text, setup.questions, subject=setup.subject),
+        _extract_answers(
+            answer_sheet_ocr.text,
+            setup.questions,
+            subject=setup.subject,
+            language=setup.language,
+        ),
         message=f"Splitting answers for {candidate_name}…",
     ):
         if isinstance(heartbeat, str):

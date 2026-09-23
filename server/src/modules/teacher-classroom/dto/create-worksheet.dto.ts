@@ -184,6 +184,10 @@ export class GenerateWorksheetDto {
   title?: string;
 
   @IsOptional()
+  @IsIn(['en', 'hi'])
+  paperLanguage?: 'en' | 'hi';
+
+  @IsOptional()
   @IsEnum(WorksheetSourceKind)
   sourceKind?: WorksheetSourceKind;
 
