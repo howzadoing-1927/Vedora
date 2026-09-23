@@ -1,0 +1,72 @@
+[
+  {
+    "name": "glyph_1_vs_l",
+    "ref": "x = 1",
+    "pred": "x = l",
+    "expected_labels": ["glyph_misread"],
+    "note": "handwritten 1 read as letter l (channel confusion)"
+  },
+  {
+    "name": "sign_flip_plus_minus",
+    "ref": "2a + 3b",
+    "pred": "2a - 3b",
+    "expected_labels": ["sign_flip"],
+    "note": "+ transcribed as - (content sign flip)"
+  },
+  {
+    "name": "digit_transposition",
+    "ref": "total = 42",
+    "pred": "total = 47",
+    "expected_labels": ["digit"],
+    "note": "digit misread 2 -> 7"
+  },
+  {
+    "name": "dropped_line",
+    "ref": "line one\nline two",
+    "pred": "line one",
+    "expected_labels": ["dropped"],
+    "note": "second working line missing from OCR"
+  },
+  {
+    "name": "hallucinated_tail",
+    "ref": "ans 5",
+    "pred": "ans 5 = 5",
+    "expected_labels": ["hallucination"],
+    "note": "OCR invented text not on the page"
+  },
+  {
+    "name": "strike_block_dropped",
+    "ref": "keep [STRIKE]bad[ENDSTRIKE] good",
+    "pred": "keep good",
+    "expected_labels": ["strike"],
+    "note": "struck-out span mishandled"
+  },
+  {
+    "name": "diagram_block_dropped",
+    "ref": "P[DIAGRAM]XYZ[/DIAGRAM]Q",
+    "pred": "PQ",
+    "expected_labels": ["diagram_text"],
+    "note": "diagram region dropped / mistagged"
+  },
+  {
+    "name": "fraction_regrouping",
+    "ref": "\\frac{a}{b}",
+    "pred": "a/b",
+    "expected_labels": ["fraction_grouping"],
+    "note": "stacked fraction flattened to inline slash"
+  },
+  {
+    "name": "delimiter_equivalent_no_error",
+    "ref": "\\[ x=y+1 \\]",
+    "pred": "$$ x=y+1 $$",
+    "expected_labels": [],
+    "note": "same math, different delimiters -> canonicalization yields zero errors"
+  },
+  {
+    "name": "generic_other",
+    "ref": "hello",
+    "pred": "h3llo",
+    "expected_labels": ["other"],
+    "note": "non-confusable substitution the rules do not attribute"
+  }
+]
