@@ -16,10 +16,12 @@ export default function CustomSelectQuestionCard({
   question,
   selected,
   onToggle,
+  readOnly = false,
 }: {
   question: KbBrowseQuestion;
   selected: boolean;
   onToggle: () => void;
+  readOnly?: boolean;
 }) {
   const options = parseWorksheetQuestionOptions(
     question.options,
@@ -33,10 +35,16 @@ export default function CustomSelectQuestionCard({
 
   return (
     <article className={`custom-select-card${selected ? ' is-selected' : ''}`}>
-      <button className="custom-select-card__select" onClick={onToggle} type="button">
-        <span className="custom-select-card__check" aria-hidden="true">
-          {selected ? '✓' : ''}
-        </span>
+      <button
+        className="custom-select-card__select"
+        onClick={readOnly ? undefined : onToggle}
+        type="button"
+      >
+        {readOnly ? null : (
+          <span className="custom-select-card__check" aria-hidden="true">
+            {selected ? '✓' : ''}
+          </span>
+        )}
         <span className="custom-select-card__body">
           {question.usedInClass ? (
             <span className="custom-select-card__given">

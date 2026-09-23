@@ -34,6 +34,8 @@ import { PublishWorksheetDto, ReleaseGradingBulkDto } from './dto/publish-worksh
 import { AddStudentDto, UpdateJoinCodeDto } from './dto/manage-student.dto';
 import { CreateAnnouncementDto } from './dto/create-announcement.dto';
 import { CreateWorksheetDto, CustomSelectWorksheetDto, GenerateWorksheetDto, QuickGenerateWorksheetDto, UpdateWorksheetDto, UpdateWorksheetQuestionMarksDto } from './dto/create-worksheet.dto';
+import { SolutionLabDiscussDto, SolutionLabSolveDto } from './dto/solution-lab.dto';
+import { SolutionLabService } from './solution-lab/solution-lab.service';
 import { WorksheetAiEditDto } from './dto/worksheet-ai-edit.dto';
 import { CreateLessonPlanDto, GenerateLessonPlanDto, UpdateLessonPlanDto } from './dto/create-lesson-plan.dto';
 
@@ -58,6 +60,7 @@ export class TeacherClassroomController {
   constructor(
     private readonly service: TeacherClassroomService,
     private readonly analytics: TeacherAnalyticsService,
+    private readonly solutionLab: SolutionLabService,
   ) {}
 
   @Get()
@@ -257,6 +260,32 @@ export class TeacherClassroomController {
     @Body() dto: QuickGenerateWorksheetDto,
   ) {
     return this.service.quickGenerateWorksheet(userId, classId, dto);
+  }
+
+  @Get(':classId/solution-lab/presets')
+  solutionLabPresets(
+    @CurrentUser('id') userId: string,
+    @Param('classId') classId: string,
+  ) {
+    return this.solutionLab.presets(userId, classId);
+  }
+
+  @Post(':classId/solution-lab/solve')
+  solutionLabSolve(
+    @CurrentUser('id') userId: string,
+    @Param('classId') classId: string,
+    @Body() dto: SolutionLabSolveDto,
+  ) {
+    return this.solutionLab.solve(userId, classId, dto);
+  }
+
+  @Post(':classId/solution-lab/discuss')
+  solutionLabDiscuss(
+    @CurrentUser('id') userId: string,
+    @Param('classId') classId: string,
+    @Body() dto: SolutionLabDiscussDto,
+  ) {
+    return this.solutionLab.discuss(userId, classId, dto);
   }
 
   @Post(':classId/worksheets/custom-select')

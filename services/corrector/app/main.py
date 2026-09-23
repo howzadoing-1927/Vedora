@@ -34,6 +34,13 @@ from app.pipeline import (
 )
 from app.question_setup_pipeline import run_extract_questions_stream
 from app.schemas import ExtractedStudentAnswer, QuestionOnlySetup, UploadFileMeta
+from app.solution_lab import (
+    LabDiscussRequest,
+    LabSolveRequest,
+    discuss_lab,
+    list_presets,
+    solve_lab,
+)
 from app.solver import solve_questions
 from app.utils import validate_question_only_setup
 
@@ -507,6 +514,58 @@ async def homework_extract(request: Request):
         )
     except Exception as exc:
         logger.exception("homework extract failed")
+        return JSONResponse({"error": str(exc)}, status_code=500)
+
+
+@app.get("/corrector/lab/presets")
+async def lab_presets(subject: str | None = None):
+    """Prompt presets for the Solution Lab. Does not change the live solver."""
+    return {"presets": list_presets(subject)}
+
+
+@app.post("/corrector/lab/solve")
+async def lab_solve(request: Request):
+    """Solve one lab question. The body must not include a student attempt."""
+    timeout_seconds = settings.corrector_timeout_ms / 1000
+    try:
+        body = await request.json()
+        lab_request = LabSolveRequest.model_validate(body)
+    except (ValidationError, json.JSONDecodeError, ValueError) as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+
+    try:
+        async with asyncio.timeout(timeout_seconds):
+            result = await solve_lab(lab_request)
+        return result
+    except TimeoutError:
+        return JSONResponse({"error": "Solving timed out. Try again in a moment."}, status_code=504)
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    except Exception as exc:
+        logger.exception("solution lab solve failed")
+        return JSONResponse({"error": str(exc)}, status_code=500)
+
+
+@app.post("/corrector/lab/discuss")
+async def lab_discuss(request: Request):
+    """Follow-up chat for one lab solution. No student work is accepted."""
+    timeout_seconds = settings.corrector_timeout_ms / 1000
+    try:
+        body = await request.json()
+        lab_request = LabDiscussRequest.model_validate(body)
+    except (ValidationError, json.JSONDecodeError, ValueError) as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+
+    try:
+        async with asyncio.timeout(timeout_seconds):
+            result = await discuss_lab(lab_request)
+        return result
+    except TimeoutError:
+        return JSONResponse({"error": "The reply timed out. Try again in a moment."}, status_code=504)
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    except Exception as exc:
+        logger.exception("solution lab discuss failed")
         return JSONResponse({"error": str(exc)}, status_code=500)
 
 

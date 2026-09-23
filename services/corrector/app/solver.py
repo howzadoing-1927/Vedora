@@ -348,25 +348,19 @@ def coerce_question_solution(solution: QuestionSolution) -> QuestionSolution | N
     )
 
 
-def _build_prompt(
-    setup: QuestionOnlySetup, index: int
-) -> tuple[str, str, list[str], list[tuple[str, str]]]:
-    question = setup.questions[index]
-    stem = format_question_text(question.passage, question.question)
-    prompt = format_prompt_template(
-        prompts_for(setup.subject).solver,
-        class_audience=render_class_audience(setup.classLevel),
-        question_number=question.questionNumber,
-        max_marks=_marks_for(setup, question.questionNumber),
-        question=stem,
-    )
+def append_question_addenda(
+    prompt: str,
+    stem: str,
+    or_branch_labels: tuple[str, str] | None = None,
+) -> tuple[str, list[str], list[tuple[str, str]]]:
+    """Append MCQ, sub-part, internal-choice, and proof rules for this stem."""
     labels = required_subpart_labels(stem)
     choices: list[tuple[str, str]] = []
-    if question.orBranches and len(question.orBranches) == 2:
+    if or_branch_labels:
         prompt += format_prompt_template(
             _INTERNAL_CHOICE_ADDENDUM,
-            label_a=question.orBranches[0].label,
-            label_b=question.orBranches[1].label,
+            label_a=or_branch_labels[0],
+            label_b=or_branch_labels[1],
         )
         labels = []
     else:
@@ -384,6 +378,25 @@ def _build_prompt(
             )
     if is_proof_question(stem):
         prompt += _PROOF_ADDENDUM
+    return prompt, labels, choices
+
+
+def _build_prompt(
+    setup: QuestionOnlySetup, index: int
+) -> tuple[str, str, list[str], list[tuple[str, str]]]:
+    question = setup.questions[index]
+    stem = format_question_text(question.passage, question.question)
+    prompt = format_prompt_template(
+        prompts_for(setup.subject).solver,
+        class_audience=render_class_audience(setup.classLevel),
+        question_number=question.questionNumber,
+        max_marks=_marks_for(setup, question.questionNumber),
+        question=stem,
+    )
+    or_labels = None
+    if question.orBranches and len(question.orBranches) == 2:
+        or_labels = (question.orBranches[0].label, question.orBranches[1].label)
+    prompt, labels, choices = append_question_addenda(prompt, stem, or_labels)
     return prompt, question.questionNumber, labels, choices
 
 
