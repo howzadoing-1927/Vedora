@@ -18,15 +18,17 @@ from typing import Optional
 
 from app.schemas import ExtractedQuestion, OrBranch
 
-# Printed OR centered on its own line (optionally parenthesised).
-_STANDALONE_OR_RE = re.compile(r"(?m)^[ \t]*\(?OR\)?[ \t]*$")
-# Uppercase OR with spaces: "... = 305 OR (b) ...". Lowercase "or" never matches.
-# Short sides like "5 OR 6" are rejected later by MIN_BRANCH_LEN.
-_INLINE_OR_RE = re.compile(r"[ \t]+OR[ \t]+")
+# Printed OR / अथवा centered on its own line (optionally parenthesised).
+_STANDALONE_OR_RE = re.compile(r"(?m)^[ \t]*(?:\(?OR\)?|अथवा)[ \t]*$")
+# Uppercase OR / Hindi अथवा with spaces: "... = 305 OR (b) ...".
+# Lowercase "or" never matches. Short sides like "5 OR 6" are rejected later.
+_INLINE_OR_RE = re.compile(r"[ \t]+(?:OR|अथवा)[ \t]+")
+_HAS_OR_RE = re.compile(r"(?:OR|अथवा)")
 _BRANCH_LABEL_RE = re.compile(r"^\s*\(?\s*([AB])\s*\)[\s.:]*", re.IGNORECASE)
 _QUESTION_SIGNAL_RE = re.compile(
     r"\b(find|prove|show|calculate|evaluate|determine|solve|draw|construct|"
-    r"verify|justify|state|write|which|what|how|is|are|express|obtain)\b|\?",
+    r"verify|justify|state|write|which|what|how|is|are|express|obtain)\b|"
+    r"ज्ञात|हल|लिखि|सिद्ध|गणना|जाँच|बताइ|निकाल|कितना|क्या|कौन|प्रमाण|\?",
     re.IGNORECASE,
 )
 _OPTION_LABEL_RE = re.compile(r"\(\s*([a-eA-E])\s*\)")
@@ -90,7 +92,7 @@ def _split_branch(raw: str, default_label: str) -> OrBranch:
 
 
 def _split_on_or_separator(text: str) -> Optional[list[OrBranch]]:
-    if "OR" not in text:
+    if not _HAS_OR_RE.search(text):
         return None
     separator = _STANDALONE_OR_RE.search(text) or _INLINE_OR_RE.search(text)
     if not separator:
@@ -113,7 +115,7 @@ def _split_on_or_separator(text: str) -> Optional[list[OrBranch]]:
 
 def _split_on_lowercase_labels(text: str) -> Optional[list[OrBranch]]:
     """Lowercase (a)/(b) branches only when a printed OR sits strictly between them."""
-    if "OR" not in text:
+    if not _HAS_OR_RE.search(text):
         return None
     separator = _STANDALONE_OR_RE.search(text) or _INLINE_OR_RE.search(text)
     if not separator:

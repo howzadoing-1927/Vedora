@@ -78,10 +78,11 @@ async def _default_retry(
     cleaned_ocr: str,
     missing: list[ExtractedQuestion],
     subject: str | None = None,
+    language: str | None = None,
 ) -> list[ExtractedStudentAnswer]:
     from app.answer_extractor import extract_answers
 
-    result = await extract_answers(cleaned_ocr, missing, subject=subject)
+    result = await extract_answers(cleaned_ocr, missing, subject=subject, language=language)
     return result.items
 
 
@@ -91,6 +92,7 @@ async def ensure_coverage(
     questions: list[ExtractedQuestion],
     retry_fn: RetryFn | None = None,
     subject: str | None = None,
+    language: str | None = None,
 ) -> tuple[list[ExtractedStudentAnswer], bool]:
     """Guarantee one extraction item per published question.
 
@@ -114,7 +116,9 @@ async def ensure_coverage(
             if retry_fn is not None:
                 retry_items = await retry_fn(cleaned_ocr, missing)
             else:
-                retry_items = await _default_retry(cleaned_ocr, missing, subject=subject)
+                retry_items = await _default_retry(
+                    cleaned_ocr, missing, subject=subject, language=language
+                )
         except Exception:
             logger.exception("coverage retry failed; falling back to no-attempt items")
             retry_items = []

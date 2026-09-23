@@ -131,8 +131,9 @@ def _empty_transcription(reason: str) -> QuestionTranscription:
 def build_transcribe_prompt(
     expected_number: int | None = None,
     subject: str | None = None,
+    language: str | None = None,
 ) -> str:
-    template = prompts_for(subject).question_transcribe
+    template = prompts_for(subject, language=language).question_transcribe
     if expected_number is None:
         return template
     return (
@@ -197,10 +198,11 @@ async def transcribe_one(
     expected_number: int | None = None,
     structured_fn=structured,
     subject: str | None = None,
+    language: str | None = None,
 ) -> QuestionTranscription:
     last_error: Exception | None = None
     last_result: QuestionTranscription | None = None
-    prompt = build_transcribe_prompt(expected_number, subject=subject)
+    prompt = build_transcribe_prompt(expected_number, subject=subject, language=language)
     for attempt in range(1, TRANSCRIBE_ATTEMPTS + 1):
         try:
             result = await structured_fn(
@@ -251,6 +253,7 @@ async def transcribe_segments(
     structured_fn=structured,
     concurrency: int | None = None,
     subject: str | None = None,
+    language: str | None = None,
 ) -> list[QuestionTranscription]:
     limit = concurrency or TRANSCRIBE_CONCURRENCY
     semaphore = asyncio.Semaphore(limit)
@@ -266,9 +269,12 @@ async def transcribe_segments(
             try:
                 return await transcribe_one(
                     images,
-                    expected_number=segment.number,
+                    # The crop shows the printed number, which differs from the
+                    # internal number when a Hindi section restarted numbering.
+                    expected_number=segment.printed_number or segment.number,
                     structured_fn=structured_fn,
                     subject=subject,
+                    language=language,
                 )
             except Exception as exc:
                 logger.exception("transcribe task crashed")

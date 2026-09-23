@@ -16,6 +16,7 @@ import {
   collectDiagramImageUrls,
   collectReadyDiagramCaption,
   isExamHeaderPrompt,
+  paperLanguageFromMetadata,
   normalizeModelSolution,
   parseQuestionSolution,
   questionNumberForWorksheetQuestion,
@@ -252,6 +253,7 @@ export class AssignmentGradingService {
       marksByQuestionId,
       classLevel,
       correctorSubject(assignment?.classRoom?.subject),
+      paperLanguageFromMetadata(assignment?.worksheetDraft?.metadata),
     );
     const setup: CorrectorGradingSetup = {
       ...assembled,
@@ -285,18 +287,19 @@ export class AssignmentGradingService {
         continue;
       }
       stored += 1;
+      const solutionPayload = stripNullBytesForJson({
+        solution: normalized.solution ?? null,
+        steps: normalized.steps,
+        finalAnswer: normalized.finalAnswer ?? null,
+        keyIdea: normalized.keyIdea ?? null,
+      });
       await this.prisma.worksheetQuestion.update({
         where: { id: question.id },
         data: {
-          solution: {
-            solution: normalized.solution ?? null,
-            steps: normalized.steps,
-            finalAnswer: normalized.finalAnswer ?? null,
-            keyIdea: normalized.keyIdea ?? null,
-          } as unknown as Prisma.InputJsonValue,
+          solution: solutionPayload as unknown as Prisma.InputJsonValue,
           ...(question.answer?.trim() || !normalized.finalAnswer
             ? {}
-            : { answer: normalized.finalAnswer }),
+            : { answer: stripNullBytesForJson(normalized.finalAnswer) }),
         },
       });
     }
@@ -520,6 +523,10 @@ export class AssignmentGradingService {
               mappingCapturedAt: new Date().toISOString(),
             });
           },
+        },
+        async () => {
+          latestProgress = { ...latestProgress, markedCount: 0 };
+          await persistProgress(latestProgress);
         },
       );
 
@@ -825,11 +832,13 @@ export class AssignmentGradingService {
   private async runCorrectorWithRetry(
     input: Parameters<CorrectorService['markCandidate']>[0],
     options: Parameters<CorrectorService['markCandidate']>[1],
+    onRetry?: () => Promise<void>,
   ) {
     const maxAttempts = 3;
     let lastError: unknown;
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       try {
+        if (attempt > 1) await onRetry?.();
         return await this.corrector.markCandidate(input, options);
       } catch (error) {
         lastError = error;

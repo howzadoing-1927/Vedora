@@ -49,6 +49,46 @@ describe('grading-progress.util', () => {
     ).toBe(5);
   });
 
+  it('resets the marked count when a retry returns to OCR', () => {
+    const progress = gradingProgressFromCorrectorEvent(
+      {
+        node: 'mark',
+        label: 'AI marking question 10 of 10…',
+        markedCount: 10,
+        totalCount: 10,
+        startedAt: new Date().toISOString(),
+      },
+      { type: 'stage', node: 'ocr_answer_sheet', stage: 'Reading your answer sheet (OCR)…' },
+      10,
+    );
+    expect(progress.node).toBe('ocr');
+    expect(progress.markedCount).toBe(0);
+
+    const next = gradingProgressFromCorrectorEvent(
+      progress,
+      { type: 'item_result', data: { index: 0 } },
+      10,
+    );
+    expect(next.markedCount).toBe(1);
+    expect(next.label).toContain('1 of 10');
+  });
+
+  it('does not let the marked count pass the question total', () => {
+    const progress = gradingProgressFromCorrectorEvent(
+      {
+        node: 'mark',
+        label: 'AI marking question 10 of 10…',
+        markedCount: 10,
+        totalCount: 10,
+        startedAt: new Date().toISOString(),
+      },
+      { type: 'item_result', data: { index: 10 } },
+      10,
+    );
+    expect(progress.markedCount).toBe(10);
+    expect(progress.label).toContain('10 of 10');
+  });
+
   it('keeps the OCR node on heartbeat while updating the label', () => {
     const progress = gradingProgressFromCorrectorEvent(
       {

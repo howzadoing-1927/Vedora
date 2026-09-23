@@ -27,7 +27,7 @@ from app.schemas import ExtractedQuestion, QuestionSetupResult, UploadFileMeta
 from app.segmenter import Segment
 
 
-def _segment(number: int, *, flagged: bool = False) -> Segment:
+def _segment(number: int, *, flagged: bool = False, printed_number: int | None = None) -> Segment:
     return Segment(
         number=number,
         page_start=1,
@@ -37,6 +37,7 @@ def _segment(number: int, *, flagged: bool = False) -> Segment:
         content_start=number * 10,
         content_end=number * 10 + 8,
         flagged=flagged,
+        printed_number=printed_number,
     )
 
 
@@ -105,7 +106,7 @@ def test_v2_stream_emits_one_result(monkeypatch) -> None:
     monkeypatch.setattr("app.extract_v2.run_layout_pages", fake_layout)
     monkeypatch.setattr(
         "app.extract_v2.segment_document",
-        lambda _layout: (segments, []),
+        lambda _layout, **_kwargs: (segments, []),
     )
     monkeypatch.setattr("app.extract_v2.learn_marks_band", lambda _pages: None)
     monkeypatch.setattr(
@@ -155,7 +156,7 @@ def test_v2_falls_back_to_v1_when_too_few_segments(monkeypatch) -> None:
         return LayoutDocumentResult(pages=[], content="", figures=[], tables=[])
 
     monkeypatch.setattr("app.extract_v2.run_layout_pages", fake_layout)
-    monkeypatch.setattr("app.extract_v2.segment_document", lambda _layout: ([], []))
+    monkeypatch.setattr("app.extract_v2.segment_document", lambda _layout, **_kwargs: ([], []))
 
     async def fake_v1(_files, **_kwargs):
         yield json.dumps(
@@ -257,6 +258,25 @@ def test_printed_number_fills_hole() -> None:
     assert questions[0].originalQuestionNumber == "31"
     assert questions[1].originalQuestionNumber == "32"
     assert not any("verify numbering" in issue for issue in questions[1].validationIssues)
+
+
+def test_hindi_section_restart_keeps_printed_collision() -> None:
+    segments = [
+        _segment(2),
+        _segment(14, printed_number=2),
+    ]
+    transcriptions = [
+        QuestionTranscription(stem="MCQ two", confidence=0.9, printedNumber=2),
+        QuestionTranscription(
+            stem="प्रश्न 2. पाँच भाग चुनिए",
+            confidence=0.9,
+            printedNumber=2,
+        ),
+    ]
+    questions = assemble_questions_v2(segments, transcriptions)
+    assert questions[1].originalQuestionNumber == "2"
+    assert "पाँच भाग" in questions[1].question
+    assert "could not be extracted" not in questions[1].question
 
 
 def test_printed_number_claimed_flags_instead_of_relabel() -> None:

@@ -1164,6 +1164,7 @@ export type StudentGradingResult = {
   marksScored: number | null;
   maxMarks: number | null;
   teacherNote: string | null;
+  paperLanguage?: 'hi' | null;
   hinglishAvailable?: boolean;
   feedbackStyle?: 'en' | 'hinglish';
   feedbackStyleWarning?: string | null;

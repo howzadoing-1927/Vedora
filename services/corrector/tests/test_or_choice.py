@@ -285,3 +285,18 @@ def test_four_option_mcq_is_not_internal_choice() -> None:
         "(D) Infinite solutions"
     )
     assert detect_or_branches(text) is None
+
+
+def test_athava_standalone_line_is_internal_choice() -> None:
+    text = (
+        "2 कप और 3 पेन की कीमत ₹31 है तथा 3 कप और 2 पेन की कीमत ₹34 है। "
+        "कप और पेन की कीमत ज्ञात कीजिए।\n"
+        "अथवा\n"
+        "एक आयत की लंबाई उसकी चौड़ाई से 3 सेमी अधिक है। उसका क्षेत्रफल 40 वर्ग सेमी है। "
+        "द्विघात समीकरण बनाकर लंबाई और चौड़ाई ज्ञात कीजिए।"
+    )
+    branches = detect_or_branches(text)
+    assert branches is not None
+    assert len(branches) == 2
+    assert "₹31" in branches[0].text
+    assert "आयत" in branches[1].text

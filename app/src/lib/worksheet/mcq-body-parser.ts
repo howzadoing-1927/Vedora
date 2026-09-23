@@ -286,8 +286,8 @@ export function isInternalChoiceBody(body: string): boolean {
   if (keys !== 'AB') return false;
   const between = body.slice(parenLabels[0]!.labelStart, parenLabels[1]!.labelStart);
   return (
-    /(?:^|\n)\s*OR\s*(?:\n|$)/.test(between) ||
-    /[.?!)\]0-9°]\s+OR\s+/.test(between)
+    /(?:^|\n)\s*(?:OR|अथवा)\s*(?:\n|$)/.test(between) ||
+    /[.?!)\]0-9°]\s+(?:OR|अथवा)\s+/.test(between)
   );
 }
 

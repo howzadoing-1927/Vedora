@@ -1,8 +1,13 @@
-"""Select Maths vs Physics prompt strings. Pipeline code stays subject-blind."""
+"""Select Maths vs Physics prompt strings. Pipeline code stays subject-blind.
+
+An optional paper language ("hi") swaps the Hindi question-paper prompts.
+For maths it also swaps answer-sheet OCR, answer extract, solver, method
+align, and marking. A physics class keeps the physics grading prompts.
+"""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Optional
 
 from app import prompts, prompts_physics
@@ -62,13 +67,49 @@ PHYSICS_PACK = PromptPack(
 _MATH_PACK: PromptPack | None = None
 
 
-def prompts_for(subject: Optional[str] = None) -> PromptPack:
+def _base_pack(subject: Optional[str]) -> PromptPack:
     global _MATH_PACK
     if corrector_subject(subject) == "physics":
         return PHYSICS_PACK
     if _MATH_PACK is None:
         _MATH_PACK = _math_pack()
     return _MATH_PACK
+
+
+def is_hindi_maths(language: Optional[str], subject: Optional[str] = None) -> bool:
+    """Hindi maths grading. Physics keeps its own pack even when language is hi."""
+    return (language or "").strip().lower() == "hi" and corrector_subject(subject) != "physics"
+
+
+def prompts_for(
+    subject: Optional[str] = None,
+    language: Optional[str] = None,
+) -> PromptPack:
+    pack = _base_pack(subject)
+    if (language or "").strip().lower() == "hi":
+        from app import prompts_hindi
+
+        # Hindi question-paper prompts apply to every subject. Hindi grading
+        # prompts are the maths pack only — a physics class keeps its physics
+        # solver and marker even when the worksheet language is Hindi.
+        grading = {}
+        if corrector_subject(subject) != "physics":
+            grading = {
+                "answer_sheet_ocr": prompts_hindi.STEM_GROUNDED_ANSWER_SHEET_OCR_PROMPT,
+                "answer_extract": prompts_hindi.ANSWER_EXTRACT_PROMPT,
+                "solver": prompts_hindi.SOLVER_PROMPT,
+                "method_align": prompts_hindi.METHOD_ALIGN_PROMPT,
+                "ai_marking": prompts_hindi.AI_MARKING_PROMPT,
+            }
+        return replace(
+            pack,
+            ocr=prompts_hindi.OCR_PROMPT,
+            question_extract=prompts_hindi.QUESTION_EXTRACT_PROMPT,
+            validation=prompts_hindi.VALIDATION_PROMPT,
+            question_transcribe=prompts_hindi.QUESTION_TRANSCRIBE_PROMPT,
+            **grading,
+        )
+    return pack
 
 
 def __getattr__(name: str) -> PromptPack:
