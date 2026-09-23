@@ -10,9 +10,38 @@
 }
 
 .solution-lab-browse__list {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
   max-height: 70vh;
   overflow: auto;
   padding-right: 4px;
+}
+
+/* A height-capped grid shrinks overflow:hidden cards to one line. Keep each question at its content height. */
+.solution-lab-browse__list > .custom-select-card {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: max-content;
+}
+
+.solution-lab .custom-select-card__select {
+  color: #0f172a;
+}
+
+.solution-lab .custom-select-card__prompt,
+.solution-lab .custom-select-card__passage,
+.solution-lab .ws-options,
+.solution-lab .ws-case-study-parts {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.solution-lab .katex-display {
+  margin: 0.4em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .solution-lab__basket {
