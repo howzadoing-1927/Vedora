@@ -201,6 +201,29 @@ describe('prepareMathText — Q4 nested / broken delimiters', () => {
   })
 })
 
+describe('prepareMathText — multiline display math from the solver', () => {
+  it('keeps a \\[ ... \\] equation as one KaTeX display span', () => {
+    const input = [
+      'To find the angle \\(\\theta\\) between two vectors, we use the dot product formula',
+      '\\[',
+      '\\cos \\theta = \\frac{\\mathbf{a}\\cdot \\mathbf{b}}{|\\mathbf{a}|\\,|\\mathbf{b}|}.',
+      '\\]',
+      'The magnitudes are',
+      '\\[',
+      '|\\mathbf{a}| = \\sqrt{3},',
+      '\\]',
+    ].join('\n')
+    const out = prepareMathText(input, 'block')
+    assert.ok(!out.includes('\\(\\[\\)'), out)
+    assert.ok(!/\|\s*\\\(\\mathbf/.test(out), out)
+    assert.ok(out.includes('\\[\\cos \\theta = \\frac{\\mathbf{a}\\cdot \\mathbf{b}}{|\\mathbf{a}|\\,|\\mathbf{b}|}.\\]'), out)
+    assert.ok(out.includes('\\[|\\mathbf{a}| = \\sqrt{3},\\]'), out)
+    assert.equal(countDelim(out, '\\['), countDelim(out, '\\]'), `unbalanced display: ${out}`)
+    assert.equal(countDelim(out, '\\('), countDelim(out, '\\)'), `unbalanced inline: ${out}`)
+    assertPreparedMathRenders(validateAndRepairPreparedText(out), 'vector angle')
+  })
+})
+
 describe('prepareMathText — stray solver line-break backslashes', () => {
   it('strips lone backslashes between display equations', () => {
     const input = [

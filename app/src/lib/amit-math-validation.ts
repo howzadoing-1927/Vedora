@@ -8,8 +8,8 @@ import {
   repairStrayTextBraces,
   repairTrailingDelimiters,
   splitMathSegments,
-} from './amit-math-text'
-import { plainReportText } from '../reports/reportText'
+} from './amit-math-text.ts'
+import { plainReportText } from '../reports/reportText.ts'
 
 function tryRenderLatex(content: string, display: boolean): boolean {
   try {

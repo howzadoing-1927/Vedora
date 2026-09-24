@@ -805,11 +805,43 @@ export function wrapBareMathInLine(line: string): string {
   return segments.map(segmentToDelimitedString).join('')
 }
 
+/**
+ * Solver display math is written as
+ * `\[\n equation \n\]`. Line-at-a-time wrapping then sees a bare `\[`
+ * and typesets the equation as broken inline scraps. Join a delimiter
+ * pair that spans lines into one span before that pass.
+ */
+function collapseMultilineMath(text: string): string {
+  let i = 0
+  let out = ''
+  while (i < text.length) {
+    const open = text.startsWith('\\[', i) ? '\\[' : text.startsWith('\\(', i) ? '\\(' : ''
+    if (open) {
+      const close = open === '\\[' ? '\\]' : '\\)'
+      const span = takeDelimited(text, i, open, close)
+      if (span) {
+        if (span.text.includes('\n')) {
+          const inner = text.slice(i + open.length, span.end - close.length)
+          const flattened = inner.replace(/\s*\n\s*/g, ' ').replace(/[ \t]{2,}/g, ' ').trim()
+          out += `${open}${flattened}${close}`
+        } else {
+          out += span.text
+        }
+        i = span.end
+        continue
+      }
+    }
+    out += text[i]
+    i += 1
+  }
+  return out
+}
+
 export function prepareMathText(
   text: string,
   mode: 'inline' | 'block' | 'auto' | 'raw' = 'auto',
 ): string {
-  const normalized = unwrapNestedMathWrappers(normalizeMathDelimiters(text))
+  const normalized = collapseMultilineMath(unwrapNestedMathWrappers(normalizeMathDelimiters(text)))
   if (mode === 'raw') {
     return repairMathNotation(normalized)
   }
