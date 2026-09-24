@@ -23,6 +23,20 @@ def test_presets_keep_a_fixed_concept_shape():
     presets = {item["id"]: item for item in list_presets("math")}
     assert set(presets) == {"same-call", "two-pass", "named-in-prose"}
     assert '"concepts"' in presets["same-call"]["instructions"]
+    assert "left-hand limit (LHL)" in presets["same-call"]["instructions"]
+    assert r"\lim_{x\to a^-}" in presets["same-call"]["instructions"]
+    rendered = render_solve_instructions(
+        "",
+        question="Find dy/dx.",
+        class_level=12,
+        max_marks=1,
+        subject="math",
+        preset="same-call",
+    )
+    assert "Class 12 (NCERT) students" in rendered
+    assert "{class_audience}" not in rendered
+    assert "Find dy/dx." in rendered
+    assert r"\frac{dy}{dx}" in rendered
     assert "parametric differentiation" in presets["named-in-prose"]["instructions"]
     assert "exact concept name" in presets["named-in-prose"]["instructions"]
     assert "Do not rewrite the solution" in presets["two-pass"]["instructions"]
