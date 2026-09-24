@@ -79,8 +79,11 @@ Solution:
 _DISCUSS_PROMPT = """You are a teacher explaining one idea from a worked solution.
 There is no student attempt. Do not invent mistakes, and do not say what a student did wrong.
 Treat the solution below as the source of truth. Do not contradict it unless it has an obvious mathematical error. If it does, say that plainly.
-Explain the tapped concept as it is used in this question.
-Use short sentences a student could listen to.
+Follow the latest student message. Explain the tapped concept briefly for the class level they name.
+Build the background of the topic first.
+Then explain how that concept was used in this question.
+End by asking what exactly the student wants clarified.
+Use short sentences. Put mathematics in \\( ... \\) or \\[ ... \\].
 If asked, give a smaller sketch of the same idea.
 If asked for a brand-new unrelated problem, decline in one sentence and stay on this question.
 

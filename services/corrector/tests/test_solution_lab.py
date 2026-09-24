@@ -69,6 +69,8 @@ def test_discuss_prompt_has_no_student_attempt():
         )
     )
     assert "There is no student attempt." in prompt
+    assert "Build the background of the topic first." in prompt
+    assert "what exactly the student wants clarified" in prompt
     assert "parametric differentiation" in prompt
     assert "studentWork" not in prompt
     assert "I used the chain rule" not in prompt

@@ -20,7 +20,8 @@ import { deriveClassIdentity } from '../lib/teacherClassroom';
 import type { QuickSectionQuestionType } from '../lib/worksheet/section-presets';
 import '../styles/solution-lab.css';
 
-const DEFAULT_OPENER = 'In the context of this question, explain {concept}.';
+const DEFAULT_OPENER =
+  'Explain the concept {concept} in brief according to the class level {class_audience}. Build the background of the topic first and then explain how it was used in the question. After this ask what exactly the student wants a clarification in.';
 const SECTION_MARKS: Record<QuickSectionQuestionType, number> = {
   mcq: 1,
   very_short: 2,
@@ -40,9 +41,10 @@ function requestErrorMessage(error: unknown, fallback: string) {
   return typeof message === 'string' && message.trim() ? message.trim() : fallback;
 }
 
-function openerFor(template: string, concept: string) {
+function openerFor(template: string, concept: string, classAudience: string) {
   const trimmed = template.trim() || DEFAULT_OPENER;
-  return trimmed.includes('{concept}') ? trimmed.replaceAll('{concept}', concept) : `${trimmed} ${concept}`.trim();
+  const withConcept = trimmed.includes('{concept}') ? trimmed.replaceAll('{concept}', concept) : `${trimmed} ${concept}`.trim();
+  return withConcept.replaceAll('{class_audience}', classAudience);
 }
 
 export default function TeacherSolutionLabPage() {
@@ -199,6 +201,7 @@ export default function TeacherSolutionLabPage() {
 
   const identity = classRoom.data ? deriveClassIdentity(classRoom.data) : null;
   const classLevel = String(gradeNumberFromLevel(classRoom.data?.gradeLevel) ?? 10);
+  const classAudience = `Class ${classLevel} (NCERT) students`;
   const subject = kbSubject(classRoom.data?.subject);
 
   return (
@@ -383,7 +386,7 @@ export default function TeacherSolutionLabPage() {
                       <button
                         className="solution-lab__concept"
                         key={concept.name}
-                        onClick={() => sendMessage(openerFor(opener, concept.name), concept.name)}
+                        onClick={() => sendMessage(openerFor(opener, concept.name, classAudience), concept.name)}
                         type="button"
                       >
                         <strong>{concept.name}</strong>
@@ -409,7 +412,7 @@ export default function TeacherSolutionLabPage() {
               </div>
               <label className="solution-lab__field">
                 <span>Opener</span>
-                <textarea onChange={(event) => setOpener(event.target.value)} rows={2} value={opener} />
+                <textarea onChange={(event) => setOpener(event.target.value)} rows={4} value={opener} />
               </label>
               <div className="solution-lab__thread" role="log">
                 {messages.length ? (
