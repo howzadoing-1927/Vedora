@@ -1,0 +1,211 @@
+{
+  "questions": [
+    {
+      "questionNumber": "1",
+      "originalQuestionNumber": "1",
+      "questionLabel": "Q1",
+      "question": "If \\(x = a\\cos^{3}t\\), \\(y = a\\sin^{3}t\\) then \\(\\frac{dy}{dx}\\) at \\(t = \\frac{3\\pi}{4}\\) is",
+      "passage": null,
+      "confidence": 0.93,
+      "validationIssues": [],
+      "orBranches": null,
+      "hasInternalChoice": false,
+      "questionType": "mcq",
+      "marks": null,
+      "options": [
+        {
+          "key": "A",
+          "text": "\\(-1\\)"
+        },
+        {
+          "key": "B",
+          "text": "\\(-\\frac{1}{\\sqrt{3}}\\)"
+        },
+        {
+          "key": "C",
+          "text": "\\(-\\sqrt{3}\\)"
+        },
+        {
+          "key": "D",
+          "text": "\\(1\\)"
+        }
+      ],
+      "subQuestions": null,
+      "needsDiagram": false,
+      "diagramText": null,
+      "diagramSvg": null,
+      "diagramImageUrls": [],
+      "referenceImages": [],
+      "diagramVerifyStatus": null,
+      "diagrams": [],
+      "boundAssetIds": [],
+      "solution": null
+    },
+    {
+      "questionNumber": "2",
+      "originalQuestionNumber": "2",
+      "questionLabel": "Q2",
+      "question": "If y = \\(\\frac{1}{1 + x^{a-b} + x^{c-b}} + \\frac{1}{1 + x^{b-c} + x^{a-c}} + \\frac{1}{1 + x^{b-a} + x^{c-a}}\\) then \\(\\frac{dy}{dx}\\) is",
+      "passage": null,
+      "confidence": 0.83,
+      "validationIssues": [],
+      "orBranches": null,
+      "hasInternalChoice": false,
+      "questionType": "mcq",
+      "marks": null,
+      "options": [
+        {
+          "key": "A",
+          "text": "\\(1\\)"
+        },
+        {
+          "key": "B",
+          "text": "\\(0\\)"
+        },
+        {
+          "key": "C",
+          "text": "\\(x^{a}+x^{b}+x^{c}\\)"
+        },
+        {
+          "key": "D",
+          "text": "\\(\\log 2\\)"
+        }
+      ],
+      "subQuestions": null,
+      "needsDiagram": false,
+      "diagramText": null,
+      "diagramSvg": null,
+      "diagramImageUrls": [],
+      "referenceImages": [],
+      "diagramVerifyStatus": null,
+      "diagrams": [],
+      "boundAssetIds": [],
+      "solution": null
+    },
+    {
+      "questionNumber": "3",
+      "originalQuestionNumber": "3",
+      "questionLabel": "Q3",
+      "question": "3. If \\(x\\sqrt{1+y} + y\\sqrt{1+x} = 0\\) and \\(x \\neq y\\) then show that \\(\\frac{dy}{dx} = -\\frac{1}{(x+1)^2}\\)",
+      "passage": null,
+      "confidence": 0.79,
+      "validationIssues": [],
+      "orBranches": null,
+      "hasInternalChoice": false,
+      "questionType": "long_answer",
+      "marks": null,
+      "options": null,
+      "subQuestions": null,
+      "needsDiagram": false,
+      "diagramText": null,
+      "diagramSvg": null,
+      "diagramImageUrls": [],
+      "referenceImages": [],
+      "diagramVerifyStatus": null,
+      "diagrams": [],
+      "boundAssetIds": [],
+      "solution": null
+    },
+    {
+      "questionNumber": "4",
+      "originalQuestionNumber": "4",
+      "questionLabel": "Q4",
+      "question": "If \\( y = x\\log\\left(\\frac{x}{a+bx}\\right) \\) then prove that \\( x^{3}\\frac{d^{2}y}{dx^{2}} = \\left(x\\frac{dy}{dx}-y\\right)^{2} \\)",
+      "passage": null,
+      "confidence": 0.79,
+      "validationIssues": [],
+      "orBranches": null,
+      "hasInternalChoice": false,
+      "questionType": "long_answer",
+      "marks": null,
+      "options": null,
+      "subQuestions": null,
+      "needsDiagram": false,
+      "diagramText": null,
+      "diagramSvg": null,
+      "diagramImageUrls": [],
+      "referenceImages": [],
+      "diagramVerifyStatus": null,
+      "diagrams": [],
+      "boundAssetIds": [],
+      "solution": null
+    },
+    {
+      "questionNumber": "5",
+      "originalQuestionNumber": "5",
+      "questionLabel": "Q5",
+      "question": "If \\( x = \\sqrt{a^{\\sin^{-1} t}} \\), \\( y = \\sqrt{a^{\\cos^{-1} t}} \\) show that \\( \\frac{dy}{dx} = -\\frac{y}{x} \\)",
+      "passage": null,
+      "confidence": 0.83,
+      "validationIssues": [],
+      "orBranches": null,
+      "hasInternalChoice": false,
+      "questionType": "long_answer",
+      "marks": null,
+      "options": null,
+      "subQuestions": null,
+      "needsDiagram": false,
+      "diagramText": null,
+      "diagramSvg": null,
+      "diagramImageUrls": [],
+      "referenceImages": [],
+      "diagramVerifyStatus": null,
+      "diagrams": [],
+      "boundAssetIds": [],
+      "solution": null
+    },
+    {
+      "questionNumber": "6",
+      "originalQuestionNumber": "6",
+      "questionLabel": "Q6",
+      "question": "If (x-a)^2 + (y-b)^2 = c^2 then prove that \\frac{\\left[1 + \\left(\\frac{dy}{dx}\\right)^2\\right]^{3/2}}{\\frac{d^2 y}{dx^2}} is constant & independent of a & b",
+      "passage": null,
+      "confidence": 0.96,
+      "validationIssues": [
+        "Recovered missing question number from a gap in printed anchors"
+      ],
+      "orBranches": null,
+      "hasInternalChoice": false,
+      "questionType": "long_answer",
+      "marks": null,
+      "options": null,
+      "subQuestions": null,
+      "needsDiagram": false,
+      "diagramText": null,
+      "diagramSvg": null,
+      "diagramImageUrls": [],
+      "referenceImages": [],
+      "diagramVerifyStatus": null,
+      "diagrams": [],
+      "boundAssetIds": [],
+      "solution": null
+    },
+    {
+      "questionNumber": "7",
+      "originalQuestionNumber": "7",
+      "questionLabel": "Q7",
+      "question": "If \\(e^{y} = y^{x}\\) then show that \\(\\left(\\frac{dy}{dx}\\right)^2 = \\frac{(\\log y)^2}{\\log y - 1}\\)",
+      "passage": null,
+      "confidence": 0.79,
+      "validationIssues": [],
+      "orBranches": null,
+      "hasInternalChoice": false,
+      "questionType": "short_answer",
+      "marks": null,
+      "options": null,
+      "subQuestions": null,
+      "needsDiagram": false,
+      "diagramText": null,
+      "diagramSvg": null,
+      "diagramImageUrls": [],
+      "referenceImages": [],
+      "diagramVerifyStatus": null,
+      "diagrams": [],
+      "boundAssetIds": [],
+      "solution": null
+    }
+  ],
+  "marks": [],
+  "subject": "math",
+  "language": "en"
+}
