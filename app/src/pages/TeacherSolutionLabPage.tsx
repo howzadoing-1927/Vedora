@@ -415,7 +415,7 @@ export default function TeacherSolutionLabPage() {
                 {messages.length ? (
                   messages.map((message, index) => (
                     <div className={`solution-lab__turn solution-lab__turn--${message.role}`} key={`${message.role}-${index}`}>
-                      <span>{message.role === 'user' ? 'You' : 'Tutor'}</span>
+                      <span className="solution-lab__speaker">{message.role === 'user' ? 'You' : 'Tutor'}</span>
                       <CorrectorMathText mode="block" text={message.text} />
                     </div>
                   ))
