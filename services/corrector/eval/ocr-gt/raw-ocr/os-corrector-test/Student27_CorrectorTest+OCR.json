@@ -1,0 +1,9 @@
+{
+  "label": "Student27_CorrectorTest+OCR",
+  "paper": "os-corrector-test",
+  "sourcePdf": "Student27_CorrectorTest.pdf",
+  "pageCount": 1,
+  "confidence": 0.57,
+  "text": "File 1: Student27_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns1 B 242\n[/TEXT]\n[TEXT q=2]\nAns2 C-21\n[TEXT q=3]\nAns3 5000\n[TEXT q=4]\nAns4 b) it is greater than it neighbouring number !\n[TEXT q=5]\nAns5 [STRIKE](a) 2000[ENDSTRIKE] (b) 200\n[TEXT q=6]\nAns6 82 - 91\n[TEXT q=7]\nAns7 18\nb 5+4=9 1+8=9\n[TEXT q=8]\nAns8 4000, 6000\n(b) 1000\n[TEXT q=9]\nAns9 With any two -3 digit palindromes\n[TEXT q=10]\nAns10 [STRIKE]9 5 7 9\n9 3 5 7\n2 2[ENDSTRIKE]\n3 5 7 9\n4 1 2 2\n[TEXT q=?]\nAns11",
+  "latex": "File 1: Student27_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns1 B 242\n[/TEXT]\n[TEXT q=2]\nAns2 C-21\n[/TEXT]\n[TEXT q=3]\nAns3 5000\n[/TEXT]\n[TEXT q=4]\nAns4 b) it is greater than it neighbouring number !\n[/TEXT]\n[TEXT q=5]\nAns5 [STRIKE](a) 2000[ENDSTRIKE] (b) 200\n[/TEXT]\n[TEXT q=6]\nAns6 82 - 91\n[/TEXT]\n[TEXT q=7]\nAns7 18\nb 5+4=9 1+8=9\n[/TEXT]\n[TEXT q=8]\nAns8 4000, 6000\n(b) 1000\n[/TEXT]\n[TEXT q=9]\nAns9 With any two -3 digit palindromes\n[/TEXT]\n[TEXT q=10]\nAns10 [STRIKE]9 5 7 9\n9 3 5 7\n2 2[ENDSTRIKE]\n3 5 7 9\n9 3 5 7\n4 1 2 2\n[/TEXT]\n[TEXT q=?]\nAns11\n[/TEXT]"
+}

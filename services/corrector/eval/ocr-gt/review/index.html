@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Question extraction — verification</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; color: #1a1a1a; background:#f4f4ef; }
+  header { padding: 16px 20px; background: #2f3b30; color: #fff; }
+  header h1 { margin: 0; font-size: 18px; }
+  header .sub { font-size: 13px; opacity: .85; margin-top: 4px; }
+  .cards { padding: 20px; display: flex; flex-wrap: wrap; gap: 16px; }
+  .card { background:#fff; border:1px solid #e2e2dc; border-radius:10px; padding:16px 18px; width: 320px; box-shadow:0 1px 4px rgba(0,0,0,.08); }
+  .card h2 { font-size:15px; margin:0 0 6px; color:#2f6f4f; }
+  .card .meta { font-size:12px; color:#666; margin-bottom:10px; }
+  .card a { display:inline-block; background:#2f6f4f; color:#fff; text-decoration:none; padding:8px 14px; border-radius:6px; font-size:13px; }
+  .flag { margin-top:10px; font-size:12px; color:#8a5a00; background:#fff7e6; border:1px solid #ffe1a8; border-radius:6px; padding:6px 8px; }
+  .how { padding: 0 20px 24px; max-width: 900px; font-size: 14px; line-height:1.6; }
+  code { background:#eee; padding:1px 4px; border-radius:4px; }
+</style></head>
+<body>
+<header>
+  <h1>Question paper extraction — verify against source</h1>
+  <div class="sub">Left = source scan · Right = extracted question (LaTeX rendered). Click "raw source" under a question for the exact string.</div>
+</header>
+<div class="cards">
+  <div class="card">
+    <h2>Amit Sir — Differentiation</h2>
+    <div class="meta">7 questions · 1 page · handwritten calculus</div>
+    <a href="AmitSir_Differentiation_review.html">Open review →</a>
+  </div>
+  <div class="card">
+    <h2>OS CorrectorTest — Class 6</h2>
+    <div class="meta">10 questions · 2 pages · number play (Q11 removed)</div>
+    <a href="OS_CorrectorTest_review.html">Open review →</a>
+    <div class="flag">Q11 removed. Q8 number-line figure captured. Q6 grid figure now added manually (45, 82, 63, 91, 37). All shown inline.</div>
+  </div>
+  <div class="card">
+    <h2>Board Topper — Class 10</h2>
+    <div class="meta">38 questions · 10 pages · CBSE board</div>
+    <a href="BoardTopper_Class10_review.html">Open review →</a>
+    <div class="flag">Q22 has two sub-parts. Q28 and Q33 are OR questions. Q33 shows the circular-park figure. Q36–Q38 are case-study sub-parts.</div>
+  </div>
+</div>
+<div class="how">
+  <p><strong>How to verify:</strong> open each review, scroll the two columns together, and confirm every extracted question matches the source scan. Geometry items that say "adjoining figure" won't have the figure in the stem text — that's expected (diagrams are handled separately at OCR time).</p>
+  <p>When done, reply <code>proceed</code> (or list questions to fix) and I'll OCR the student answer sheets.</p>
+</div>
+</body></html>

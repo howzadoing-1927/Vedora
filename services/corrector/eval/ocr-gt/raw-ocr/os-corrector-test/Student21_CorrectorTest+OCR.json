@@ -1,0 +1,9 @@
+{
+  "label": "Student21_CorrectorTest+OCR",
+  "paper": "os-corrector-test",
+  "sourcePdf": "Student21_CorrectorTest.pdf",
+  "pageCount": 2,
+  "confidence": 0.72,
+  "text": "File 1: Student21_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns 1 123 (X)\n(b) 242 (✓)\n(c) 356 (X)\n(d) 678 (X)\nSELECTED: B\n[/TEXT]\n[TEXT q=2]\nAns 2 19 (X)\n(b) 20 (X)\n(c) 21 (✓)\n(d) 22 (X)\nSELECTED: C\n[TEXT q=3]\n[STRIKE]Ans 3 4000[/ENDSTRIKE] 4,000\nAns 3 5,000\n[TEXT q=4]\nAns4 it is the greater than its neighbouring numbe\n[TEXT q=5]\nAns 5 2,000\n[TEXT q=6]\nAns6 91, 82,\n[TEXT q=7]\nAns 7 6\n75\n135\n+29\n164\n[TEXT q=8]\nAns8 4,000 , 6,000\na 4,000 , 6,000\nb 1000\n\nFile 2: Student21_CorrectorTest-page-2-preprocessed.png\n[TEXT q=9]\nAns 9 write any two 3-digit palindromes\n[/TEXT]\n[TEXT q=10]\nAns 10 find the difference between the longest and\nthe smallest number\nAns 9758 13334\n[TEXT q=?]\nAns 11 Can the fist child say 2? why",
+  "latex": "File 1: Student21_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns 1 123 (X)\n(b) 242 (✓)\n(c) 356 (X)\n(d) 678 (X)\nSELECTED: B\n[/TEXT]\n[TEXT q=2]\nAns 2 19 (X)\n(b) 20 (X)\n(c) 21 (✓)\n(d) 22 (X)\nSELECTED: C\n[/TEXT]\n[TEXT q=3]\n[STRIKE]Ans 3 4000[/ENDSTRIKE] 4,000\nAns 3 5,000\n[/TEXT]\n[TEXT q=4]\nAns4 it is the greater than its neighbouring numbe\n[/TEXT]\n[TEXT q=5]\nAns 5 2,000\n[/TEXT]\n[TEXT q=6]\nAns6 91, 82,\n[/TEXT]\n[TEXT q=7]\nAns 7 6\n75\n135\n+29\n164\n[/TEXT]\n[TEXT q=8]\nAns8 4,000 , 6,000\na 4,000 , 6,000\nb 1000\n[/TEXT]\n\nFile 2: Student21_CorrectorTest-page-2-preprocessed.png\n[TEXT q=9]\nAns 9 write any two 3-digit palindromes\n[/TEXT]\n[TEXT q=10]\nAns 10 find the difference between the longest and\n the smallest number\nAns 9758 13334\n[/TEXT]\n[TEXT q=?]\nAns 11 Can the fist child say 2? why\n[/TEXT]"
+}
