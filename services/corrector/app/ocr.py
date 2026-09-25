@@ -147,11 +147,12 @@ def question_stems_for_ocr(questions: Sequence[Any] | None) -> list[dict[str, An
 def build_answer_sheet_ocr_prompt(
     question_stems: Sequence[dict[str, Any]] | None = None,
     subject: str | None = None,
+    language: str | None = None,
 ) -> str:
     stems = list(question_stems) if question_stems is not None else []
     questions_json = json.dumps(stems, ensure_ascii=False) if stems else "(none)"
     return format_prompt_template(
-        prompts_for(subject).answer_sheet_ocr,
+        prompts_for(subject, language=language).answer_sheet_ocr,
         questions_json=questions_json,
     )
 
@@ -160,10 +161,13 @@ def _prompt_for_document_type(
     document_type: str,
     question_stems: Sequence[dict[str, Any]] | None = None,
     subject: str | None = None,
+    language: str | None = None,
 ) -> str:
     if document_type == "answer_sheet":
-        return build_answer_sheet_ocr_prompt(question_stems, subject=subject)
-    return prompts_for(subject).ocr
+        return build_answer_sheet_ocr_prompt(
+            question_stems, subject=subject, language=language
+        )
+    return prompts_for(subject, language=language).ocr
 
 
 def validate_files(files: Sequence[UploadFileMeta]) -> None:
@@ -313,13 +317,14 @@ async def ocr_single_file(
     image_first: bool = False,
     reasoning_effort: str | None = None,
     subject: str | None = None,
+    language: str | None = None,
 ) -> OcrFileResult:
     config = get_ocr_config()
     endpoint = config["endpoint"]
     api_version = config["api_version"]
     url = f"{endpoint}/openai/v1/responses?api-version={api_version}"
     prompt = _prompt_for_document_type(
-        document_type, question_stems=question_stems, subject=subject
+        document_type, question_stems=question_stems, subject=subject, language=language
     )
 
     text_part = {"type": "input_text", "text": prompt}
@@ -515,6 +520,7 @@ async def ocr_files(
     question_stems: Sequence[dict[str, Any]] | None = None,
     on_progress: OcrProgressCallback | None = None,
     subject: str | None = None,
+    language: str | None = None,
 ) -> tuple[list[OcrResult], OcrAggregate]:
     validate_files(files)
     await _notify_ocr_progress(on_progress, 0, 0, "")
@@ -538,6 +544,7 @@ async def ocr_files(
                     document_type=document_type,
                     question_stems=stems,
                     subject=subject,
+                    language=language,
                 )
             except Exception as exc:
                 elapsed_ms = int((time.perf_counter() - started) * 1000)

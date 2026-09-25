@@ -237,6 +237,7 @@ def map_questions_to_answers(
             "maxMarks": max_marks,
             "classLevel": setup.classLevel,
             "subject": setup.subject,
+            "language": setup.language,
             "ocrSliceText": slice_text,
             "solution": question.solution,
             "referenceImages": list(question.referenceImages or []),

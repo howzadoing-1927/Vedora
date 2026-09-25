@@ -550,6 +550,12 @@ def test_render_internal_choice_rules_present_only_for_or_questions():
     )
     assert render_internal_choice_rules(plain) == ""
 
+    from app.ai_marking import render_hindi_internal_choice_rules
+
+    hindi = render_hindi_internal_choice_rules(_or_item(language="hi"))
+    assert "अथवा" in hindi
+    assert "EITHER alternative" not in hindi
+
 
 def test_mark_with_ai_injects_internal_choice_rules():
     item = _or_item()

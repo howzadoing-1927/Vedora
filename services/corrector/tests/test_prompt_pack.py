@@ -103,3 +103,62 @@ def test_transcribe_prompts_keep_case_study_sub_mcq_rules_in_sync():
     for pack in (MATH_PACK, PHYSICS_PACK, prompts_for("math"), prompts_for("physics")):
         assert "Case-study sub-MCQs" in pack.question_transcribe
         assert "single letter A, B, C or D" in pack.question_transcribe
+
+
+def test_prompts_for_hindi_swaps_extraction_and_maths_grading():
+    hindi = prompts_for("math", language="hi")
+    math_pack = prompts_for("math")
+    assert hindi is not math_pack
+    assert "Hindi" in hindi.ocr or "Devanagari" in hindi.ocr
+    assert "अथवा" in hindi.question_transcribe
+    assert "(क)" in hindi.question_transcribe
+    assert prompts_for("math", language="en").question_transcribe == math_pack.question_transcribe
+    assert prompts_for("math").solver == math_pack.solver
+    assert prompts_for("math").ai_marking == math_pack.ai_marking
+
+    assert hindi.solver != math_pack.solver
+    assert "simple English" not in hindi.solver
+    assert "Devanagari" in hindi.solver
+    assert hindi.answer_sheet_ocr != math_pack.answer_sheet_ocr
+    assert "प्रश्न" in hindi.answer_sheet_ocr
+    assert "{questions_json}" in hindi.answer_sheet_ocr
+    assert "[STRIKE]" in hindi.answer_sheet_ocr
+    assert "[DIAGRAM]" in hindi.answer_sheet_ocr
+    assert "CHANNEL vs CONTENT" in hindi.answer_sheet_ocr
+    assert hindi.answer_extract != math_pack.answer_extract
+    assert "अथवा" in hindi.answer_extract
+    assert "{questions_json}" in hindi.answer_extract
+    assert hindi.method_align != math_pack.method_align
+    assert "दिया है" in hindi.method_align
+    assert "Your job is NOT to mark yet. You must:" in hindi.method_align
+    assert "Return JSON only matching this schema:" in hindi.method_align
+    assert "multiple of 0.5" in hindi.method_align
+    assert hindi.ai_marking != math_pack.ai_marking
+    assert "Devanagari" in hindi.ai_marking
+    assert "{student_work}" in hindi.ai_marking
+    assert "0.5" in hindi.ai_marking
+
+    physics_hi = prompts_for("physics", language="hi")
+    assert physics_hi.solver == PHYSICS_PACK.solver
+    assert physics_hi.ai_marking == PHYSICS_PACK.ai_marking
+    assert physics_hi.method_align == PHYSICS_PACK.method_align
+    assert physics_hi.answer_sheet_ocr == PHYSICS_PACK.answer_sheet_ocr
+
+    assert "प्रश्न" not in math_pack.solver
+    assert "अथवा" not in math_pack.ai_marking
+    import inspect
+    import app.prompts_hindi as hindi_prompts
+
+    hindi_source = inspect.getsource(hindi_prompts)
+    assert "from app.prompts import" not in hindi_source
+    assert "from app.ai_marking import" not in hindi_source
+    assert ".replace(" not in hindi_source
+
+    from app.pipeline import MARKING_CONCURRENCY, marking_timeout_seconds
+
+    assert marking_timeout_seconds(10, language=None, subject="math", base_seconds=300) == 300
+    assert marking_timeout_seconds(10, language="en", subject="math", base_seconds=300) == 300
+    assert marking_timeout_seconds(10, language="hi", subject="physics", base_seconds=300) == 300
+    hindi_budget = marking_timeout_seconds(10, language="hi", subject="math", base_seconds=300)
+    expected = min(20 * 60, max(300, 90 * 10 / max(MARKING_CONCURRENCY, 1)))
+    assert hindi_budget == expected

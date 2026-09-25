@@ -50,16 +50,21 @@ export function gradingProgressFromCorrectorEvent(
         markedCount: current.markedCount ?? 0,
       };
     }
+    // A retry restarts at OCR. Drop the previous pass's count so the modal
+    // cannot say "12 of 10".
+    const restarting = node === 'ocr' || node === 'split' || node === 'map';
     return {
       ...current,
       node,
       label: STAGE_LABELS[node] ?? event.stage ?? current.label,
+      ...(restarting ? { markedCount: 0 } : {}),
     };
   }
 
   if (event.type === 'item_result') {
-    const markedCount = (current.markedCount ?? 0) + 1;
     const totalCount = current.totalCount ?? (totalQuestions > 0 ? totalQuestions : undefined);
+    const nextCount = (current.markedCount ?? 0) + 1;
+    const markedCount = totalCount ? Math.min(nextCount, totalCount) : nextCount;
     return {
       ...current,
       node: 'mark',

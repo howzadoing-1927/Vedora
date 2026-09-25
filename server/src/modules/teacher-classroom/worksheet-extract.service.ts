@@ -608,13 +608,14 @@ export class WorksheetExtractService {
   async extractQuestionsFromUploads(
     files: Array<{ buffer: Buffer; mimeType: string; fileName: string }>,
     subject?: string,
+    language?: string,
   ): Promise<{ questions: ExtractedWorksheetQuestion[]; setup: CorrectorQuestionSetupResult }> {
     if (!files.length) {
       throw new Error('Upload file is required.');
     }
 
     let setup: CorrectorQuestionSetupResult | null = null;
-    for await (const line of this.streamExtractFromCorrectorFiles(files, subject)) {
+    for await (const line of this.streamExtractFromCorrectorFiles(files, subject, language)) {
       const trimmed = line.trim();
       if (!trimmed) continue;
       try {
@@ -655,6 +656,7 @@ export class WorksheetExtractService {
   async *streamExtractFromCorrectorFiles(
     files: Array<{ buffer: Buffer; mimeType: string; fileName: string }>,
     subject?: string,
+    language?: string,
   ): AsyncGenerator<string> {
     try {
       this.assertUploadFiles(files);
@@ -674,6 +676,7 @@ export class WorksheetExtractService {
     }
     form.set('stream', 'true');
     form.set('subject', correctorSubject(subject));
+    if (language === 'hi') form.set('language', 'hi');
 
     const timeoutMs = this.config.get<number>('corrector.timeoutMs') ?? 600_000;
     const controller = new AbortController();

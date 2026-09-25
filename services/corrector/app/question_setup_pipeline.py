@@ -16,7 +16,7 @@ from app.layout_pipeline import (
     strip_fig_tokens_for_display,
 )
 from app.ocr import MAX_FILES, ocr_files
-from app.pdf_utils import split_pdf_into_pages
+from app.pdf_utils import rasterize_page_files, split_pdf_into_pages
 from app.question_extractor import extract_questions
 from app.schemas import (
     ErrorEvent,
@@ -160,18 +160,19 @@ def _merge_layout_and_ocr(
 async def run_extract_questions_stream(
     question_paper_files: Sequence[UploadFileMeta],
     subject: str | None = None,
+    language: str | None = None,
 ) -> AsyncIterator[str]:
     pipeline = (os.getenv("EXTRACT_PIPELINE") or "layout-v1").strip().lower()
     if pipeline == "layout-v2":
         from app.extract_v2 import run_extract_questions_stream_v2
 
         async for line in run_extract_questions_stream_v2(
-            question_paper_files, subject=subject
+            question_paper_files, subject=subject, language=language
         ):
             yield line
         return
     async for line in run_extract_questions_stream_v1(
-        question_paper_files, subject=subject
+        question_paper_files, subject=subject, language=language
     ):
         yield line
 
@@ -179,6 +180,7 @@ async def run_extract_questions_stream(
 async def run_extract_questions_stream_v1(
     question_paper_files: Sequence[UploadFileMeta],
     subject: str | None = None,
+    language: str | None = None,
 ) -> AsyncIterator[str]:
     try:
         if not layout_configured():
@@ -202,6 +204,11 @@ async def run_extract_questions_stream_v1(
                 f"PDF has {len(page_files)} pages; maximum {MAX_FILES} pages allowed per upload. "
                 "Split the document or upload fewer pages."
             )
+
+        if language == "hi":
+            # Hindi PDFs frequently ship broken font-to-Unicode maps; force DI
+            # to OCR the rendered page instead of trusting the text layer.
+            page_files = rasterize_page_files(page_files)
 
         yield _emit(
             StageEvent(
@@ -235,7 +242,7 @@ async def run_extract_questions_stream_v1(
         )
 
         async for item in heartbeat_while(
-            ocr_files(page_files, subject=subject),
+            ocr_files(page_files, subject=subject, language=language),
             message="OCR question paper…",
         ):
             if isinstance(item, str):
@@ -271,6 +278,7 @@ async def run_extract_questions_stream_v1(
                 question_paper_ocr.text,
                 layout_text=linearized.text,
                 subject=subject,
+                language=language,
             ),
             message="Extracting questions…",
         ):

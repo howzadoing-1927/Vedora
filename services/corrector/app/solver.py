@@ -13,7 +13,7 @@ import re
 
 from app.concept_anchors import anchor_concepts, markers_cover
 from app.llm import solver_deployment, structured
-from app.prompt_pack import prompts_for
+from app.prompt_pack import is_hindi_maths, prompts_for
 from app.schemas import (
     ModelSolution,
     QuestionOnlySetup,
@@ -374,19 +374,20 @@ def coerce_question_solution(solution: QuestionSolution) -> QuestionSolution | N
     )
 
 
-def append_question_addenda(
+def _append_solver_addenda(
     prompt: str,
+    question,
     stem: str,
-    or_branch_labels: tuple[str, str] | None = None,
+    *,
+    internal_choice_addendum: str,
 ) -> tuple[str, list[str], list[tuple[str, str]]]:
-    """Append MCQ, sub-part, internal-choice, and proof rules for this stem."""
     labels = required_subpart_labels(stem)
     choices: list[tuple[str, str]] = []
-    if or_branch_labels:
+    if question.orBranches and len(question.orBranches) == 2:
         prompt += format_prompt_template(
-            _INTERNAL_CHOICE_ADDENDUM,
-            label_a=or_branch_labels[0],
-            label_b=or_branch_labels[1],
+            internal_choice_addendum,
+            label_a=question.orBranches[0].label,
+            label_b=question.orBranches[1].label,
         )
         labels = []
     else:
@@ -407,9 +408,31 @@ def append_question_addenda(
     return prompt, labels, choices
 
 
+def _build_hindi_maths_prompt(
+    setup: QuestionOnlySetup, index: int
+) -> tuple[str, str, list[str], list[tuple[str, str]]]:
+    from app.prompts_hindi import INTERNAL_CHOICE_ADDENDUM
+
+    question = setup.questions[index]
+    stem = format_question_text(question.passage, question.question)
+    prompt = format_prompt_template(
+        prompts_for(setup.subject, language="hi").solver,
+        class_audience=render_class_audience(setup.classLevel),
+        question_number=question.questionNumber,
+        max_marks=_marks_for(setup, question.questionNumber),
+        question=stem,
+    )
+    prompt, labels, choices = _append_solver_addenda(
+        prompt, question, stem, internal_choice_addendum=INTERNAL_CHOICE_ADDENDUM
+    )
+    return prompt, question.questionNumber, labels, choices
+
+
 def _build_prompt(
     setup: QuestionOnlySetup, index: int
 ) -> tuple[str, str, list[str], list[tuple[str, str]]]:
+    if is_hindi_maths(setup.language, setup.subject):
+        return _build_hindi_maths_prompt(setup, index)
     question = setup.questions[index]
     stem = format_question_text(question.passage, question.question)
     prompt = format_prompt_template(
@@ -419,10 +442,9 @@ def _build_prompt(
         max_marks=_marks_for(setup, question.questionNumber),
         question=stem,
     )
-    or_labels = None
-    if question.orBranches and len(question.orBranches) == 2:
-        or_labels = (question.orBranches[0].label, question.orBranches[1].label)
-    prompt, labels, choices = append_question_addenda(prompt, stem, or_labels)
+    prompt, labels, choices = _append_solver_addenda(
+        prompt, question, stem, internal_choice_addendum=_INTERNAL_CHOICE_ADDENDUM
+    )
     return prompt, question.questionNumber, labels, choices
 
 

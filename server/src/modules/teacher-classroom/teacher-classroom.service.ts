@@ -100,6 +100,7 @@ import {
   buildGradingSetupFromWorksheetQuestions,
   collectDiagramImageUrls,
   collectReadyDiagramCaption,
+  paperLanguageFromMetadata,
   parseQuestionSolution,
   stripDiagramCaptionFromPrompt,
 } from '../assignment-grading/grading-setup.mapper';
@@ -1653,6 +1654,7 @@ export class TeacherClassroomService {
         status: extractedQuestions ? WorksheetDraftStatus.READY : WorksheetDraftStatus.DRAFT,
         metadata: this.jsonValue({
           mode: 'upload',
+          paperLanguage: dto.paperLanguage ?? 'en',
           upload: {
             fileUrl: primaryUpload?.url ?? null,
             fileName: primaryUpload?.fileName ?? null,
@@ -1734,6 +1736,7 @@ export class TeacherClassroomService {
           fileName: savedUploads[index]?.fileName ?? file.originalname ?? `upload-${index + 1}`,
         })),
         classRoom.subject,
+        dto.paperLanguage,
       )) {
         const trimmed = line.trim();
         if (!trimmed) continue;
@@ -1819,6 +1822,7 @@ export class TeacherClassroomService {
             fileName: savedUploads[index]?.fileName ?? file.originalname ?? `upload-${index + 1}`,
           })),
           classRoom.subject,
+          dto.paperLanguage,
         );
         setup = result.setup;
         extractedQuestions = buildPdfOrderWorksheetSections(result.questions);
@@ -1906,11 +1910,13 @@ export class TeacherClassroomService {
 
     const classLevel = this.gradeLevelToNumber(classRoom.gradeLevel) ?? null;
     const packSubject = correctorSubject(classRoom.subject);
+    const paperLanguage = paperLanguageFromMetadata(worksheet.metadata);
     const gradingSetupPreview = buildGradingSetupFromWorksheetQuestions(
       worksheet.questions,
       marksByQuestionId,
       classLevel,
       packSubject,
+      paperLanguage,
     );
     if (!gradingSetupPreview.questions.length) {
       throw new BadRequestException('Grading setup has no questions');
@@ -1962,6 +1968,7 @@ export class TeacherClassroomService {
         marksByQuestionId,
         classLevel,
         packSubject,
+        paperLanguage,
       );
       const totalMarks = worksheet.questions.reduce((sum, question) => sum + (question.marks ?? 0), 0);
       const publishedAt = new Date();
@@ -2216,7 +2223,14 @@ export class TeacherClassroomService {
     const submission = await this.prisma.assignmentSubmission.findFirst({
       where: { assignmentId, studentId: userId },
       include: {
-        assignment: { select: { classId: true, title: true, totalMarks: true } },
+        assignment: {
+          select: {
+            classId: true,
+            title: true,
+            totalMarks: true,
+            worksheetDraft: { select: { metadata: true } },
+          },
+        },
         questionGrades: {
           orderBy: { worksheetQuestion: { position: 'asc' } },
           select: {
@@ -2238,7 +2252,8 @@ export class TeacherClassroomService {
       throw new NotFoundException('Submission not found');
     }
 
-    const hinglishAvailable = this.hinglishFeedback?.isAvailable() === true;
+    const paperLanguage = paperLanguageFromMetadata(submission.assignment.worksheetDraft?.metadata) ?? null;
+    const hinglishAvailable = paperLanguage !== 'hi' && this.hinglishFeedback?.isAvailable() === true;
 
     if (submission.gradingStatus === AssignmentGradingStatus.FAILED) {
       const gradingError = sanitizeGradingErrorForStudent(
@@ -2253,6 +2268,7 @@ export class TeacherClassroomService {
         marksScored: submission.marksScored,
         maxMarks: submission.maxMarks ?? submission.assignment.totalMarks,
         teacherNote: submission.teacherNote,
+        paperLanguage,
         hinglishAvailable,
         feedbackStyle: 'en' as const,
       };
@@ -2267,6 +2283,7 @@ export class TeacherClassroomService {
         marksScored: submission.marksScored,
         maxMarks: submission.maxMarks ?? submission.assignment.totalMarks,
         teacherNote: submission.teacherNote,
+        paperLanguage,
         hinglishAvailable,
         feedbackStyle: 'en' as const,
       };
@@ -2281,7 +2298,7 @@ export class TeacherClassroomService {
     let feedbackStyle: 'en' | 'hinglish' = 'en';
     let feedbackStyleWarning: string | undefined;
     let feedbackStyleError: string | undefined;
-    if (style === 'hinglish' && report && this.hinglishFeedback?.isAvailable()) {
+    if (paperLanguage !== 'hi' && style === 'hinglish' && report && this.hinglishFeedback?.isAvailable()) {
       const applied = await this.hinglishFeedback.applyToReport({
         submissionId: submission.id,
         grades: submission.questionGrades.map((grade) => ({
@@ -2305,6 +2322,7 @@ export class TeacherClassroomService {
       marksScored: submission.marksScored,
       maxMarks: submission.maxMarks ?? submission.assignment.totalMarks,
       teacherNote: submission.teacherNote,
+      paperLanguage,
       hinglishAvailable,
       feedbackStyle,
       feedbackStyleWarning: feedbackStyleWarning ?? null,
@@ -2539,7 +2557,15 @@ export class TeacherClassroomService {
       where: { id: submissionId, assignmentId },
       include: {
         student: { select: { id: true, name: true, email: true } },
-        assignment: { select: { classId: true, title: true, totalMarks: true, autoReleaseGrades: true } },
+        assignment: {
+          select: {
+            classId: true,
+            title: true,
+            totalMarks: true,
+            autoReleaseGrades: true,
+            worksheetDraft: { select: { metadata: true } },
+          },
+        },
         answerCopies: { select: this.answerCopySelect },
         questionGrades: {
           orderBy: { worksheetQuestion: { position: 'asc' } },
@@ -2587,6 +2613,7 @@ export class TeacherClassroomService {
         ? String((summary as { gradingError?: string }).gradingError ?? '')
         : null,
       report,
+      paperLanguage: paperLanguageFromMetadata(submission.assignment.worksheetDraft?.metadata) ?? null,
       answerCopies: submission.answerCopies,
     };
   }
@@ -3071,6 +3098,7 @@ export class TeacherClassroomService {
         worksheetDraft: {
           select: {
             title: true,
+            metadata: true,
             questions: {
               orderBy: { position: 'asc' },
               select: {
@@ -3295,6 +3323,7 @@ export class TeacherClassroomService {
     gradingSetup: Prisma.JsonValue | null;
     classRoom: { gradeLevel: GradeLevel | null; subject?: string | null };
     worksheetDraft: {
+      metadata?: Prisma.JsonValue | null;
       questions: Array<{
         id: string;
         position: number;
@@ -3327,6 +3356,7 @@ export class TeacherClassroomService {
       marksByQuestionId,
       classLevel,
       correctorSubject(assignment.classRoom.subject),
+      paperLanguageFromMetadata(assignment.worksheetDraft?.metadata),
     );
     if (!setup.questions.length) {
       this.logger.warn(`Rebuilt gradingSetup empty for assignment ${assignment.id}`);
@@ -3652,6 +3682,7 @@ export class TeacherClassroomService {
       marksByQuestionId,
       classLevel,
       correctorSubject(classRoom.subject),
+      paperLanguageFromMetadata(worksheet.metadata),
     );
     for (const assignment of worksheet.publishedAssignments) {
       if (!assignment.gradingSetup) continue;

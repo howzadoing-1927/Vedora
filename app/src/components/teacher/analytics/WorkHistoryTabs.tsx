@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import TeacherGradingOverview from '../../grading/TeacherGradingOverview';
 import TeacherGradingQuestionCards from '../../grading/TeacherGradingQuestionCards';
+import TeacherGradingQuestionCardsHindi from '../../grading/TeacherGradingQuestionCardsHindi';
 import {
   fetchTeacherSubmissionGradingResult,
   type TeacherStudentAnalytics,
@@ -39,6 +40,10 @@ function AssignmentPerQuestionBreakdown({
   const items = (result.data?.report?.items ?? []) as TeacherGradingReportItem[];
   if (!items.length) {
     return <div className="teacher-empty">No per-question breakdown available for this submission.</div>;
+  }
+
+  if (result.data?.paperLanguage === 'hi') {
+    return <TeacherGradingQuestionCardsHindi items={items} />;
   }
 
   return <TeacherGradingQuestionCards items={items} />;

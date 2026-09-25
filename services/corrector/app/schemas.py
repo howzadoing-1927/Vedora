@@ -209,6 +209,8 @@ class QuestionOnlySetup(BaseModel):
     classLevel: Optional[int] = None
     # Stored class subject (math/science/physics). Omitted → math prompt pack.
     subject: Optional[str] = None
+    # Worksheet paper language. "hi" selects Hindi grading prompts; omitted stays English.
+    language: Optional[str] = None
 
 
 class QuestionSetupResult(BaseModel):
@@ -363,6 +365,8 @@ class MatchedQuestionAnswer(BaseModel):
     classLevel: Optional[int] = None
     # Stored class subject (math/science/physics). Omitted → math prompt pack.
     subject: Optional[str] = None
+    # Worksheet paper language copied from QuestionOnlySetup. "hi" → Hindi comments.
+    language: Optional[str] = None
     studentWork: Optional[str] = None
     studentAnswer: Optional[str] = None
     hasStudentWork: bool = False

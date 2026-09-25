@@ -18,6 +18,29 @@ SECTION_MARKS_RE = re.compile(
     r"This section\s+(?:consists of|has)\s+(\d+)\s+.*?(\d+)\s+marks?",
     re.IGNORECASE,
 )
+
+# --- Hindi question-paper conventions (active only when language == "hi") ---
+# UP Board / Hindi-medium papers print section headers as "खण्ड अ" / "खंड ब" /
+# "भाग क", number descriptive questions as "प्रश्न 1." (often restarting at 1
+# in each section), and print marks blurbs like "(20 × 1 = 20 अंक)".
+_DEVANAGARI_DIGIT_TRANS = str.maketrans("०१२३४५६७८९", "0123456789")
+_HI_ZERO_WIDTH_RE = re.compile(r"[\u200b\u200c\u200d]")
+HI_SECTION_HEADER_RE = re.compile(
+    r"^\s*[\"'“”‘’(\[]?\s*(?:खण्ड|खंड|भाग)\s*[–\-:.]?\s*([\u0905-\u0939A-Ea-e])"
+)
+HI_SECTION_MARKS_RE = re.compile(r"(\d+)\s*[×x*]\s*(\d+)\s*=\s*\d+\s*अंक")
+HI_LINE_ANCHOR_RE = re.compile(r"^\s*(?:प्रश्न|प्र)\s*[.:–\-]?\s*(\d{1,2})\s*[.)]?")
+_HI_SECTION_LABEL_MAP = {
+    "अ": "A", "ब": "B", "स": "C", "द": "D",
+    "क": "A", "ख": "B", "ग": "C", "घ": "D",
+}
+# Restarted numbering begins at 1; tolerate a missed first anchor or two.
+HI_RESTART_MAX_START = 3
+
+
+def _normalize_hi(text: str) -> str:
+    """Strip zero-width joiners and map Devanagari digits so regexes match."""
+    return _HI_ZERO_WIDTH_RE.sub("", text or "").translate(_DEVANAGARI_DIGIT_TRANS)
 LEFT_BAND_PAD_IN = 0.5
 MIN_ANCHORS = 3
 SLIVER_SPAN_IN = 0.05
@@ -39,6 +62,9 @@ class Segment:
     flagged: bool = False
     page_height: float = 11.0
     page_width: float = 8.5
+    # Number printed on the paper when it differs from the internal number
+    # (Hindi papers restart numbering per section; we renumber globally).
+    printed_number: int | None = None
 
 
 @dataclass
@@ -113,6 +139,8 @@ class _Anchor:
     content_offset: int
     # "primary" = "24." / "24)"; "or_loose" = left-column "24 (A)".
     kind: str = "primary"
+    # Set when a Hindi section restart renumbered this anchor.
+    printed_number: int | None = None
 
 
 def _iter_page_lines(layout: LayoutDocumentResult) -> list[_PageLine]:
@@ -135,17 +163,65 @@ def _iter_page_lines(layout: LayoutDocumentResult) -> list[_PageLine]:
     return out
 
 
-def _anchor_number(text: str) -> int | None:
-    match = ANCHOR_RE.match(text or "")
+def _is_hindi(language: str | None) -> bool:
+    return (language or "").strip().lower() == "hi"
+
+
+def _hi_section_label(raw: str) -> str | None:
+    cleaned = (raw or "").strip()
+    if cleaned in _HI_SECTION_LABEL_MAP:
+        return _HI_SECTION_LABEL_MAP[cleaned]
+    if len(cleaned) == 1 and cleaned.upper() in "ABCDE":
+        return cleaned.upper()
+    return None
+
+
+def _match_section_header(text: str, *, hindi: bool = False) -> str | None:
+    raw = _normalize_hi(text) if hindi else (text or "")
+    header = SECTION_HEADER_RE.match(raw)
+    if header:
+        return header.group(1).upper()
+    if hindi:
+        hi = HI_SECTION_HEADER_RE.match(raw)
+        if hi:
+            return _hi_section_label(hi.group(1))
+    return None
+
+
+def _match_section_marks(text: str, *, hindi: bool = False) -> int | None:
+    raw = _normalize_hi(text) if hindi else (text or "")
+    marks_match = SECTION_MARKS_RE.search(raw)
+    if marks_match:
+        return int(marks_match.group(2))
+    if hindi:
+        hi = HI_SECTION_MARKS_RE.search(raw)
+        if hi:
+            return int(hi.group(2))
+    return None
+
+
+def _anchor_number(text: str, *, hindi: bool = False) -> int | None:
+    raw = _normalize_hi(text) if hindi else (text or "")
+    match = ANCHOR_RE.match(raw)
     if match:
         number = int(match.group(1))
         if number < 1:
             return None
         return number
+    if hindi:
+        hi = HI_LINE_ANCHOR_RE.match(raw)
+        if hi:
+            number = int(hi.group(1))
+            if number >= 1:
+                return number
     return None
 
 
-def _harvest_word_anchors(layout: LayoutDocumentResult) -> list[_Anchor]:
+def _harvest_word_anchors(
+    layout: LayoutDocumentResult,
+    *,
+    hindi: bool = False,
+) -> list[_Anchor]:
     anchors: list[_Anchor] = []
     running = 0
     for page in layout.pages or []:
@@ -153,6 +229,8 @@ def _harvest_word_anchors(layout: LayoutDocumentResult) -> list[_Anchor]:
         words = page.words or []
         for index, word in enumerate(words):
             content = str(word.get("content") or "").strip()
+            if hindi:
+                content = _normalize_hi(content)
             number: int | None = None
             kind = "primary"
             match = WORD_ANCHOR_RE.match(content)
@@ -161,6 +239,8 @@ def _harvest_word_anchors(layout: LayoutDocumentResult) -> list[_Anchor]:
             elif content.isdigit() and len(content) <= 2:
                 nxt = words[index + 1] if index + 1 < len(words) else None
                 nxt_content = str((nxt or {}).get("content") or "").strip()
+                if hindi:
+                    nxt_content = _normalize_hi(nxt_content)
                 if nxt is not None and nxt_content in (".", ")"):
                     number = int(content)
                 elif nxt is not None and OR_CHOICE_WORD_RE.match(nxt_content):
@@ -196,10 +276,14 @@ def _harvest_word_anchors(layout: LayoutDocumentResult) -> list[_Anchor]:
     return anchors
 
 
-def _harvest_line_anchors(page_lines: list[_PageLine]) -> list[_Anchor]:
+def _harvest_line_anchors(
+    page_lines: list[_PageLine],
+    *,
+    hindi: bool = False,
+) -> list[_Anchor]:
     anchors: list[_Anchor] = []
     for page_line in page_lines:
-        number = _anchor_number(_line_content(page_line.line))
+        number = _anchor_number(_line_content(page_line.line), hindi=hindi)
         if number is None:
             continue
         anchors.append(
@@ -216,6 +300,58 @@ def _harvest_line_anchors(page_lines: list[_PageLine]) -> list[_Anchor]:
     return anchors
 
 
+def _harvest_hindi_line_anchors(page_lines: list[_PageLine]) -> list[_Anchor]:
+    """Anchors for "प्रश्न 1."-style headers whose digit sits right of the margin.
+
+    The line's own min-x is the printed "प्रश्न" label at the left margin, so
+    these anchors survive the left-band filter that would drop the digit word.
+    """
+    anchors: list[_Anchor] = []
+    for page_line in page_lines:
+        text = _normalize_hi(_line_content(page_line.line))
+        match = HI_LINE_ANCHOR_RE.match(text)
+        if not match:
+            continue
+        number = int(match.group(1))
+        if number < 1:
+            continue
+        anchors.append(
+            _Anchor(
+                number=number,
+                page=page_line.page,
+                page_width=page_line.page_width,
+                page_height=page_line.page_height,
+                x=line_min_x(page_line.line),
+                y=line_min_y(page_line.line),
+                content_offset=page_line.content_offset,
+            )
+        )
+    return anchors
+
+
+def _merge_hindi_anchors(
+    word_anchors: list[_Anchor],
+    hindi_line_anchors: list[_Anchor],
+) -> list[_Anchor]:
+    """Combine word anchors with प्रश्न-line anchors, dropping duplicates.
+
+    A "प्रश्न 1." line also yields a "1." word anchor at the digit's x; keep
+    the line anchor (left-margin x) and drop the word twin on the same line.
+    """
+    merged = list(hindi_line_anchors)
+    for anchor in word_anchors:
+        duplicate = any(
+            other.page == anchor.page
+            and other.number == anchor.number
+            and abs(other.y - anchor.y) < 0.1
+            for other in hindi_line_anchors
+        )
+        if not duplicate:
+            merged.append(anchor)
+    merged.sort(key=lambda item: (item.page, item.y, item.x))
+    return merged
+
+
 def _greedy_increasing(candidates: list[_Anchor]) -> list[_Anchor]:
     kept: list[_Anchor] = []
     last = 0
@@ -223,6 +359,45 @@ def _greedy_increasing(candidates: list[_Anchor]) -> list[_Anchor]:
         if anchor.number > last:
             kept.append(anchor)
             last = anchor.number
+    return kept
+
+
+def _greedy_increasing_with_restarts(
+    candidates: list[_Anchor],
+    header_positions: list[tuple[int, float]],
+) -> list[_Anchor]:
+    """Greedy walk that renumbers section restarts instead of dropping them.
+
+    Hindi papers restart at "प्रश्न 1" in each खण्ड; when a low printed number
+    follows a section header, continue the global sequence (printed 1 after 20
+    becomes internal 21) and remember the printed number on the anchor.
+    """
+    kept: list[_Anchor] = []
+    last = 0
+    offset = 0
+    prev_pos: tuple[int, float] | None = None
+    for anchor in candidates:
+        effective = anchor.number + offset
+        pos = (anchor.page, anchor.y)
+        if effective <= last:
+            header_between = prev_pos is not None and any(
+                prev_pos < header <= pos for header in header_positions
+            )
+            restart = (
+                anchor.kind == "primary"
+                and anchor.number <= HI_RESTART_MAX_START
+                and header_between
+            )
+            if not restart:
+                continue
+            offset = last
+            effective = anchor.number + offset
+        if effective != anchor.number:
+            anchor.printed_number = anchor.number
+            anchor.number = effective
+        kept.append(anchor)
+        last = effective
+        prev_pos = pos
     return kept
 
 
@@ -258,23 +433,44 @@ def _band_anchors_by_page(candidates: list[_Anchor]) -> list[_Anchor]:
     return banded
 
 
-def _is_section_header_line(text: str) -> bool:
-    return bool(SECTION_HEADER_RE.match(text) or SECTION_MARKS_RE.search(text))
+def _is_section_header_line(text: str, *, hindi: bool = False) -> bool:
+    if _match_section_header(text, hindi=hindi):
+        return True
+    return _match_section_marks(text, hindi=hindi) is not None
 
 
-def _harvest_sections(page_lines: list[_PageLine]) -> list[SectionInfo]:
+def _harvest_sections(
+    page_lines: list[_PageLine],
+    *,
+    hindi: bool = False,
+) -> list[SectionInfo]:
     sections: list[SectionInfo] = []
     for index, page_line in enumerate(page_lines):
-        header = SECTION_HEADER_RE.match(_line_content(page_line.line))
-        if not header:
+        label = _match_section_header(_line_content(page_line.line), hindi=hindi)
+        if not label:
             continue
         marks: int | None = None
-        if index + 1 < len(page_lines):
-            marks_match = SECTION_MARKS_RE.search(_line_content(page_lines[index + 1].line))
-            if marks_match:
-                marks = int(marks_match.group(2))
-        sections.append(SectionInfo(label=header.group(1).upper(), marks_per_question=marks))
+        same_line = _match_section_marks(_line_content(page_line.line), hindi=hindi)
+        if same_line is not None:
+            marks = same_line
+        elif index + 1 < len(page_lines):
+            marks = _match_section_marks(
+                _line_content(page_lines[index + 1].line), hindi=hindi
+            )
+        sections.append(SectionInfo(label=label, marks_per_question=marks))
     return sections
+
+
+def _section_header_positions(
+    page_lines: list[_PageLine],
+    *,
+    hindi: bool = False,
+) -> list[tuple[int, float]]:
+    positions: list[tuple[int, float]] = []
+    for page_line in page_lines:
+        if _match_section_header(_line_content(page_line.line), hindi=hindi):
+            positions.append((page_line.page, line_min_y(page_line.line)))
+    return positions
 
 
 def _next_real_anchor(
@@ -299,22 +495,31 @@ def _copy_segment_geometry(source: Segment, number: int, *, flagged: bool) -> Se
         flagged=flagged,
         page_height=source.page_height,
         page_width=source.page_width,
+        printed_number=source.printed_number,
     )
 
 
 def segment_document(
     layout: LayoutDocumentResult,
+    language: str | None = None,
 ) -> tuple[list[Segment], list[SectionInfo]]:
+    hindi = _is_hindi(language)
     page_lines = _iter_page_lines(layout)
-    sections = _harvest_sections(page_lines)
+    sections = _harvest_sections(page_lines, hindi=hindi)
     header_ids = {
         id(page_line.line)
         for page_line in page_lines
-        if _is_section_header_line(_line_content(page_line.line))
+        if _is_section_header_line(_line_content(page_line.line), hindi=hindi)
     }
 
-    word_anchors = _harvest_word_anchors(layout)
-    if len(word_anchors) >= MIN_ANCHORS:
+    word_anchors = _harvest_word_anchors(layout, hindi=hindi)
+    if hindi:
+        hindi_lines = _harvest_hindi_line_anchors(page_lines)
+        base = word_anchors if len(word_anchors) >= MIN_ANCHORS else _harvest_line_anchors(
+            page_lines, hindi=True
+        )
+        raw_candidates = _merge_hindi_anchors(base, hindi_lines)
+    elif len(word_anchors) >= MIN_ANCHORS:
         raw_candidates = word_anchors
     else:
         raw_candidates = _harvest_line_anchors(page_lines)
@@ -326,7 +531,12 @@ def segment_document(
     if len(banded) < MIN_ANCHORS:
         return [], []
 
-    kept = _greedy_increasing(banded)
+    if hindi:
+        kept = _greedy_increasing_with_restarts(
+            banded, _section_header_positions(page_lines, hindi=True)
+        )
+    else:
+        kept = _greedy_increasing(banded)
     if len(kept) < MIN_ANCHORS:
         return [], []
 
@@ -378,6 +588,7 @@ def segment_document(
                 flagged=flagged,
                 page_height=anchor.page_height,
                 page_width=anchor.page_width,
+                printed_number=anchor.printed_number,
             )
         )
 
@@ -415,7 +626,7 @@ def segment_document(
         ):
             segment.flagged = True
 
-    _assign_section_ranges(sections, page_lines, segments)
+    _assign_section_ranges(sections, page_lines, segments, hindi=hindi)
     return segments, sections
 
 
@@ -423,13 +634,15 @@ def _assign_section_ranges(
     sections: list[SectionInfo],
     page_lines: list[_PageLine],
     segments: list[Segment],
+    *,
+    hindi: bool = False,
 ) -> None:
     headers: list[tuple[str, int, float]] = []
     for page_line in page_lines:
-        match = SECTION_HEADER_RE.match(_line_content(page_line.line))
-        if not match:
+        label = _match_section_header(_line_content(page_line.line), hindi=hindi)
+        if not label:
             continue
-        headers.append((match.group(1).upper(), page_line.page, line_min_y(page_line.line)))
+        headers.append((label, page_line.page, line_min_y(page_line.line)))
     for index, section in enumerate(sections):
         start = headers[index] if index < len(headers) else None
         nxt = headers[index + 1] if index + 1 < len(headers) else None

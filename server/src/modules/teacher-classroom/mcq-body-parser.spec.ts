@@ -303,6 +303,13 @@ describe('mcq-body-parser', () => {
     expect(stripMcqOptionsFromPrompt(body, [])).toContain('(A)');
   });
 
+  it('rejects Hindi internal-choice (A)/अथवा/(B) bodies as MCQ', () => {
+    const body =
+      '(A) 2 कप और 3 पेन की कीमत ज्ञात कीजिए।\nअथवा\n(B) आयत की लंबाई और चौड़ाई ज्ञात कीजिए।';
+    expect(isInternalChoiceBody(body)).toBe(true);
+    expect(parseMcqBody(body)).toBeNull();
+  });
+
   it('still parses genuine 4-option MCQs', () => {
     const body =
       'If a = 2^2×3, b = 2×3×5, c = 2^2×3×7 and LCM (a, b, c) = 3780, then x is equal to (A) 1 (B) 2 (C) 3 (D) 0';

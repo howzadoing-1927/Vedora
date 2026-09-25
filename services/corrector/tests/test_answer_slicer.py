@@ -1,6 +1,7 @@
 """Tests for answer_slicer OCR-anchored slicing."""
 
 from app.answer_slicer import build_slice_hints, slice_answer_sheet
+from app.answer_slicer_hindi import slice_hindi_answer_sheet
 from app.schemas import ExtractedQuestion
 
 
@@ -440,3 +441,24 @@ def test_stem_keyword_assigns_misordered_diagram():
     # Positional zip would give Q4 the angle and Q5 the polyline; keywords fix it.
     assert "segments" in slices.get("4", "")
     assert "angle" in slices.get("5", "")
+
+
+def test_hindi_prashn_and_ka_headers_slice_onto_question_numbers():
+    ocr = "प्रश्न 4\n(क) पहला भाग\n(ख) दूसरा भाग\nप्रश्न 5\nउत्तर पंक्ति"
+    slices = slice_hindi_answer_sheet(ocr, [_q("4"), _q("5")])
+    assert "(क)" in slices["4"]
+    assert "पहला भाग" in slices["4"]
+    assert "(ख)" in slices["4"]
+    assert "दूसरा भाग" in slices["4"]
+    assert "पंक्ति" in slices["5"]
+    assert "पहला" not in slices["5"]
+
+
+def test_english_answer_headers_ignore_hindi_labels():
+    english = slice_answer_sheet("4.\nline segments\n(a) part a\n", [_q("4")])
+    assert "line segments" in english["4"]
+    assert "part a" in english["4"]
+    untouched = slice_answer_sheet("प्रश्न 4\nहिन्दी उत्तर\n", [_q("4")])
+    assert untouched == {}
+    hindi = slice_hindi_answer_sheet("प्रश्न 4\nहिन्दी उत्तर\n", [_q("4")])
+    assert "हिन्दी उत्तर" in hindi["4"]

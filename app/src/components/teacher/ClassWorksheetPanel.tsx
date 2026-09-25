@@ -323,6 +323,7 @@ export default function ClassWorksheetPanel({
   const [pastedText, setPastedText] = useState('');
   const [title, setTitle] = useState('');
   const [uploadTitle, setUploadTitle] = useState('');
+  const [uploadLanguage, setUploadLanguage] = useState<'en' | 'hi'>('en');
   const [uploadPdf, setUploadPdf] = useState<File | null>(null);
   const [uploadPages, setUploadPages] = useState<WorksheetUploadPage[]>([]);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -505,6 +506,7 @@ export default function ClassWorksheetPanel({
       formData.set('sourceKind', 'TEACHER_UPLOAD');
       if (gradeLevel) formData.set('gradeLevel', gradeLevel);
       formData.set('subject', canonicalSubject(subject));
+      formData.set('paperLanguage', uploadLanguage);
       return uploadAndExtractWorksheet(classId, formData, {
         onProgress: (message) => {
           setMessage(message);
@@ -1099,6 +1101,16 @@ export default function ClassWorksheetPanel({
               <label className="teacher-form-field">
                 <span>Title (optional)</span>
                 <input value={uploadTitle} onChange={(event) => setUploadTitle(event.target.value)} placeholder="Worksheet title" />
+              </label>
+              <label className="teacher-form-field">
+                <span>Paper language</span>
+                <select
+                  onChange={(event) => setUploadLanguage(event.target.value === 'hi' ? 'hi' : 'en')}
+                  value={uploadLanguage}
+                >
+                  <option value="en">English</option>
+                  <option value="hi">हिन्दी (Hindi question paper)</option>
+                </select>
               </label>
               <label className="teacher-form-field">
                 <span>Photo or PDF</span>

@@ -4,6 +4,7 @@ import { CheckCircle2, FileText } from 'lucide-react';
 import { DownloadGradingReportButton } from '../../grading/DownloadGradingReportButton';
 import TeacherGradingOverview from '../../grading/TeacherGradingOverview';
 import TeacherGradingQuestionCards from '../../grading/TeacherGradingQuestionCards';
+import TeacherGradingQuestionCardsHindi from '../../grading/TeacherGradingQuestionCardsHindi';
 import type { GradingSummary } from '../../../types/grading';
 import type { TeacherSubmissionGradingResult } from '../../../lib/queries';
 import { openFileUrl } from '../../../lib/utils';
@@ -167,7 +168,11 @@ export default function GradingReviewModal({
 
           {detail?.report?.items?.length ? (
             <section className="grading-hub__section">
-              <TeacherGradingQuestionCards items={detail.report.items} />
+              {detail.paperLanguage === 'hi' ? (
+                <TeacherGradingQuestionCardsHindi items={detail.report.items} />
+              ) : (
+                <TeacherGradingQuestionCards items={detail.report.items} />
+              )}
             </section>
           ) : null}
 

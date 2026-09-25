@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { EmptyState } from '../../components/main/AppScaffold';
 import MathText from '../../components/MathText';
 import StudentGradingReport from '../../components/student/StudentGradingReport';
+import StudentGradingReportHindi from '../../components/student/StudentGradingReportHindi';
 import { writeFeedbackStyle, type FeedbackStyle } from '../../lib/feedback-style';
 import { fetchStudentGradingResult } from '../../lib/queries';
 
@@ -90,7 +91,8 @@ export function StudentGradingReportPanel({
   }
 
   if (result.data?.report) {
-    const hinglishAvailable = result.data.hinglishAvailable === true;
+    const hindiPaper = result.data.paperLanguage === 'hi';
+    const hinglishAvailable = !hindiPaper && result.data.hinglishAvailable === true;
     const warning =
       !result.isFetching && !result.isPlaceholderData
         ? result.data.feedbackStyleWarning
@@ -134,13 +136,22 @@ export function StudentGradingReportPanel({
             Rewriting feedback in Hinglish…
           </p>
         ) : null}
-        <StudentGradingReport
-          compact={compact}
-          conceptChat={{ classId, assignmentId }}
-          report={result.data.report}
-          showStudentAnswer="mcq-only"
-          teacherNote={result.data.teacherNote}
-        />
+        {hindiPaper ? (
+          <StudentGradingReportHindi
+            compact={compact}
+            report={result.data.report}
+            showStudentAnswer="mcq-only"
+            teacherNote={result.data.teacherNote}
+          />
+        ) : (
+          <StudentGradingReport
+            compact={compact}
+            conceptChat={{ classId, assignmentId }}
+            report={result.data.report}
+            showStudentAnswer="mcq-only"
+            teacherNote={result.data.teacherNote}
+          />
+        )}
       </div>
     );
   }

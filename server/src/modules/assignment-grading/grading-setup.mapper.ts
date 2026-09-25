@@ -166,6 +166,8 @@ export type CorrectorGradingSetup = {
   classLevel?: number | null;
   /** Stored class subject (math/science/physics). Omitted → math prompt pack. */
   subject?: string | null;
+  /** Worksheet Paper language. Only `hi` is forwarded; omitted means English prompts. */
+  language?: 'hi' | null;
 };
 
 /** Map Prisma GradeLevel (CLASS_7) to a numeric class level for the corrector. */
@@ -263,10 +265,20 @@ function uniqueQuestionNumber(
   return `${preferred}-${suffix}`;
 }
 
-export function optionalSetupFields(setup: CorrectorGradingSetup): Pick<CorrectorGradingSetup, 'classLevel' | 'subject'> {
+/** Worksheet metadata.paperLanguage. Only Hindi is forwarded; English stays omitted. */
+export function paperLanguageFromMetadata(metadata: unknown): 'hi' | undefined {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return undefined;
+  const value = (metadata as Record<string, unknown>).paperLanguage;
+  return value === 'hi' ? 'hi' : undefined;
+}
+
+export function optionalSetupFields(
+  setup: CorrectorGradingSetup,
+): Pick<CorrectorGradingSetup, 'classLevel' | 'subject' | 'language'> {
   return {
     ...(setup.classLevel != null ? { classLevel: setup.classLevel } : {}),
     ...(setup.subject ? { subject: setup.subject } : {}),
+    ...(setup.language === 'hi' ? { language: 'hi' } : {}),
   };
 }
 
@@ -379,6 +391,7 @@ export function buildGradingSetupFromWorksheetQuestions(
   marksByQuestionId: Map<string, number>,
   classLevel?: number | null,
   subject?: string | null,
+  language?: string | null,
 ): CorrectorGradingSetup {
   const sorted = [...questions].sort((a, b) => a.position - b.position);
   const setupQuestions: CorrectorExtractedQuestion[] = [];
@@ -413,6 +426,7 @@ export function buildGradingSetupFromWorksheetQuestions(
     marks,
     ...(classLevel != null ? { classLevel } : {}),
     ...(subject ? { subject } : {}),
+    ...(language === 'hi' ? { language: 'hi' } : {}),
   }).setup;
 }
 
