@@ -136,6 +136,7 @@ export function StudentGradingReportPanel({
         ) : null}
         <StudentGradingReport
           compact={compact}
+          conceptChat={{ classId, assignmentId }}
           report={result.data.report}
           showStudentAnswer="mcq-only"
           teacherNote={result.data.teacherNote}

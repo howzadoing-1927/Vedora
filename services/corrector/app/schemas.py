@@ -38,6 +38,13 @@ class SolutionStep(BaseModel):
     text: str
 
 
+class SolutionConcept(BaseModel):
+    """Class-level technique the model solution actually uses."""
+
+    name: str = ""
+    whyUsed: str = ""
+
+
 class QuestionSolution(BaseModel):
     """AI- or teacher-provided model solution for one question."""
 
@@ -47,6 +54,7 @@ class QuestionSolution(BaseModel):
     solution: Optional[str] = None
     finalAnswer: Optional[str] = None
     keyIdea: Optional[str] = None
+    concepts: list[SolutionConcept] = Field(default_factory=list)
 
 
 class SolverOutput(BaseModel):
@@ -55,6 +63,7 @@ class SolverOutput(BaseModel):
     solution: str = ""
     finalAnswer: Optional[str] = None
     keyIdea: Optional[str] = None
+    concepts: list[SolutionConcept] = Field(default_factory=list)
 
 
 class ModelSolution(QuestionSolution):

@@ -7,7 +7,6 @@ import { AssignmentGradingModule } from '../assignment-grading/assignment-gradin
 import { MemoryModule } from '../memory/memory.module';
 import { TeacherClassroomController, ClassJoinCodeController, StudentClassroomController, ServeFileController } from './teacher-classroom.controller';
 import { PostHomeworkRecommendationService } from './post-homework-recommendation.service';
-import { SolutionLabService } from './solution-lab/solution-lab.service';
 import { TeacherClassroomService } from './teacher-classroom.service';
 import { QuickWorksheetPlanner } from './quick-worksheet/quick-worksheet.planner';
 import { WorksheetPdfService } from './worksheet-pdf.service';
@@ -20,7 +19,6 @@ import { TeacherAnalyticsService } from '../teacher-analytics/teacher-analytics.
   controllers: [TeacherClassroomController, ClassJoinCodeController, StudentClassroomController, ServeFileController],
   providers: [
     TeacherClassroomService,
-    SolutionLabService,
     TeacherAnalyticsService,
     PostHomeworkRecommendationService,
     QuickWorksheetPlanner,

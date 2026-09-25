@@ -12,6 +12,11 @@ export type SolutionStep = {
   text: string;
 };
 
+export type SolutionConcept = {
+  name: string;
+  whyUsed: string;
+};
+
 /** Model solution stored on WorksheetQuestion.solution and injected into marking. */
 export type QuestionSolution = {
   steps: SolutionStep[];
@@ -19,9 +24,30 @@ export type QuestionSolution = {
   solution?: string | null;
   finalAnswer?: string | null;
   keyIdea?: string | null;
+  /** Class-level techniques named in the solution. Legacy rows omit this. */
+  concepts?: SolutionConcept[];
 };
 
 export type ModelSolution = QuestionSolution & { questionNumber: string };
+
+function parseConcepts(value: unknown): SolutionConcept[] {
+  if (!Array.isArray(value)) return [];
+  const concepts: SolutionConcept[] = [];
+  const seen = new Set<string>();
+  for (const raw of value) {
+    if (!raw || typeof raw !== 'object') continue;
+    const record = raw as Record<string, unknown>;
+    const name = typeof record.name === 'string' ? record.name.replace(/\s+/g, ' ').trim() : '';
+    const whyUsed = typeof record.whyUsed === 'string' ? record.whyUsed.replace(/\s+/g, ' ').trim() : '';
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    concepts.push({ name: name.slice(0, 120), whyUsed: whyUsed.slice(0, 400) });
+    if (concepts.length === 6) break;
+  }
+  return concepts;
+}
 
 function joinSolutionSteps(steps: SolutionStep[]): string {
   return steps
@@ -83,23 +109,27 @@ export function parseQuestionSolution(value: unknown): QuestionSolution | null {
     }
   }
 
+  const concepts = parseConcepts(record.concepts);
+
   return {
     steps,
     solution: continuous || joinSolutionSteps(steps),
     finalAnswer,
     keyIdea,
+    ...(concepts.length ? { concepts } : {}),
   };
 }
 
 /** Normalize a Corrector solve payload before persisting (same rules as parse). */
 export function normalizeModelSolution(
-  solved: Pick<ModelSolution, 'steps' | 'finalAnswer' | 'keyIdea' | 'solution'>,
+  solved: Pick<ModelSolution, 'steps' | 'finalAnswer' | 'keyIdea' | 'solution' | 'concepts'>,
 ): QuestionSolution | null {
   return parseQuestionSolution({
     solution: solved.solution ?? null,
     steps: solved.steps ?? [],
     finalAnswer: solved.finalAnswer ?? null,
     keyIdea: solved.keyIdea ?? null,
+    concepts: solved.concepts ?? [],
   });
 }
 

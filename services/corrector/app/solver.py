@@ -11,12 +11,14 @@ import logging
 import os
 import re
 
+from app.concept_anchors import anchor_concepts, markers_cover
 from app.llm import solver_deployment, structured
 from app.prompt_pack import prompts_for
 from app.schemas import (
     ModelSolution,
     QuestionOnlySetup,
     QuestionSolution,
+    SolutionConcept,
     SolutionStep,
     SolverOutput,
 )
@@ -298,6 +300,25 @@ def synthesize_steps_from_answer(solution: QuestionSolution) -> list[SolutionSte
     return steps or None
 
 
+def clean_concepts(concepts: list[SolutionConcept] | None) -> list[SolutionConcept]:
+    """Keep 2–4 distinct class-level technique names. Drop blanks and duplicates."""
+    seen: set[str] = set()
+    cleaned: list[SolutionConcept] = []
+    for concept in concepts or []:
+        name = " ".join((concept.name or "").split()).strip()
+        why = " ".join((concept.whyUsed or "").split()).strip()
+        if not name:
+            continue
+        key = name.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        cleaned.append(SolutionConcept(name=name[:120], whyUsed=why[:400]))
+        if len(cleaned) == 6:
+            break
+    return cleaned
+
+
 def solver_output_to_question_solution(output: SolverOutput) -> QuestionSolution | None:
     """Map continuous solver JSON onto QuestionSolution (one synthesized step)."""
     text = (output.solution or "").strip()
@@ -311,11 +332,13 @@ def solver_output_to_question_solution(output: SolverOutput) -> QuestionSolution
             return None
         logger.info("Synthesized solution text from finalAnswer/keyIdea")
         text = _join_step_text(synthesized)
+    concepts = clean_concepts(output.concepts)
     return QuestionSolution(
         solution=text,
         steps=[SolutionStep(id="s1", text=text)],
         finalAnswer=final,
         keyIdea=idea,
+        concepts=concepts,
     )
 
 
@@ -325,12 +348,14 @@ def coerce_question_solution(solution: QuestionSolution) -> QuestionSolution | N
     steps = _usable_steps(solution)
     if not text and steps:
         text = _join_step_text(steps)
+    concepts = clean_concepts(solution.concepts)
     if steps:
         return QuestionSolution(
             solution=text or None,
             steps=steps,
             finalAnswer=solution.finalAnswer,
             keyIdea=solution.keyIdea,
+            concepts=concepts,
         )
     synthesized = synthesize_steps_from_answer(solution)
     if not synthesized:
@@ -345,6 +370,7 @@ def coerce_question_solution(solution: QuestionSolution) -> QuestionSolution | N
         steps=synthesized,
         finalAnswer=solution.finalAnswer,
         keyIdea=solution.keyIdea,
+        concepts=clean_concepts(solution.concepts),
     )
 
 
@@ -472,12 +498,25 @@ async def _solve_one(
                 if relisted is not None:
                     coerced = relisted
 
+        if coerced.concepts and coerced.solution and not markers_cover(coerced.solution, len(coerced.concepts)):
+            anchored = await anchor_concepts(
+                coerced.solution,
+                [(concept.name, concept.whyUsed) for concept in coerced.concepts],
+            )
+            coerced = coerced.model_copy(
+                update={
+                    "solution": anchored,
+                    "steps": [SolutionStep(id="s1", text=anchored)],
+                }
+            )
+
     return ModelSolution(
         questionNumber=question_number,
         solution=coerced.solution,
         steps=coerced.steps,
         finalAnswer=coerced.finalAnswer,
         keyIdea=coerced.keyIdea,
+        concepts=coerced.concepts,
     )
 
 

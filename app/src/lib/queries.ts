@@ -902,59 +902,29 @@ export const customSelectWorksheet = (
   },
 ) => post<WorksheetDraft>(`/teacher/classes/${classId}/worksheets/custom-select`, body);
 
-export type SolutionLabPresetId = 'same-call' | 'two-pass' | 'named-in-prose';
-
-export type SolutionLabPreset = {
-  id: SolutionLabPresetId;
-  label: string;
-  description: string;
-  instructionsKind: 'solve' | 'concepts';
-  instructions: string;
-};
-
-export type SolutionLabConcept = {
-  name: string;
-  whyUsed: string;
-};
-
-export type SolutionLabSolveResult = {
-  questionId: string;
-  questionText: string;
-  bankAnswer: string | null;
-  preset: string;
-  solution: string;
-  finalAnswer: string | null;
-  keyIdea: string | null;
-  concepts: SolutionLabConcept[];
-  elapsedMs: number;
-};
-
-export const fetchSolutionLabPresets = (classId: string) =>
-  get<{ presets: SolutionLabPreset[] }>(`/teacher/classes/${classId}/solution-lab/presets`);
-
-export const solveSolutionLab = (
+export const askSolutionDoubt = (
   classId: string,
+  assignmentId: string,
   body: {
-    questionId: string;
-    preset: SolutionLabPresetId;
-    instructions: string;
-    maxMarks?: number;
-  },
-) => post<SolutionLabSolveResult>(`/teacher/classes/${classId}/solution-lab/solve`, body, { timeout: 180_000 });
-
-export const discussSolutionLab = (
-  classId: string,
-  body: {
-    questionText: string;
-    solution: string;
-    finalAnswer?: string | null;
-    keyIdea?: string | null;
-    concepts: SolutionLabConcept[];
-    tappedConcept?: string | null;
+    questionNumber: string;
     messages: Array<{ role: 'user' | 'assistant'; text: string }>;
   },
-) => post<{ text: string; elapsedMs?: number }>(
-  `/teacher/classes/${classId}/solution-lab/discuss`,
+) => post<{ text: string }>(
+  `/student/classes/${classId}/assignments/${assignmentId}/question-doubt`,
+  body,
+  { timeout: 120_000 },
+);
+
+export const explainSolutionConcept = (
+  classId: string,
+  assignmentId: string,
+  body: {
+    questionNumber: string;
+    concept: string;
+    messages?: Array<{ role: 'user' | 'assistant'; text: string }>;
+  },
+) => post<{ text: string }>(
+  `/student/classes/${classId}/assignments/${assignmentId}/concept-explain`,
   body,
   { timeout: 120_000 },
 );
@@ -1261,6 +1231,7 @@ export type StudentGradingResult = {
         solution?: string | null;
         finalAnswer?: string | null;
         keyIdea?: string | null;
+        concepts?: Array<{ name: string; whyUsed: string }>;
       } | null;
       stepResults?: Array<{
         stepId: string;

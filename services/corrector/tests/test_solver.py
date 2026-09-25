@@ -11,6 +11,7 @@ from app.schemas import (
     QuestionMarks,
     QuestionOnlySetup,
     QuestionSolution,
+    SolutionConcept,
     SolutionStep,
     SolveResult,
     SolverOutput,
@@ -42,7 +43,10 @@ def test_solver_prompt_format_substitutes_fields():
     assert "2 marks" in rendered
     assert r"\(\sin x\)" in rendered
     assert '"solution"' in rendered
-    assert "Do **not** break the solution into numbered steps" in rendered
+    assert "No numbered steps" in rendered
+    assert "Concept tags (required)" in rendered
+    assert '"concepts"' in rendered
+    assert "[[c0]]" in rendered
     assert "Match length to the marks" in rendered
     assert "Solve THIS stem only" in rendered
     assert "Treat the stem as an MCQ only" in rendered
@@ -106,6 +110,28 @@ def test_solver_output_maps_continuous_text_to_one_step():
     assert len(coerced.steps) == 1
     assert coerced.steps[0].text == coerced.solution
     assert coerced.finalAnswer == "2x"
+    assert coerced.concepts == []
+
+
+def test_solver_output_keeps_concept_tags():
+    from app.schemas import SolutionConcept
+
+    coerced = solver_output_to_question_solution(
+        SolverOutput(
+            solution="By the chain rule, dy/dx = 2x.",
+            finalAnswer="2x",
+            keyIdea="Chain rule",
+            concepts=[
+                SolutionConcept(name=" chain rule ", whyUsed="The sine wraps x squared."),
+                SolutionConcept(name="Chain Rule", whyUsed="duplicate"),
+            ],
+        )
+    )
+    assert coerced is not None
+    assert len(coerced.concepts) == 1
+    assert coerced.concepts[0].name == "chain rule"
+    assert coerced.concepts[0].whyUsed == "The sine wraps x squared."
+    assert "[[c0]]" not in (coerced.solution or "")
 
 
 def test_solver_output_synthesizes_when_solution_empty():
@@ -489,12 +515,18 @@ def test_prove_that_does_not_retry_unlabeled_final_answer():
             solution="An odd number is 2k+1. The sum is 2(k+m+1), hence even.",
             finalAnswer="Hence proved",
             keyIdea="Parity",
+            concepts=[SolutionConcept(name="parity", whyUsed="Odd numbers are written as 2k+1.")],
         ),
-    ) as mock_structured:
+    ) as mock_structured, patch(
+        "app.solver.anchor_concepts",
+        new_callable=AsyncMock,
+        side_effect=lambda solution, concepts: solution,
+    ):
         items = asyncio.run(solve_questions(_setup_with_question("12", stem, max_marks=4)))
 
     assert mock_structured.await_count == 1
     assert items[0].finalAnswer == "Hence proved"
+    assert items[0].concepts[0].name == "parity"
     prompt = mock_structured.await_args_list[0].args[0]
     assert "This is a proof" in prompt
     assert "Never put \"Hence proved\"" in prompt

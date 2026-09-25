@@ -83,6 +83,7 @@ import type { KbQuestionRow } from '../kb/kb.types';
 import { WorksheetPdfService } from './worksheet-pdf.service';
 import { WorksheetExtractService, type CorrectorQuestionSetupResult, CORRECTOR_OFFLINE_MESSAGE } from './worksheet-extract.service';
 import { WorksheetAiEditService } from './worksheet-ai-edit.service';
+import { ConceptExplainDto, QuestionDoubtDto } from './dto/concept-explain.dto';
 import { WorksheetAiEditDto } from './dto/worksheet-ai-edit.dto';
 import {
   buildPdfOrderWorksheetSections,
@@ -99,6 +100,7 @@ import {
   buildGradingSetupFromWorksheetQuestions,
   collectDiagramImageUrls,
   collectReadyDiagramCaption,
+  parseQuestionSolution,
   stripDiagramCaptionFromPrompt,
 } from '../assignment-grading/grading-setup.mapper';
 import { buildHomeworkStructuredAnswers } from '../assignment-grading/homework-ui-answers';
@@ -2308,6 +2310,114 @@ export class TeacherClassroomService {
       feedbackStyleWarning: feedbackStyleWarning ?? null,
       feedbackStyleError: feedbackStyleError ?? null,
     };
+  }
+
+  async explainStudentConcept(userId: string, classId: string, assignmentId: string, dto: ConceptExplainDto) {
+    const requester = await this.getRequester(userId);
+    if (requester.role !== UserRole.STUDENT) throw new ForbiddenException('Student role required');
+    await this.assertStudentInClass(classId, userId);
+    if (!this.corrector) {
+      throw new ServiceUnavailableException('Concept explanations are unavailable right now.');
+    }
+
+    const submission = await this.prisma.assignmentSubmission.findFirst({
+      where: { assignmentId, studentId: userId, releasedToStudentAt: { not: null } },
+      include: {
+        assignment: {
+          select: { classId: true, classRoom: { select: { gradeLevel: true } } },
+        },
+        questionGrades: {
+          where: { questionNumber: dto.questionNumber },
+          select: {
+            prompt: true,
+            worksheetQuestion: { select: { prompt: true, solution: true } },
+          },
+        },
+      },
+    });
+    if (!submission || submission.assignment.classId !== classId) {
+      throw new NotFoundException('Submission not found');
+    }
+
+    const grade = submission.questionGrades[0];
+    const solution = parseQuestionSolution(grade?.worksheetQuestion?.solution);
+    const wanted = dto.concept.replace(/\s+/g, ' ').trim().toLowerCase();
+    const concept = solution?.concepts?.find((item) => item.name.toLowerCase() === wanted);
+    const question = (grade?.worksheetQuestion?.prompt || grade?.prompt || '').trim();
+    const body = solution?.solution?.trim() || '';
+    if (!concept || !question || !body) {
+      throw new BadRequestException('That concept is not on this solution.');
+    }
+
+    try {
+      return await this.corrector.explainConcept({
+        question,
+        solution: body,
+        finalAnswer: solution?.finalAnswer ?? null,
+        keyIdea: solution?.keyIdea ?? null,
+        concept: concept.name,
+        whyUsed: concept.whyUsed,
+        classLevel: this.gradeLevelToNumber(submission.assignment.classRoom.gradeLevel) ?? null,
+        messages: (dto.messages ?? []).map((message) => ({ role: message.role, text: message.text })),
+      });
+    } catch (error) {
+      throw new ServiceUnavailableException((error as Error).message || 'The explanation could not be written.');
+    }
+  }
+
+  async askStudentDoubt(userId: string, classId: string, assignmentId: string, dto: QuestionDoubtDto) {
+    const requester = await this.getRequester(userId);
+    if (requester.role !== UserRole.STUDENT) throw new ForbiddenException('Student role required');
+    await this.assertStudentInClass(classId, userId);
+    if (!this.corrector) {
+      throw new ServiceUnavailableException('Question doubts are unavailable right now.');
+    }
+    const latest = [...(dto.messages ?? [])].reverse().find((message) => message.role === 'user' && message.text.trim());
+    if (!latest) throw new BadRequestException('Ask a doubt about this question.');
+
+    const submission = await this.prisma.assignmentSubmission.findFirst({
+      where: { assignmentId, studentId: userId, releasedToStudentAt: { not: null } },
+      include: {
+        assignment: {
+          select: { classId: true, classRoom: { select: { gradeLevel: true } } },
+        },
+        questionGrades: {
+          where: { questionNumber: dto.questionNumber },
+          select: {
+            prompt: true,
+            studentWork: true,
+            extractedAnswer: true,
+            worksheetQuestion: { select: { prompt: true, solution: true } },
+          },
+        },
+      },
+    });
+    if (!submission || submission.assignment.classId !== classId) {
+      throw new NotFoundException('Submission not found');
+    }
+
+    const grade = submission.questionGrades[0];
+    const solution = parseQuestionSolution(grade?.worksheetQuestion?.solution);
+    const question = (grade?.worksheetQuestion?.prompt || grade?.prompt || '').trim();
+    const body = solution?.solution?.trim() || '';
+    if (!question || !body) {
+      throw new BadRequestException('This question does not have a solution yet.');
+    }
+
+    try {
+      return await this.corrector.askQuestionDoubt({
+        question,
+        solution: body,
+        finalAnswer: solution?.finalAnswer ?? null,
+        keyIdea: solution?.keyIdea ?? null,
+        studentWork: grade?.studentWork?.trim() || '',
+        extractedAnswer: grade?.extractedAnswer?.trim() || '',
+        classLevel: this.gradeLevelToNumber(submission.assignment.classRoom.gradeLevel) ?? null,
+        messages: dto.messages.map((message) => ({ role: message.role, text: message.text })),
+      });
+    } catch (error) {
+      throw new ServiceUnavailableException((error as Error).message || 'The reply could not be written.');
+    }
   }
 
   async getStudentLearningReflection(userId: string, classId: string, assignmentId: string) {

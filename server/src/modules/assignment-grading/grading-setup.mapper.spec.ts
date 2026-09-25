@@ -251,6 +251,27 @@ describe('grading-setup.mapper', () => {
     });
   });
 
+  it('keeps concept tags from the solver payload', () => {
+    expect(
+      normalizeModelSolution({
+        steps: [{ id: 's1', text: 'By the chain rule, dy/dx = 2x.' }],
+        solution: 'By the chain rule, dy/dx = 2x.',
+        finalAnswer: '2x',
+        keyIdea: 'Chain rule',
+        concepts: [
+          { name: ' chain rule ', whyUsed: 'The outside function is sine.' },
+          { name: 'Chain Rule', whyUsed: 'duplicate' },
+        ],
+      }),
+    ).toEqual({
+      steps: [{ id: 's1', text: 'By the chain rule, dy/dx = 2x.' }],
+      solution: 'By the chain rule, dy/dx = 2x.',
+      finalAnswer: '2x',
+      keyIdea: 'Chain rule',
+      concepts: [{ name: 'chain rule', whyUsed: 'The outside function is sine.' }],
+    });
+  });
+
   it('prefers continuous solution text and synthesizes a step when steps are missing', () => {
     expect(
       parseQuestionSolution({

@@ -461,73 +461,33 @@ export class CorrectorService {
     };
   }
 
-  async labPresets(subject?: string | null): Promise<{
-    presets: Array<{
-      id: string;
-      label: string;
-      description: string;
-      instructionsKind: 'solve' | 'concepts';
-      instructions: string;
-    }>;
-  }> {
-    const params = new URLSearchParams();
-    if (subject?.trim()) params.set('subject', subject.trim());
-    const query = params.toString();
-    const res = await fetch(`${this.baseUrl()}/corrector/lab/presets${query ? `?${query}` : ''}`, {
-      signal: AbortSignal.timeout(20_000),
-    });
-    const text = await res.text();
-    let payload: { presets?: unknown; error?: string };
-    try {
-      payload = JSON.parse(text) as { presets?: unknown; error?: string };
-    } catch {
-      throw new Error(parseCorrectorErrorBody(text || res.statusText));
-    }
-    if (!res.ok) {
-      throw new Error(parseCorrectorErrorBody(payload.error ?? text));
-    }
-    return payload as {
-      presets: Array<{
-        id: string;
-        label: string;
-        description: string;
-        instructionsKind: 'solve' | 'concepts';
-        instructions: string;
-      }>;
-    };
-  }
-
-  async labSolve(body: {
-    preset: string;
-    instructions: string;
+  async askQuestionDoubt(body: {
     question: string;
-    classLevel: number | null;
-    maxMarks: number;
-    subject: string | null;
-  }): Promise<{
-    preset: string;
     solution: string;
-    finalAnswer?: string | null;
-    keyIdea?: string | null;
-    concepts?: Array<{ name: string; whyUsed: string }>;
-    elapsedMs?: number;
-  }> {
-    return this.postJson('/corrector/lab/solve', JSON.stringify(body), {
+    finalAnswer: string | null;
+    keyIdea: string | null;
+    studentWork: string;
+    extractedAnswer: string;
+    classLevel: number | null;
+    messages: Array<{ role: 'user' | 'assistant'; text: string }>;
+  }): Promise<{ text: string }> {
+    return this.postJson('/corrector/question/doubt', JSON.stringify(body), {
       contentType: 'application/json',
       timeoutMs: this.solveTimeoutMs(),
     });
   }
 
-  async labDiscuss(body: {
+  async explainConcept(body: {
     question: string;
     solution: string;
     finalAnswer: string | null;
     keyIdea: string | null;
-    concepts: Array<{ name: string; whyUsed: string }>;
-    tappedConcept: string | null;
+    concept: string;
+    whyUsed: string;
+    classLevel: number | null;
     messages: Array<{ role: 'user' | 'assistant'; text: string }>;
-  }): Promise<{ text: string; elapsedMs?: number }> {
-    return this.postJson('/corrector/lab/discuss', JSON.stringify(body), {
+  }): Promise<{ text: string }> {
+    return this.postJson('/corrector/concept/explain', JSON.stringify(body), {
       contentType: 'application/json',
       timeoutMs: this.solveTimeoutMs(),
     });

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpRight, BarChart3, BookOpen, FlaskConical } from 'lucide-react';
+import { ArrowUpRight, BarChart3, BookOpen } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import ClassHubHeader from '../components/teacher/ClassHubHeader';
 import PublishedAssignmentsList from '../components/teacher/PublishedAssignmentsList';
@@ -72,14 +72,6 @@ export default function TeacherClassHubPage() {
             </span>
             <strong>Make and publish worksheet</strong>
             <span className="teacher-muted">Generate, edit, and publish worksheets directly to this class.</span>
-          </Link>
-
-          <Link className="teacher-hub-card" to={`/app/teacher/classes/${classId}/solution-lab`}>
-            <span className="teacher-hub-card__icon">
-              <FlaskConical size={24} />
-            </span>
-            <strong>Solution lab</strong>
-            <span className="teacher-muted">Try solution prompts and concept explanations on bank questions.</span>
           </Link>
         </div>
 

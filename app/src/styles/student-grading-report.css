@@ -461,8 +461,10 @@
   box-shadow: 0 20px 48px rgba(15, 23, 42, 0.22);
   display: flex;
   flex-direction: column;
+  height: min(86vh, 720px);
   max-height: min(86vh, 720px);
   max-width: 640px;
+  overflow: hidden;
   width: 100%;
 }
 
@@ -500,7 +502,10 @@
 }
 
 .edvera-main-app .corrector-report .model-solution-modal__body {
-  overflow: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 14px 18px;
 }
 
@@ -509,6 +514,108 @@
   display: flex;
   justify-content: flex-end;
   padding: 12px 18px 16px;
+}
+
+.edvera-main-app .corrector-report .model-solution__doubts {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  padding: 12px;
+}
+
+.edvera-main-app .corrector-report .model-solution__doubts h4 {
+  font-size: 15px;
+  margin: 0 0 4px;
+}
+
+.edvera-main-app .corrector-report .model-solution__doubts > p {
+  color: #475569;
+  font-size: 13px;
+  margin: 0 0 10px;
+}
+
+.edvera-main-app .corrector-report .model-solution__student-work {
+  background: #fff;
+  border-radius: 10px;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+}
+
+.edvera-main-app .corrector-report .model-solution__student-work > span {
+  color: #64748b;
+  display: block;
+  font-size: 12px;
+  font-weight: 650;
+  margin-bottom: 4px;
+}
+
+.edvera-main-app .corrector-report .model-solution__concept-btn {
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  color: #334155;
+  cursor: pointer;
+  display: inline-block;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  margin: 2px 4px 2px 0;
+  padding: 3px 8px;
+  text-decoration: none;
+  vertical-align: middle;
+}
+
+.edvera-main-app .corrector-report .model-solution__concept-btn:hover {
+  background: #e2e8f0;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.edvera-main-app .corrector-report .model-solution__concept-btn.is-active {
+  background: #e2e8f0;
+  border-color: #94a3b8;
+  color: #0f172a;
+  outline: none;
+}
+
+.edvera-main-app .corrector-report .model-solution__concept-card {
+  animation: concept-card-in 0.45s ease;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  flex: 0 0 50%;
+  min-height: 50%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 18px 14px;
+}
+
+.edvera-main-app .corrector-report .model-solution__concept-card-head {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.edvera-main-app .corrector-report .model-solution__concept-card-head h4 {
+  font-size: 15px;
+  margin: 0;
+}
+
+.edvera-main-app .corrector-report .model-solution__concept-card-head button {
+  background: #0f172a;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  padding: 8px 12px;
+}
+
+@keyframes concept-card-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .edvera-main-app .corrector-report .model-solution__prose {
@@ -529,4 +636,101 @@
   color: #0f172a;
   font-size: 14px;
   margin: 12px 0 0;
+}
+
+.edvera-main-app .corrector-report .model-solution__concepts {
+  margin-top: 16px;
+}
+
+.edvera-main-app .corrector-report .model-solution__concepts-label {
+  color: #334155;
+  font-size: 13px;
+  font-weight: 650;
+  margin: 0 0 8px;
+}
+
+.edvera-main-app .corrector-report .model-solution__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.edvera-main-app .corrector-report .model-solution__chip {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  color: #0f172a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 12px;
+}
+
+.edvera-main-app .corrector-report .model-solution__chip.is-active {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #fff;
+}
+
+.edvera-main-app .corrector-report .model-solution__thread {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.edvera-main-app .corrector-report .model-solution__turn {
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.edvera-main-app .corrector-report .model-solution__turn--user {
+  background: #eef6ff;
+}
+
+.edvera-main-app .corrector-report .model-solution__speaker {
+  color: #64748b;
+  display: block;
+  font-size: 12px;
+  font-weight: 650;
+  margin-bottom: 4px;
+}
+
+.edvera-main-app .corrector-report .model-solution__status {
+  color: #64748b;
+  font-size: 13px;
+  margin: 0;
+}
+
+.edvera-main-app .corrector-report .model-solution__status--error {
+  color: #b91c1c;
+}
+
+.edvera-main-app .corrector-report .model-solution__composer {
+  display: flex;
+  gap: 8px;
+}
+
+.edvera-main-app .corrector-report .model-solution__composer input {
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  flex: 1;
+  font: inherit;
+  padding: 8px 10px;
+}
+
+.edvera-main-app .corrector-report .model-solution__composer button {
+  background: #0f172a;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  padding: 8px 12px;
+}
+
+.edvera-main-app .corrector-report .model-solution__composer button:disabled {
+  cursor: default;
+  opacity: 0.5;
 }

@@ -227,11 +227,22 @@ Requirements:
 - Proof / "show that" / "verify" / "derive" stems: put the complete class-valid derivation in
   "solution". Put the CLAIM or required result in finalAnswer, never "Hence proved" or "QED".
 
+## Concept tags (required)
+- Return 2 to 4 concepts.
+- name is the class-level technique this working actually uses, such as "Ohm's law" or "lens formula". Not a chapter title. Not a line of arithmetic.
+- whyUsed is one short sentence about THIS question only.
+- Every name must be a move the solution actually makes, and the solution prose must say that name in plain language.
+- In the solution text, immediately after the sentence or display equation where concept 0 is used, insert the marker [[c0]]. Use [[c1]], [[c2]], and so on for the rest, in the same order as the concepts array. Insert each marker once. Do not put the markers in a list at the end, and do not change any other wording.
+- There is no student attempt. Do not mention mistakes, awarded marks, or what a student wrote.
+
 Output Format (strict) — return JSON only:
 {{
   "solution": "The full continuous solution written in simple English with proper LaTeX math...",
   "finalAnswer": "the short final answer with SI unit when a quantity is asked (every required sub-part labeled)",
-  "keyIdea": "one simple sentence that captures the main idea of THIS stem"
+  "keyIdea": "one simple sentence that captures the main idea of THIS stem",
+  "concepts": [
+    {{"name": "Ohm's law", "whyUsed": "one sentence about this question only"}}
+  ]
 }}
 
 Style:

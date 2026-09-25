@@ -293,6 +293,7 @@ export class AssignmentGradingService {
             steps: normalized.steps,
             finalAnswer: normalized.finalAnswer ?? null,
             keyIdea: normalized.keyIdea ?? null,
+            ...(normalized.concepts?.length ? { concepts: normalized.concepts } : {}),
           } as unknown as Prisma.InputJsonValue,
           ...(question.answer?.trim() || !normalized.finalAnswer
             ? {}

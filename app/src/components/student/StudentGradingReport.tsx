@@ -1,9 +1,9 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { ChevronDown, X } from 'lucide-react';
 import AuthBlobImage from '../AuthBlobImage';
 import CorrectorMathText from '../CorrectorMathText';
 import { sortByQuestionNumber } from '../../lib/grading/compare-question-numbers';
-import type { StudentGradingResult } from '../../lib/queries';
+import { askSolutionDoubt, explainSolutionConcept, type StudentGradingResult } from '../../lib/queries';
 
 type Report = NonNullable<StudentGradingResult['report']>;
 type ReportItem = Report['items'][number];
@@ -55,6 +55,9 @@ function CollapsibleSection({
   );
 }
 
+type ChatTurn = { role: 'user' | 'assistant'; text: string };
+type ConceptThread = { messages: ChatTurn[]; hidden: boolean };
+
 function modelSolutionBody(solution: NonNullable<ReportItem['modelSolution']>): string {
   const continuous = solution.solution?.trim();
   if (continuous) return continuous;
@@ -64,10 +67,78 @@ function modelSolutionBody(solution: NonNullable<ReportItem['modelSolution']>): 
     .join('\n\n');
 }
 
-function ModelSolutionSection({ item }: { item: ReportItem }) {
+function solutionHasConceptMarkers(text: string, conceptCount: number): boolean {
+  if (conceptCount <= 0) return false;
+  return Array.from({ length: conceptCount }, (_, index) => text.includes(`[[c${index}]]`)).every(Boolean);
+}
+
+function SolutionWithConcepts({
+  text,
+  concepts,
+  activeConcept,
+  onConcept,
+  buttonRefs,
+}: {
+  text: string;
+  concepts: Array<{ name: string; whyUsed: string }>;
+  activeConcept: string | null;
+  onConcept: (name: string) => void;
+  buttonRefs: MutableRefObject<Record<string, HTMLButtonElement | null>>;
+}) {
+  const marked = solutionHasConceptMarkers(text, concepts.length) ? text : text.replace(/\[\[c\d+\]\]/g, '');
+  const parts = marked.split(/(\[\[c\d+\]\])/g);
+  return (
+    <div className="model-solution__prose">
+      {parts.map((part, index) => {
+        const match = part.match(/^\[\[c(\d+)\]\]$/);
+        if (match) {
+          const concept = concepts[Number(match[1])];
+          if (!concept) return null;
+          return (
+            <button
+              className={`model-solution__concept-btn${activeConcept === concept.name ? ' is-active' : ''}`}
+              key={`${concept.name}-${index}`}
+              onClick={() => onConcept(concept.name)}
+              ref={(node) => {
+                buttonRefs.current[concept.name] = node;
+              }}
+              type="button"
+            >
+              {concept.name}
+            </button>
+          );
+        }
+        if (!part.trim()) return null;
+        return <CorrectorMathText key={`text-${index}`} mode="block" text={part} />;
+      })}
+    </div>
+  );
+}
+
+function ModelSolutionSection({
+  item,
+  conceptChat,
+}: {
+  item: ReportItem;
+  conceptChat?: { classId: string; assignmentId: string };
+}) {
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const solution = item.modelSolution;
+  const concepts = solution?.concepts?.filter((concept) => concept.name.trim()) ?? [];
+  const [activeConcept, setActiveConcept] = useState<string | null>(null);
+  const [threads, setThreads] = useState<Record<string, ConceptThread>>({});
+  const [conceptDraft, setConceptDraft] = useState('');
+  const [conceptPending, setConceptPending] = useState(false);
+  const [conceptError, setConceptError] = useState<string | null>(null);
+  const [doubtMessages, setDoubtMessages] = useState<ChatTurn[]>([]);
+  const [doubtDraft, setDoubtDraft] = useState('');
+  const [doubtPending, setDoubtPending] = useState(false);
+  const [doubtError, setDoubtError] = useState<string | null>(null);
+  const cardRef = useRef<HTMLElement | null>(null);
+  const buttonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const activeThread = activeConcept ? threads[activeConcept] : undefined;
+  const showConceptCard = Boolean(activeConcept && activeThread && !activeThread.hidden);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -77,6 +148,96 @@ function ModelSolutionSection({ item }: { item: ReportItem }) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open]);
+
+  function scrollButtonIntoSolution(name: string) {
+    const button = buttonRefs.current[name];
+    const scroller = button?.closest('.model-solution-modal__body');
+    if (!button || !(scroller instanceof HTMLElement)) return;
+    const buttonRect = button.getBoundingClientRect();
+    const scrollerRect = scroller.getBoundingClientRect();
+    const top = scroller.scrollTop + (buttonRect.top - scrollerRect.top) - 24;
+    scroller.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  }
+
+  async function ask(concept: string, history: ChatTurn[]) {
+    if (!conceptChat) return;
+    setConceptPending(true);
+    setConceptError(null);
+    setActiveConcept(concept);
+    setThreads((current) => ({
+      ...current,
+      [concept]: { messages: history, hidden: false },
+    }));
+    try {
+      const reply = await explainSolutionConcept(conceptChat.classId, conceptChat.assignmentId, {
+        questionNumber: item.questionNumber,
+        concept,
+        messages: history,
+      });
+      setThreads((current) => ({
+        ...current,
+        [concept]: { messages: [...history, { role: 'assistant', text: reply.text }], hidden: false },
+      }));
+    } catch (err) {
+      setConceptError(err instanceof Error ? err.message : 'The explanation could not be written.');
+    } finally {
+      setConceptPending(false);
+    }
+  }
+
+  function openConcept(name: string) {
+    const existing = threads[name];
+    setActiveConcept(name);
+    setConceptDraft('');
+    setConceptError(null);
+    if (existing?.messages.length) {
+      setThreads((current) => ({
+        ...current,
+        [name]: { ...existing, hidden: false },
+      }));
+      return;
+    }
+    void ask(name, []);
+  }
+
+  function sendFollowUp() {
+    const text = conceptDraft.trim();
+    if (!text || !activeConcept || conceptPending) return;
+    const history = [...(threads[activeConcept]?.messages ?? []), { role: 'user' as const, text }];
+    setConceptDraft('');
+    void ask(activeConcept, history);
+  }
+
+  function markUnderstood() {
+    if (!activeConcept) return;
+    const name = activeConcept;
+    setThreads((current) => ({
+      ...current,
+      [name]: { messages: current[name]?.messages ?? [], hidden: true },
+    }));
+    scrollButtonIntoSolution(name);
+  }
+
+  async function sendDoubt() {
+    const text = doubtDraft.trim();
+    if (!text || !conceptChat || doubtPending) return;
+    const history = [...doubtMessages, { role: 'user' as const, text }];
+    setDoubtMessages(history);
+    setDoubtDraft('');
+    setDoubtPending(true);
+    setDoubtError(null);
+    try {
+      const reply = await askSolutionDoubt(conceptChat.classId, conceptChat.assignmentId, {
+        questionNumber: item.questionNumber,
+        messages: history,
+      });
+      setDoubtMessages([...history, { role: 'assistant', text: reply.text }]);
+    } catch (err) {
+      setDoubtError(err instanceof Error ? err.message : 'The reply could not be written.');
+    } finally {
+      setDoubtPending(false);
+    }
+  }
 
   const body = solution ? modelSolutionBody(solution) : '';
   if (!solution || !body) {
@@ -120,9 +281,58 @@ function ModelSolutionSection({ item }: { item: ReportItem }) {
             </div>
 
             <div className="model-solution-modal__body">
-              <div className="model-solution__prose">
-                <CorrectorMathText mode="block" text={body} />
-              </div>
+              {conceptChat ? (
+                <section className="model-solution__doubts">
+                  <h4>Ask doubts</h4>
+                  <p>Ask about this question, or about what you did.</p>
+                  {item.studentWork ? (
+                    <div className="model-solution__student-work">
+                      <span>Your work</span>
+                      <CorrectorMathText mode="block" text={item.studentWork} />
+                    </div>
+                  ) : null}
+                  {item.extractedAnswer ? (
+                    <p className="model-solution__final">
+                      <strong>Your answer:</strong>{' '}
+                      <CorrectorMathText mode="inline" text={item.extractedAnswer} />
+                    </p>
+                  ) : null}
+                  <div className="model-solution__thread" role="log">
+                    {doubtMessages.map((message, index) => (
+                      <div className={`model-solution__turn model-solution__turn--${message.role}`} key={`doubt-${message.role}-${index}`}>
+                        <span className="model-solution__speaker">{message.role === 'user' ? 'You' : 'Tutor'}</span>
+                        <CorrectorMathText mode="block" text={message.text} />
+                      </div>
+                    ))}
+                    {doubtPending ? <p className="model-solution__status">Writing…</p> : null}
+                    {doubtError ? <p className="model-solution__status model-solution__status--error">{doubtError}</p> : null}
+                  </div>
+                  <form
+                    className="model-solution__composer"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void sendDoubt();
+                    }}
+                  >
+                    <input
+                      aria-label="Ask a doubt about this question"
+                      disabled={doubtPending}
+                      onChange={(event) => setDoubtDraft(event.target.value)}
+                      placeholder="Ask a doubt about this question"
+                      value={doubtDraft}
+                    />
+                    <button disabled={doubtPending || !doubtDraft.trim()} type="submit">Send</button>
+                  </form>
+                </section>
+              ) : null}
+
+              <SolutionWithConcepts
+                activeConcept={showConceptCard ? activeConcept : null}
+                buttonRefs={buttonRefs}
+                concepts={concepts}
+                onConcept={openConcept}
+                text={body}
+              />
 
               {solution.finalAnswer ? (
                 <p className="model-solution__final">
@@ -138,6 +348,41 @@ function ModelSolutionSection({ item }: { item: ReportItem }) {
                 </p>
               ) : null}
             </div>
+
+            {showConceptCard && activeConcept && activeThread ? (
+              <section className="model-solution__concept-card" ref={cardRef}>
+                <div className="model-solution__concept-card-head">
+                  <h4>{activeConcept}</h4>
+                  <button onClick={markUnderstood} type="button">Understood</button>
+                </div>
+                <div className="model-solution__thread" role="log">
+                  {activeThread.messages.map((message, index) => (
+                    <div className={`model-solution__turn model-solution__turn--${message.role}`} key={`${activeConcept}-${message.role}-${index}`}>
+                      <span className="model-solution__speaker">{message.role === 'user' ? 'You' : 'Tutor'}</span>
+                      <CorrectorMathText mode="block" text={message.text} />
+                    </div>
+                  ))}
+                  {conceptPending ? <p className="model-solution__status">Writing…</p> : null}
+                  {conceptError ? <p className="model-solution__status model-solution__status--error">{conceptError}</p> : null}
+                </div>
+                <form
+                  className="model-solution__composer"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    sendFollowUp();
+                  }}
+                >
+                  <input
+                    aria-label="Ask about this concept"
+                    disabled={conceptPending}
+                    onChange={(event) => setConceptDraft(event.target.value)}
+                    placeholder="What do you want clarified?"
+                    value={conceptDraft}
+                  />
+                  <button disabled={conceptPending || !conceptDraft.trim()} type="submit">Send</button>
+                </form>
+              </section>
+            ) : null}
 
             <div className="model-solution-modal__actions">
               <button
@@ -158,9 +403,11 @@ function ModelSolutionSection({ item }: { item: ReportItem }) {
 function ResultCard({
   item,
   showStudentAnswer,
+  conceptChat,
 }: {
   item: ReportItem;
   showStudentAnswer: 'always' | 'mcq-only';
+  conceptChat?: { classId: string; assignmentId: string };
 }) {
   const lowConfidence = item.confidence != null && item.confidence < 0.8;
   const studentWork = item.studentWork;
@@ -273,7 +520,7 @@ function ResultCard({
         </section>
       ) : null}
 
-      <ModelSolutionSection item={item} />
+      <ModelSolutionSection conceptChat={conceptChat} item={item} />
     </article>
   );
 }
@@ -283,11 +530,13 @@ export default function StudentGradingReport({
   teacherNote,
   compact = false,
   showStudentAnswer = 'always',
+  conceptChat,
 }: {
   report: Report;
   teacherNote?: string | null;
   compact?: boolean;
   showStudentAnswer?: 'always' | 'mcq-only';
+  conceptChat?: { classId: string; assignmentId: string };
 }) {
   return (
     <div className={`student-grading-report corrector-report${compact ? ' student-grading-report--compact' : ''}`}>
@@ -303,7 +552,7 @@ export default function StudentGradingReport({
 
       <div className="candidate-items">
         {sortByQuestionNumber(report.items).map((item) => (
-          <ResultCard item={item} key={item.questionNumber} showStudentAnswer={showStudentAnswer} />
+          <ResultCard conceptChat={conceptChat} item={item} key={item.questionNumber} showStudentAnswer={showStudentAnswer} />
         ))}
       </div>
 
