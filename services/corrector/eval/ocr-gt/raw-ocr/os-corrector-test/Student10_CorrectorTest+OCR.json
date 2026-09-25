@@ -1,0 +1,9 @@
+{
+  "label": "Student10_CorrectorTest+OCR",
+  "paper": "os-corrector-test",
+  "sourcePdf": "Student10_CorrectorTest.pdf",
+  "pageCount": 1,
+  "confidence": 0.63,
+  "text": "File 1: Student10_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns 1) 242\n[/TEXT]\n[TEXT q=2]\nAns 2) 22\n[TEXT q=3]\nAns 3) 5,000\n[TEXT q=4]\nAns -4) 3- it is greater than its neighbouring number\n[TEXT q=5]\nAns-5) B- [STRIKE]2,000[/STRIKE] 200\n[TEXT q=6]\nAns 6) 82-9)\n[TEXT q=7]\nAns 7) a) 18\nb) 5+4=9   1+8=9\n[TEXT q=8]\nAns 8) a) 4000, 6000\nb) 1000\n[TEXT q=9]\nAns 9) b) find write any two 3-digit palindromes\n[TEXT q=10]\nAns10\n3579\n-9357\n4122\n[TEXT q=?]\nAns11",
+  "latex": "File 1: Student10_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns 1) 242\n[/TEXT]\n[TEXT q=2]\nAns 2) 22\n[/TEXT]\n[TEXT q=3]\nAns 3) 5,000\n[/TEXT]\n[TEXT q=4]\nAns -4) 3- it is greater than its neighbouring number\n[/TEXT]\n[TEXT q=5]\nAns-5) B- [STRIKE]2,000[/STRIKE] 200\n[/TEXT]\n[TEXT q=6]\nAns 6) 82-9)\n[/TEXT]\n[TEXT q=7]\nAns 7) a) 18\nb) 5+4=9   1+8=9\n[/TEXT]\n[TEXT q=8]\nAns 8) a) 4000, 6000\nb) 1000\n[/TEXT]\n[TEXT q=9]\nAns 9) b) find write any two 3-digit palindromes\n[/TEXT]\n[TEXT q=10]\nAns10\n3579\n-9357\n4122\n[/TEXT]\n[TEXT q=?]\nAns11\n[/TEXT]"
+}

@@ -1,0 +1,9 @@
+{
+  "label": "Student20_CorrectorTest+OCR",
+  "paper": "os-corrector-test",
+  "sourcePdf": "Student20_CorrectorTest.pdf",
+  "pageCount": 1,
+  "confidence": 0.76,
+  "text": "File 1: Student20_CorrectorTest-page-1-preprocessed.png\n[TEXT q=?]\nmath\n6\n19\n218|26\n[/TEXT]\n[TEXT q=1]\nAns1 b 242\n[TEXT q=2]\nAns2 c 21\n[TEXT q=3]\nAns3 b 5,000\n[TEXT q=4]\nAns4 b it is greater than is neighbouring number(s)\n[TEXT q=5]\nAns5 d 2,000\n[TEXT q=6]\nAns6 a 82, 91\nb 91\n[TEXT q=7]\nAns7 a 6\n+57\n+5\n18\nb 1+8 = 9\n[TEXT q=8]\nAns8 4,000 , 6,000\na) 4,000 , 6,000\nb)1000 difference between\n[TEXT q=9]\nAns9 b 414\na\n[TEXT q=10]\nAns10 9753\n3579\n1332",
+  "latex": "File 1: Student20_CorrectorTest-page-1-preprocessed.png\n[TEXT q=?]\nmath\n6\n19\n218|26\n[/TEXT]\n[TEXT q=1]\nAns1 b 242\n[/TEXT]\n[TEXT q=2]\nAns2 c 21\n[/TEXT]\n[TEXT q=3]\nAns3 b 5,000\n[/TEXT]\n[TEXT q=4]\nAns4 b it is greater than is neighbouring number(s)\n[/TEXT]\n[TEXT q=5]\nAns5 d 2,000\n[/TEXT]\n[TEXT q=6]\nAns6 a 82, 91\nb 91\n[/TEXT]\n[TEXT q=7]\nAns7 a 6\n+57\n+5\n18\nb 1+8 = 9\n[/TEXT]\n[TEXT q=8]\nAns8 4,000 , 6,000\na) 4,000 , 6,000\nb)1000 difference between\n[/TEXT]\n[TEXT q=9]\nAns9 b 414\na\n[/TEXT]\n[TEXT q=10]\nAns10 9753\n3579\n1332\n[/TEXT]"
+}
