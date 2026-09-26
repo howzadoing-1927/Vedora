@@ -47,6 +47,19 @@ function unwrapNestedMathWrappersOnce(text: string): string {
         i = span.end
         continue
       }
+      // Solver sometimes opens display math and then writes one inline equation
+      // with no closing \]. Promote that equation so KaTeX can render it.
+      let j = i + 2
+      while (j < text.length && /\s/.test(text[j])) j += 1
+      if (text.startsWith('\\(', j)) {
+        const inner = takeDelimited(text, j, '\\(', '\\)')
+        if (inner) {
+          const body = text.slice(j + 2, inner.end - 2).trim()
+          out += `\\[${body}\\]`
+          i = inner.end
+          continue
+        }
+      }
     }
 
     if (text.startsWith('\\(', i)) {

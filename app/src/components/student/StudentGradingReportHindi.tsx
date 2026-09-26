@@ -4,6 +4,7 @@ import AuthBlobImage from '../AuthBlobImage';
 import CorrectorMathText from '../CorrectorMathText';
 import { sortByQuestionNumber } from '../../lib/grading/compare-question-numbers';
 import type { StudentGradingResult } from '../../lib/queries';
+import { stripSolutionLeak } from '../../lib/strip-solution-leak';
 
 type Report = NonNullable<StudentGradingResult['report']>;
 type ReportItem = Report['items'][number];
@@ -72,11 +73,13 @@ function CollapsibleSection({
 
 function modelSolutionBody(solution: NonNullable<ReportItem['modelSolution']>): string {
   const continuous = solution.solution?.trim();
-  if (continuous) return continuous;
-  return solution.steps
-    .map((step) => step.text.trim())
-    .filter(Boolean)
-    .join('\n\n');
+  const raw = continuous
+    ? continuous
+    : solution.steps
+        .map((step) => step.text.trim())
+        .filter(Boolean)
+        .join('\n\n');
+  return stripSolutionLeak(raw);
 }
 
 function ModelSolutionSection({ item }: { item: ReportItem }) {

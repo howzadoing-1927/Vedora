@@ -319,9 +319,38 @@ def clean_concepts(concepts: list[SolutionConcept] | None) -> list[SolutionConce
     return cleaned
 
 
+_SOLUTION_LEAK_MARKERS = (
+    '","finalAnswer"',
+    '"finalAnswer"',
+    '"keyIdea"',
+    '"concepts"',
+    "```json",
+    "```JSON",
+    "to=assistant",
+    "to=final",
+    "end-of-message",
+    '{"solution"',
+)
+
+
+def strip_solution_leak(text: str) -> str:
+    """Drop a schema tail the model wrote inside the solution prose."""
+    if not text:
+        return ""
+    cut = len(text)
+    for marker in _SOLUTION_LEAK_MARKERS:
+        index = text.find(marker)
+        if index != -1 and index < cut:
+            cut = index
+    return text[:cut].rstrip('", \n\t').strip()
+
+
 def solver_output_to_question_solution(output: SolverOutput) -> QuestionSolution | None:
     """Map continuous solver JSON onto QuestionSolution (one synthesized step)."""
-    text = (output.solution or "").strip()
+    raw = (output.solution or "").strip()
+    text = strip_solution_leak(raw)
+    if raw and text != raw:
+        logger.warning("solver solution contained a schema leak; trimmed it")
     final = (output.finalAnswer or "").strip() or None
     idea = (output.keyIdea or "").strip() or None
     if not text:

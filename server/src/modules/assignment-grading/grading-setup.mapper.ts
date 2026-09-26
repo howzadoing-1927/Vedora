@@ -49,6 +49,30 @@ function parseConcepts(value: unknown): SolutionConcept[] {
   return concepts;
 }
 
+const SOLUTION_LEAK_MARKERS = [
+  '","finalAnswer"',
+  '"finalAnswer"',
+  '"keyIdea"',
+  '"concepts"',
+  '```json',
+  '```JSON',
+  'to=assistant',
+  'to=final',
+  'end-of-message',
+  '{"solution"',
+];
+
+/** Drop a solver schema tail that was written inside the solution prose. */
+export function stripSolutionLeak(text: string): string {
+  if (!text) return '';
+  let cut = text.length;
+  for (const marker of SOLUTION_LEAK_MARKERS) {
+    const index = text.indexOf(marker);
+    if (index !== -1 && index < cut) cut = index;
+  }
+  return text.slice(0, cut).replace(/[",\s]+$/u, '').trim();
+}
+
 function joinSolutionSteps(steps: SolutionStep[]): string {
   return steps
     .map((step) => step.text.trim())
@@ -78,7 +102,7 @@ export function parseQuestionSolution(value: unknown): QuestionSolution | null {
   const keyIdea = typeof record.keyIdea === 'string' ? record.keyIdea : null;
   const continuous =
     typeof record.solution === 'string' && record.solution.trim()
-      ? record.solution.trim()
+      ? stripSolutionLeak(record.solution.trim())
       : '';
 
   const steps: SolutionStep[] = [];
@@ -87,7 +111,7 @@ export function parseQuestionSolution(value: unknown): QuestionSolution | null {
       if (!raw || typeof raw !== 'object') return null;
       const step = raw as Record<string, unknown>;
       if (typeof step.id !== 'string' || typeof step.text !== 'string') return null;
-      const text = step.text.trim();
+      const text = stripSolutionLeak(step.text.trim());
       if (!text) continue;
       steps.push({ id: step.id, text });
     }

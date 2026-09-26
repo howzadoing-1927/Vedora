@@ -1,4 +1,4 @@
-import type { QuestionSolution } from './grading-setup.mapper';
+import { parseQuestionSolution, type QuestionSolution } from './grading-setup.mapper';
 
 export type ConceptualWeakness = {
   area: string;
@@ -169,7 +169,10 @@ export function buildRichStudentReportFromGrades(
             missingSteps?: string[];
           };
           const summaryItem = summaryByNumber.get(grade.questionNumber);
-          const modelSolution = marking.modelSolution ?? summaryItem?.modelSolution ?? null;
+          const storedSolution = marking.modelSolution ?? summaryItem?.modelSolution ?? null;
+          const modelSolution = storedSolution
+            ? parseQuestionSolution(storedSolution) ?? storedSolution
+            : null;
           const diagramImageUrls =
             grade.diagramImageUrls?.length
               ? grade.diagramImageUrls

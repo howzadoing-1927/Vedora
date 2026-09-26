@@ -289,6 +289,23 @@ describe('grading-setup.mapper', () => {
     });
   });
 
+  it('drops a schema tail and channel spam stored inside the solution', () => {
+    const leaked =
+      'So the correct option is (D) 1.","finalAnswer":"(D) 1","keyIdea":"Differentiate both."'
+      + ' >end-of-message to=assistant to=final 天天中彩票公众号';
+    const parsed = parseQuestionSolution({
+      solution: leaked,
+      steps: [{ id: 's1', text: leaked }],
+      finalAnswer: '(D) 1',
+      keyIdea: 'Differentiate both parametric equations.',
+    });
+    expect(parsed?.solution).toBe('So the correct option is (D) 1.');
+    expect(parsed?.steps[0].text).toBe('So the correct option is (D) 1.');
+    expect(parsed?.solution).not.toContain('天天');
+    expect(parsed?.solution).not.toContain('to=assistant');
+    expect(parsed?.finalAnswer).toBe('(D) 1');
+  });
+
   it('joins legacy steps when continuous solution is absent', () => {
     const parsed = parseQuestionSolution({
       steps: [

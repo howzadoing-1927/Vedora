@@ -11,6 +11,7 @@ import {
   unwrapNestedMathWrappers,
 } from './amit-math-text.ts'
 import { validateAndRepairPreparedText } from './amit-math-validation.ts'
+import { stripSolutionLeak } from './strip-solution-leak.ts'
 
 function countDelim(text: string, token: string): number {
   return text.split(token).length - 1
@@ -221,6 +222,28 @@ describe('prepareMathText — multiline display math from the solver', () => {
     assert.equal(countDelim(out, '\\['), countDelim(out, '\\]'), `unbalanced display: ${out}`)
     assert.equal(countDelim(out, '\\('), countDelim(out, '\\)'), `unbalanced inline: ${out}`)
     assertPreparedMathRenders(validateAndRepairPreparedText(out), 'vector angle')
+  })
+})
+
+describe('prepareMathText — unclosed display wrapping one inline equation', () => {
+  it('drops the schema tail and renders the parametric derivative', () => {
+    const leaked = [
+      'Therefore',
+      String.raw`\[`,
+      String.raw`\(\frac{dy}{dx}=\frac{3a\sin^2 t\cos t}{-3a\cos^2 t\sin t}=-\tan t.\)`,
+      String.raw`","finalAnswer":"(D) 1","keyIdea":"Differentiate both parametric equations."`,
+      'to=assistant to=final 天天中彩票公众号',
+    ].join('\n')
+    const stripped = stripSolutionLeak(leaked)
+    assert.equal(stripped.includes('finalAnswer'), false)
+    assert.equal(stripped.includes('天天'), false)
+    assert.equal(stripped.includes('to=assistant'), false)
+    assert.ok(stripped.includes('Therefore'))
+    const out = prepareMathText(stripped, 'block')
+    assert.ok(out.includes(String.raw`\[\frac{dy}{dx}=\frac{3a\sin^2 t\cos t}{-3a\cos^2 t\sin t}=-\tan t.\]`), out)
+    assert.equal(countDelim(out, '\\['), countDelim(out, '\\]'), `unbalanced display: ${out}`)
+    assert.equal(countDelim(out, '\\('), countDelim(out, '\\)'), `unbalanced inline: ${out}`)
+    assertPreparedMathRenders(validateAndRepairPreparedText(out), 'parametric dy/dx')
   })
 })
 

@@ -24,6 +24,7 @@ from app.solver import (
     render_class_audience,
     required_subpart_labels,
     solver_output_to_question_solution,
+    strip_solution_leak,
     synthesize_steps_from_answer,
     solve_questions,
 )
@@ -45,6 +46,7 @@ def test_solver_prompt_format_substitutes_fields():
     assert '"solution"' in rendered
     assert "No numbered steps" in rendered
     assert "Concept tags (required)" in rendered
+    assert "board working only" in rendered
     assert '"concepts"' in rendered
     assert "[[c0]]" in rendered
     assert "Match length to the marks" in rendered
@@ -141,6 +143,24 @@ def test_solver_output_synthesizes_when_solution_empty():
     assert coerced is not None
     assert "42" in (coerced.solution or "")
     assert coerced.finalAnswer == "42"
+
+
+def test_solver_output_strips_schema_leak_and_channel_spam():
+    leaked = (
+        "So the correct option is (D) 1."
+        '","finalAnswer":"(D) 1","keyIdea":"Differentiate both."'
+        ' >end-of-message to=assistant to=final 天天中彩票公众号'
+        ' ```json {"solution":"again"}'
+    )
+    assert "天天" not in strip_solution_leak(leaked)
+    assert "to=assistant" not in strip_solution_leak(leaked)
+    coerced = solver_output_to_question_solution(
+        SolverOutput(solution=leaked, finalAnswer="(D) 1", keyIdea="Differentiate both.")
+    )
+    assert coerced is not None
+    assert coerced.solution == "So the correct option is (D) 1."
+    assert coerced.finalAnswer == "(D) 1"
+    assert "天天" not in (coerced.solution or "")
 
 
 def test_solver_output_returns_none_when_totally_empty():

@@ -741,6 +741,8 @@ So, [plain-English result with final math inline]."
 - keyIdea must name the idea of THIS stem (e.g. place value / ordering digits), not a different chapter (e.g. permutations) and not a related textbook trick.
 - There is no student attempt. Do not mention mistakes, awarded marks, or what a student wrote.
 
+The solution value is the board working only. Do not write JSON keys, code fences, channel markers, or a second copy of the answer inside it. Stop when the working is finished.
+
 ## Output Format (strict) — return JSON only:
 {
   "solution": "The full continuous solution written in simple English with proper LaTeX math...",

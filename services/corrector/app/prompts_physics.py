@@ -235,6 +235,8 @@ Requirements:
 - In the solution text, immediately after the sentence or display equation where concept 0 is used, insert the marker [[c0]]. Use [[c1]], [[c2]], and so on for the rest, in the same order as the concepts array. Insert each marker once. Do not put the markers in a list at the end, and do not change any other wording.
 - There is no student attempt. Do not mention mistakes, awarded marks, or what a student wrote.
 
+The solution value is the board working only. Do not write JSON keys, code fences, channel markers, or a second copy of the answer inside it. Stop when the working is finished.
+
 Output Format (strict) — return JSON only:
 {{
   "solution": "The full continuous solution written in simple English with proper LaTeX math...",

@@ -997,6 +997,8 @@ Requirements:
   "solution". Put the CLAIM or required result in finalAnswer (e.g.
   "AB/DE = AP/DQ"), never "Hence proved" or "QED".
 
+The solution value is the board working only. Do not write JSON keys, code fences, channel markers, or a second copy of the answer inside it. Stop when the working is finished.
+
 Output Format (strict) — return JSON only:
 {{
   "solution": "The full continuous solution written in simple Hindi (Devanagari) with proper LaTeX math...",

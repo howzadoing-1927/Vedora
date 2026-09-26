@@ -3,6 +3,7 @@ import { ChevronDown, X } from 'lucide-react';
 import AuthBlobImage from '../AuthBlobImage';
 import CorrectorMathText from '../CorrectorMathText';
 import { sortByQuestionNumber } from '../../lib/grading/compare-question-numbers';
+import { stripSolutionLeak } from '../../lib/strip-solution-leak';
 import { askSolutionDoubt, explainSolutionConcept, type StudentGradingResult } from '../../lib/queries';
 
 type Report = NonNullable<StudentGradingResult['report']>;
@@ -60,11 +61,13 @@ type ConceptThread = { messages: ChatTurn[]; hidden: boolean };
 
 function modelSolutionBody(solution: NonNullable<ReportItem['modelSolution']>): string {
   const continuous = solution.solution?.trim();
-  if (continuous) return continuous;
-  return solution.steps
-    .map((step) => step.text.trim())
-    .filter(Boolean)
-    .join('\n\n');
+  const raw = continuous
+    ? continuous
+    : solution.steps
+        .map((step) => step.text.trim())
+        .filter(Boolean)
+        .join('\n\n');
+  return stripSolutionLeak(raw);
 }
 
 function solutionHasConceptMarkers(text: string, conceptCount: number): boolean {
@@ -281,22 +284,32 @@ function ModelSolutionSection({
             </div>
 
             <div className="model-solution-modal__body">
+              <SolutionWithConcepts
+                activeConcept={showConceptCard ? activeConcept : null}
+                buttonRefs={buttonRefs}
+                concepts={concepts}
+                onConcept={openConcept}
+                text={body}
+              />
+
+              {solution.finalAnswer ? (
+                <p className="model-solution__final">
+                  <strong>Final answer:</strong>{' '}
+                  <CorrectorMathText mode="inline" text={solution.finalAnswer} />
+                </p>
+              ) : null}
+
+              {solution.keyIdea ? (
+                <p className="model-solution__final">
+                  <strong>Key idea:</strong>{' '}
+                  <CorrectorMathText mode="inline" text={solution.keyIdea} />
+                </p>
+              ) : null}
+
               {conceptChat ? (
                 <section className="model-solution__doubts">
                   <h4>Ask doubts</h4>
-                  <p>Ask about this question, or about what you did.</p>
-                  {item.studentWork ? (
-                    <div className="model-solution__student-work">
-                      <span>Your work</span>
-                      <CorrectorMathText mode="block" text={item.studentWork} />
-                    </div>
-                  ) : null}
-                  {item.extractedAnswer ? (
-                    <p className="model-solution__final">
-                      <strong>Your answer:</strong>{' '}
-                      <CorrectorMathText mode="inline" text={item.extractedAnswer} />
-                    </p>
-                  ) : null}
+                  <p>Ask a doubt about this question.</p>
                   <div className="model-solution__thread" role="log">
                     {doubtMessages.map((message, index) => (
                       <div className={`model-solution__turn model-solution__turn--${message.role}`} key={`doubt-${message.role}-${index}`}>
@@ -324,28 +337,6 @@ function ModelSolutionSection({
                     <button disabled={doubtPending || !doubtDraft.trim()} type="submit">Send</button>
                   </form>
                 </section>
-              ) : null}
-
-              <SolutionWithConcepts
-                activeConcept={showConceptCard ? activeConcept : null}
-                buttonRefs={buttonRefs}
-                concepts={concepts}
-                onConcept={openConcept}
-                text={body}
-              />
-
-              {solution.finalAnswer ? (
-                <p className="model-solution__final">
-                  <strong>Final answer:</strong>{' '}
-                  <CorrectorMathText mode="inline" text={solution.finalAnswer} />
-                </p>
-              ) : null}
-
-              {solution.keyIdea ? (
-                <p className="model-solution__final">
-                  <strong>Key idea:</strong>{' '}
-                  <CorrectorMathText mode="inline" text={solution.keyIdea} />
-                </p>
               ) : null}
             </div>
 
