@@ -14,7 +14,14 @@ export interface TutorPolicyConfig {
   answerRequiresRung: RungName;
   maxWrongChecksPerRung: number;
   parallel: { enabled: boolean; maxAttempts: number; requireVerified: boolean };
-  limits: { maxDurationSec: number; maxStudentActions: number; maxSessionsPerQuestion: number };
+  limits: {
+    maxDurationSec: number;
+    maxStudentActions: number;
+    maxSessionsPerQuestion: number;
+    maxTextChars: number;
+    maxAnswerChars: number;
+    maxNoteChars: number;
+  };
   silence: { nudgeSec: number; pauseAfterNudgeSec: number };
   diagnosis: {
     minConfidence: number;
@@ -54,7 +61,14 @@ export const TUTOR_POLICY_V1: TutorPolicyConfig = {
   answerRequiresRung: 'WORKED_STEP',
   maxWrongChecksPerRung: 1,
   parallel: { enabled: true, maxAttempts: 2, requireVerified: true },
-  limits: { maxDurationSec: 300, maxStudentActions: 40, maxSessionsPerQuestion: 3 },
+  limits: {
+    maxDurationSec: 300,
+    maxStudentActions: 40,
+    maxSessionsPerQuestion: 3,
+    maxTextChars: 1000,
+    maxAnswerChars: 200,
+    maxNoteChars: 500,
+  },
   silence: { nudgeSec: 10, pauseAfterNudgeSec: 25 },
   diagnosis: {
     minConfidence: 0.6,

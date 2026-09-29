@@ -2946,6 +2946,7 @@ model TutorAccess {
   @@unique([scopeType, scopeId])
 }
 
+/// One ACTIVE row per student, submission and question is the raw SQL index TutorSession_one_active_idx in migration 20260930090000_tutor_one_active_session. Prisma cannot express that partial index.
 /// One tutoring session on one question of one submission. Keyed on (submissionId, questionNumber), NOT on the grade id (grade rows are recreated on regrade).
 model TutorSession {
   id                  String    @id @default(uuid())

@@ -12,16 +12,15 @@ import {
   parseQuestionSolution,
 } from '../assignment-grading/grading-setup.mapper';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
-import { ExactAnswerChecker } from './answer-check/exact-answer-checker';
+import { EXACT_CHECKER_VERSION, ExactAnswerChecker } from './answer-check/exact-answer-checker';
 import { FixtureRungContentProvider } from './content/fixture-rung-content.provider';
-import { buildDiagnosisPacket } from './diagnosis/diagnosis-packet.builder';
+import { buildDiagnosisPacket, suppressLeakingQuote } from './diagnosis/diagnosis-packet.builder';
 import { evaluateEligibility } from './diagnosis/eligibility';
 import { sourceHashOf } from './diagnosis/source-hash';
 import { TutorContentUnavailable, TutorStateError } from './tutor.errors';
 import { TUTOR_POLICY_V1, ladderFor } from './policy/policy.v1';
 import { labelStudentExplanation, TutorPolicyEngine } from './policy/tutor-policy.engine';
 import { nextHelpIsAnswer, renderTutorResponse } from './render/text-renderer';
-import { rewriteTextDemand } from './text-demand';
 import { TutorAccessService, gradeLevelToNumber } from './tutor-access.service';
 import { toPublicSession, toPublicTurns } from './tutor.public';
 import type {
@@ -171,20 +170,11 @@ export class TutorService {
     const result = this.eligibilityFor(loaded.submission, grade);
     this.logEligibility(body.submissionId, body.questionNumber, result.eligible, result.reason);
     if (!grade || !result.eligible) {
+      this.logError(result.reason === 'not_found' || !grade ? 'not_found' : 'not_eligible');
       throw new UnprocessableEntityException({ reason: result.reason ?? 'not_found' });
     }
 
-    const existing = (await this.prisma.tutorSession.findFirst({
-      where: {
-        studentId: userId,
-        submissionId: body.submissionId,
-        questionNumber: body.questionNumber,
-        status: 'ACTIVE',
-      },
-      include: { turns: { orderBy: { seq: 'asc' } } },
-    })) as SessionRow | null;
-    if (existing) return this.replay(existing);
-
+    const existing = await this.findActive(userId, body.submissionId, body.questionNumber);
     const prior = await this.prisma.tutorSession.findMany({
       where: {
         studentId: userId,
@@ -193,18 +183,27 @@ export class TutorService {
       },
       select: { id: true },
     });
+    const retirement = existing ? this.retirementOf(existing, grade, nowMs) : null;
+    if (existing && !retirement) return this.replay(existing);
+
     if (prior.length >= TUTOR_POLICY_V1.limits.maxSessionsPerQuestion) {
+      if (existing && retirement) {
+        await this.prisma.$transaction(async (tx) => {
+          await this.retireInTx(tx, existing, nowMs, retirement);
+        });
+        this.logSessionEnd(existing, nowMs, retirement.outcome);
+      }
+      this.logError('session_limit');
       throw new ConflictException({ reason: 'session_limit' });
     }
 
     const style = body.style === 'hinglish' ? 'hinglish' : 'en';
-    const packet = this.diagnose(loaded.submission, grade, style);
+    const finalAnswer =
+      parseQuestionSolution(grade.worksheetQuestion?.solution)?.finalAnswer ?? null;
+    let packet = this.diagnose(loaded.submission, grade, style, finalAnswer);
     let prepared: PreparedRungContent;
     try {
-      prepared = this.content.get({
-        packet,
-        finalAnswer: parseQuestionSolution(grade.worksheetQuestion?.solution)?.finalAnswer ?? null,
-      });
+      prepared = this.content.get({ packet, finalAnswer });
     } catch (error) {
       if (error instanceof TutorContentUnavailable) {
         this.logger.warn(JSON.stringify({ event: 'tutor.error', code: 'content_unavailable' }));
@@ -212,6 +211,12 @@ export class TutorService {
       }
       throw error;
     }
+    packet = suppressLeakingQuote(
+      packet,
+      ocrCorpus(grade.studentWork, loaded.submission.gradingArtifacts, grade.questionNumber),
+      { finalAnswer, parallelAnswer: prepared.parallel?.answer.value ?? null },
+      TUTOR_POLICY_V1.diagnosis.quoteMatchMinOverlap,
+    );
 
     const started = this.engine.start({
       nowMs,
@@ -220,62 +225,73 @@ export class TutorService {
       config: TUTOR_POLICY_V1,
     });
     const response = this.render(started.decision, started.nextState, packet, prepared);
-    const session = await this.prisma.$transaction(async (tx) => {
-      const created = (await tx.tutorSession.create({
-        data: {
-          studentId: userId,
-          submissionId: body.submissionId,
-          questionNumber: body.questionNumber,
-          worksheetQuestionId: grade.worksheetQuestionId,
-          classId: loaded.submission.assignment.classId,
-          sourceGradeId: grade.id,
-          sourceHash: packet.sourceHash,
-          channel: 'text',
-          language: style,
-          status: 'ACTIVE',
-          outcome: null,
-          maxRungReached: maxRung(started.nextState),
-          answerReleased: false,
-          parallelCorrect: null,
-          diagnosisVersion: packet.version,
-          diagnosis: json(packet),
-          content: json(prepared),
-          contentSource: prepared.source,
-          policyVersion: TUTOR_POLICY_V1.policyVersion,
-          state: json(started.nextState),
-          version: 0,
-          startedAt: new Date(nowMs),
-          createdAt: new Date(nowMs),
-          updatedAt: new Date(nowMs),
-        },
-      })) as SessionRow;
-      await tx.tutorTurn.create({
-        data: {
-          sessionId: created.id,
-          seq: 1,
-          speaker: 'SYSTEM',
-          kind: 'start',
-          rung: started.nextState.currentRung,
-          policyVersion: TUTOR_POLICY_V1.policyVersion,
-          createdAt: new Date(nowMs),
-        },
+    let session: SessionRow;
+    try {
+      session = await this.prisma.$transaction(async (tx) => {
+        if (existing && retirement) await this.retireInTx(tx, existing, nowMs, retirement);
+        const created = (await tx.tutorSession.create({
+          data: {
+            studentId: userId,
+            submissionId: body.submissionId,
+            questionNumber: body.questionNumber,
+            worksheetQuestionId: grade.worksheetQuestionId,
+            classId: loaded.submission.assignment.classId,
+            sourceGradeId: grade.id,
+            sourceHash: packet.sourceHash,
+            channel: 'text',
+            language: style,
+            status: 'ACTIVE',
+            outcome: null,
+            maxRungReached: maxRung(started.nextState),
+            answerReleased: false,
+            parallelCorrect: null,
+            diagnosisVersion: packet.version,
+            diagnosis: json(packet),
+            content: json(prepared),
+            contentSource: prepared.source,
+            policyVersion: TUTOR_POLICY_V1.policyVersion,
+            state: json(started.nextState),
+            version: 0,
+            startedAt: new Date(nowMs),
+            createdAt: new Date(nowMs),
+            updatedAt: new Date(nowMs),
+          },
+        })) as SessionRow;
+        await tx.tutorTurn.create({
+          data: {
+            sessionId: created.id,
+            seq: 1,
+            speaker: 'SYSTEM',
+            kind: 'start',
+            rung: started.nextState.currentRung,
+            policyVersion: TUTOR_POLICY_V1.policyVersion,
+            createdAt: new Date(nowMs),
+          },
+        });
+        await tx.tutorTurn.create({
+          data: {
+            sessionId: created.id,
+            seq: 2,
+            speaker: 'TUTOR',
+            kind: 'response',
+            rung: started.nextState.currentRung,
+            text: response.text,
+            latex: response.latex ?? null,
+            decision: json(started.decision),
+            policyVersion: started.decision.policyVersion,
+            createdAt: new Date(nowMs),
+          },
+        });
+        return created;
       });
-      await tx.tutorTurn.create({
-        data: {
-          sessionId: created.id,
-          seq: 2,
-          speaker: 'TUTOR',
-          kind: 'response',
-          rung: started.nextState.currentRung,
-          text: response.text,
-          latex: response.latex ?? null,
-          decision: json(started.decision),
-          policyVersion: started.decision.policyVersion,
-          createdAt: new Date(nowMs),
-        },
-      });
-      return created;
-    });
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        const winner = await this.findActive(userId, body.submissionId, body.questionNumber);
+        if (winner) return this.replay(winner);
+      }
+      throw error;
+    }
+    if (existing && retirement) this.logSessionEnd(existing, nowMs, retirement.outcome);
 
     this.logger.log(
       JSON.stringify({
@@ -301,9 +317,12 @@ export class TutorService {
   ) {
     const nowMs = Date.now();
     const session = await this.requireSession(userId, sessionId);
-    if (session.version !== expectedVersion)
+    if (session.version !== expectedVersion) {
+      this.logError('version_conflict');
       throw new ConflictException({ reason: 'version_conflict' });
+    }
     if (session.status === 'STALE' || session.outcome === 'superseded_by_regrade') {
+      this.logError('regraded');
       throw new ConflictException({ reason: 'regraded' });
     }
     const state = session.state as TutorSessionState;
@@ -314,12 +333,11 @@ export class TutorService {
 
     const packet = session.diagnosis as DiagnosisPacketV0;
     const prepared = session.content as PreparedRungContent;
-    const engineAction = rewriteTextDemand(action);
-    const check = this.checkAnswer(engineAction, prepared);
+    const check = this.checkAnswer(action, prepared);
     const pureStarted = performance.now();
     let stepped;
     try {
-      stepped = this.engine.step(state, engineAction, {
+      stepped = this.engine.step(state, action, {
         nowMs,
         packet,
         content: prepared,
@@ -335,13 +353,38 @@ export class TutorService {
     }
     const response = this.render(stepped.decision, stepped.nextState, packet, prepared);
     const latencyMs = Math.max(0, Math.round(performance.now() - pureStarted));
-    const explanationLabel =
-      stepped.explanationLabel ??
-      (action.type === 'student_message' ? labelStudentExplanation(action.text, packet) : null);
 
     const outcome = storedOutcome(session.outcome, stepped.decision);
     const status = statusFor(stepped.nextState.phase, outcome);
     const saved = await this.prisma.$transaction(async (tx) => {
+      let selfCorrectedOfSeq: number | undefined;
+      if (stepped.relabelPriorExplanation) {
+        const turns = (await tx.tutorTurn.findMany({
+          where: { sessionId: session.id },
+          orderBy: { seq: 'asc' },
+        })) as TurnRow[];
+        const prior = [...turns].reverse().find((turn) => {
+          if (turn.speaker !== 'STUDENT') return false;
+          const stored = turn.action as { type?: string } | null;
+          return stored?.type === 'student_message';
+        });
+        if (prior) selfCorrectedOfSeq = prior.seq;
+      }
+      const explanationLabel =
+        selfCorrectedOfSeq != null
+          ? 'self_corrected'
+          : (stepped.explanationLabel ??
+            (action.type === 'student_message'
+              ? labelStudentExplanation(action.text, packet)
+              : null));
+      const decision: InterventionDecision =
+        selfCorrectedOfSeq == null
+          ? stepped.decision
+          : {
+              ...stepped.decision,
+              selfCorrectedOfSeq,
+              reasons: [...stepped.decision.reasons, 'R15:self_corrected'],
+            };
       const locked = await tx.tutorSession.updateMany({
         where: { id: session.id, version: expectedVersion },
         data: {
@@ -356,7 +399,10 @@ export class TutorService {
           ...(status !== 'ACTIVE' ? { endedAt: new Date(nowMs) } : {}),
         },
       });
-      if (locked.count !== 1) throw new ConflictException({ reason: 'version_conflict' });
+      if (locked.count !== 1) {
+        this.logError('version_conflict');
+        throw new ConflictException({ reason: 'version_conflict' });
+      }
       const seq = await this.nextSeq(tx, session.id);
       await tx.tutorTurn.create({
         data: {
@@ -366,7 +412,7 @@ export class TutorService {
           kind: 'action',
           rung: state.currentRung,
           text: action.type === 'student_message' ? action.text : null,
-          action: json(engineAction),
+          action: json(action),
           check: check ? json(check) : undefined,
           explanationLabel,
           asrConfidence: action.type === 'student_message' ? (action.asrConfidence ?? null) : null,
@@ -383,29 +429,12 @@ export class TutorService {
           rung: stepped.nextState.currentRung,
           text: response.text,
           latex: response.latex ?? null,
-          decision: json(stepped.decision),
+          decision: json(decision),
           latencyMs,
-          policyVersion: stepped.decision.policyVersion,
+          policyVersion: decision.policyVersion,
           createdAt: new Date(nowMs),
         },
       });
-      if (stepped.relabelPriorExplanation) {
-        const turns = (await tx.tutorTurn.findMany({
-          where: { sessionId: session.id },
-          orderBy: { seq: 'asc' },
-        })) as TurnRow[];
-        const prior = [...turns].reverse().find((turn) => {
-          if (turn.speaker !== 'STUDENT') return false;
-          const stored = turn.action as { type?: string } | null;
-          return stored?.type === 'student_message';
-        });
-        if (prior) {
-          await tx.tutorTurn.update({
-            where: { id: prior.id },
-            data: { explanationLabel: stepped.relabelPriorExplanation },
-          });
-        }
-      }
       return tx.tutorSession.findFirst({ where: { id: session.id } });
     });
 
@@ -413,7 +442,7 @@ export class TutorService {
       JSON.stringify({
         event: 'tutor.action',
         sessionId,
-        type: engineAction.type,
+        type: action.type,
         fromRung: stepped.decision.fromRung,
         toRung: stepped.decision.toRung,
         intent: stepped.decision.intent,
@@ -469,9 +498,9 @@ export class TutorService {
     const session = (await this.prisma.tutorSession.findFirst({
       where: { id: sessionId },
     })) as SessionRow | null;
-    if (!session || session.studentId !== userId) throw new NotFoundException();
+    if (!session || session.studentId !== userId) this.notFound();
     const submission = await this.loadSubmissionForSession(user, session);
-    if (!submission) throw new NotFoundException();
+    if (!submission) this.notFound();
     return session;
   }
 
@@ -512,7 +541,7 @@ export class TutorService {
         },
       },
     })) as SubmissionRow | null;
-    if (!submission || !submission.releasedToStudentAt) throw new NotFoundException();
+    if (!submission || !submission.releasedToStudentAt) this.notFound();
     await this.assertEnrolled(userId, submission.assignment.classId);
     await this.access.assertEnabled(user, submission.assignment.classId);
     return { user, submission };
@@ -523,7 +552,7 @@ export class TutorService {
       where: { classId_studentId: { classId, studentId } },
       select: { status: true },
     });
-    if (!enrollment || enrollment.status !== 'ACTIVE') throw new NotFoundException();
+    if (!enrollment || enrollment.status !== 'ACTIVE') this.notFound();
   }
 
   private eligibilityFor(submission: SubmissionRow, grade: GradeRow | null) {
@@ -547,6 +576,7 @@ export class TutorService {
     submission: SubmissionRow,
     grade: GradeRow,
     style: 'en' | 'hinglish',
+    finalAnswer: string | null,
   ): DiagnosisPacketV0 {
     return buildDiagnosisPacket({
       submissionId: grade.submissionId,
@@ -565,6 +595,7 @@ export class TutorService {
       ocrText: ocrCorpus(grade.studentWork, submission.gradingArtifacts, grade.questionNumber),
       style,
       classLevel: gradeLevelToNumber(submission.assignment.classRoom?.gradeLevel ?? null),
+      finalAnswer,
     });
   }
 
@@ -582,6 +613,7 @@ export class TutorService {
       : null;
     if (!grade || hash !== session.sourceHash) {
       await this.markStale(session, nowMs);
+      this.logError('regraded');
       throw new ConflictException({ reason: 'regraded' });
     }
   }
@@ -598,7 +630,10 @@ export class TutorService {
           updatedAt: new Date(nowMs),
         },
       });
-      if (updated.count !== 1) throw new ConflictException({ reason: 'version_conflict' });
+      if (updated.count !== 1) {
+        this.logError('version_conflict');
+        throw new ConflictException({ reason: 'version_conflict' });
+      }
       const seq = await this.nextSeq(tx, session.id);
       await tx.tutorTurn.create({
         data: {
@@ -639,6 +674,7 @@ export class TutorService {
           target: 'parallel',
           verdict: 'unparseable',
           checker: this.checker.id,
+          checkerVersion: EXACT_CHECKER_VERSION,
           normalizedGiven: null,
         };
       }
@@ -671,15 +707,108 @@ export class TutorService {
     const state = session.state as TutorSessionState;
     const turns = session.turns ?? [];
     const last = [...turns].reverse().find((turn) => turn.speaker === 'TUTOR');
+    const stored = last?.decision as InterventionDecision | null;
+    const intent = stored?.intent ?? 'invite_explanation';
     const response: TutorResponse = {
       text: last?.text ?? '',
       ...(last?.latex ? { latex: last.latex } : {}),
       targetQuote: packet.quoteMatched ? packet.target.quote : null,
       source: 'template',
-      templateId: 'tutor-text@1/replay',
+      templateId: `tutor-text@1/${packet.language}/${intent}`,
       allowAnswerButton: nextHelpIsAnswer(ladderFor(TUTOR_POLICY_V1, packet.errorType), state),
     };
     return { session: toPublicSession(session), response };
+  }
+
+  private async findActive(
+    studentId: string,
+    submissionId: string,
+    questionNumber: string,
+  ): Promise<SessionRow | null> {
+    return (await this.prisma.tutorSession.findFirst({
+      where: { studentId, submissionId, questionNumber, status: 'ACTIVE' },
+      include: { turns: { orderBy: { seq: 'asc' } } },
+    })) as SessionRow | null;
+  }
+
+  private retirementOf(existing: SessionRow, grade: GradeRow, nowMs: number) {
+    const hash = sourceHashOf({
+      marking: grade.marking,
+      awardedMarks: grade.awardedMarks,
+      maxMarks: grade.maxMarks,
+      markingSchemaVersion: grade.markingSchemaVersion,
+    });
+    if (hash !== existing.sourceHash) {
+      return {
+        status: 'STALE' as const,
+        outcome: 'superseded_by_regrade' as const,
+        reasons: ['superseded_by_regrade'],
+      };
+    }
+    const ageSec = (nowMs - new Date(existing.startedAt).getTime()) / 1000;
+    if (ageSec >= TUTOR_POLICY_V1.limits.maxDurationSec) {
+      return { status: 'COMPLETED' as const, outcome: 'exited' as const, reasons: ['limit'] };
+    }
+    return null;
+  }
+
+  private async retireInTx(
+    tx: Prisma.TransactionClient,
+    session: SessionRow,
+    nowMs: number,
+    retirement: { status: string; outcome: string; reasons: string[] },
+  ) {
+    const updated = await tx.tutorSession.updateMany({
+      where: { id: session.id, version: session.version, status: 'ACTIVE' },
+      data: {
+        status: retirement.status,
+        outcome: retirement.outcome,
+        endedAt: new Date(nowMs),
+        version: session.version + 1,
+        updatedAt: new Date(nowMs),
+      },
+    });
+    if (updated.count !== 1) {
+      this.logError('version_conflict');
+      throw new ConflictException({ reason: 'version_conflict' });
+    }
+    const seq = await this.nextSeq(tx, session.id);
+    await tx.tutorTurn.create({
+      data: {
+        sessionId: session.id,
+        seq,
+        speaker: 'SYSTEM',
+        kind: 'end',
+        decision: json({ reasons: retirement.reasons, outcome: retirement.outcome }),
+        policyVersion: session.policyVersion,
+        createdAt: new Date(nowMs),
+      },
+    });
+  }
+
+  private logSessionEnd(
+    session: { id: string; startedAt: Date; maxRungReached: string | null },
+    nowMs: number,
+    outcome: string,
+  ) {
+    this.logger.log(
+      JSON.stringify({
+        event: 'tutor.session.end',
+        sessionId: session.id,
+        outcome,
+        maxRung: session.maxRungReached,
+        durationSec: Math.round((nowMs - new Date(session.startedAt).getTime()) / 1000),
+      }),
+    );
+  }
+
+  private logError(code: string) {
+    this.logger.warn(JSON.stringify({ event: 'tutor.error', code }));
+  }
+
+  private notFound(): never {
+    this.logError('not_found');
+    throw new NotFoundException();
   }
 
   private logEligibility(
@@ -698,6 +827,10 @@ export class TutorService {
       }),
     );
   }
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return !!error && typeof error === 'object' && (error as { code?: string }).code === 'P2002';
 }
 
 function json(value: unknown): Prisma.InputJsonValue {

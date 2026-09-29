@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import type { TutorPolicyConfig } from '../policy/policy.v1';
 import { ladderFor } from '../policy/policy.v1';
 import type {
@@ -20,6 +21,7 @@ export interface RenderInput {
 }
 
 const FEELING = /\b(feel|feeling|worry|worried|proud|frustrated|sorry|anxious|sad|happy)\b/i;
+const rendererLog = new Logger('TutorTextRenderer');
 
 /**
  * Fixed templates. At most two sentences. The answer string is copied only when
@@ -29,15 +31,16 @@ export function renderTutorResponse(input: RenderInput): TutorResponse {
   const { decision, language } = input;
   const releasedHelp = helpText(decision);
   const text = renderText(input, releasedHelp);
+  const templateId = `tutor-text@1/${language}/${decision.intent}`;
   if (FEELING.test(text)) {
-    throw new Error('Tutor template commented on feelings');
+    rendererLog.warn(JSON.stringify({ event: 'tutor.template_violation', templateId }));
   }
   return {
     text,
     ...(releasedHelp?.latex ? { latex: releasedHelp.latex } : {}),
     targetQuote: input.targetQuote,
     source: 'template',
-    templateId: `tutor-text@1/${language}/${decision.intent}`,
+    templateId,
     allowAnswerButton: nextHelpIsAnswer(
       ladderFor(input.config, input.packet.errorType),
       input.state,
@@ -147,6 +150,10 @@ function renderText(
         ? `Similar question se match nahi hua. Aage kya try karoge?`
         : `That does not match the similar question. What will you try next?`;
     }
+    case 'redirect_to_help_button':
+      return hi
+        ? `Next step ke liye Hint dabao. Pehle batao, is line mein tumne kya kiya?`
+        : `Tap Hint when you want the next step. First, tell me what you did in this line.`;
     case 'close':
       if (input.decision.outcome === 'disputed') {
         return hi

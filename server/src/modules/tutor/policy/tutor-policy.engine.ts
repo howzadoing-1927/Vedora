@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import { EXACT_CHECKER_VERSION } from '../answer-check/exact-answer-checker';
 import { TutorStateError } from '../tutor.errors';
+import { isAnswerDemand } from '../text-demand';
 import type { TutorPolicyConfig } from './policy.v1';
 import { ladderFor } from './policy.v1';
+import { restatesAnswer } from './restatement';
 import type {
   CheckResult,
   DiagnosisPacketV0,
@@ -59,6 +62,9 @@ export class TutorPolicyEngine {
       lastActionAtMs: now,
       probeIssued: false,
       awaitingProbeReply: false,
+      studentMessageCount: 0,
+      rendererVersion: 'tutor-text@1',
+      checkerVersion: EXACT_CHECKER_VERSION,
     };
     return {
       decision: decide(ctx, {
@@ -80,13 +86,7 @@ export class TutorPolicyEngine {
   step(state: TutorSessionState, action: TutorAction, ctx: PolicyContext): PolicyStepResult {
     if (state.phase === 'CLOSED') throw new TutorStateError();
     if (limitReached(state, action, ctx)) {
-      return close(
-        state,
-        ctx,
-        'exited',
-        ['limit'],
-        actionCounts(action) ? state.studentActionCount : state.studentActionCount,
-      );
+      return close(state, ctx, 'exited', ['limit'], state.studentActionCount);
     }
 
     const base = touch(state, action, ctx);
@@ -184,7 +184,15 @@ export class TutorPolicyEngine {
     ctx: PolicyContext,
   ): PolicyStepResult {
     const label = labelStudentExplanation(text, ctx.packet);
-    if (!state.probeIssued && isThinExplanation(text, ctx.content.answer.value)) {
+    const seen = state.studentMessageCount ?? 0;
+    base.studentMessageCount = seen + 1;
+    if (isAnswerDemand(text)) return demandHold(state, base, ctx);
+    const canProbe =
+      seen === 0 &&
+      state.currentRung === 'EXPLAIN' &&
+      state.releasedRungs.length === 0 &&
+      !state.probeIssued;
+    if (canProbe && (isThinExplanation(text) || restates(text, ctx))) {
       base.probeIssued = true;
       base.awaitingProbeReply = true;
       return {
@@ -269,6 +277,7 @@ export class TutorPolicyEngine {
       return hold(state, base, ctx, 'pose_parallel', ['R7:repeat_parallel']);
     }
     if (action.type === 'student_message') {
+      if (isAnswerDemand(action.text)) return demandHold(state, base, ctx);
       return {
         ...hold(state, base, ctx, 'note_explanation', ['R8:explanation_logged']),
         explanationLabel: labelStudentExplanation(action.text, ctx.packet),
@@ -279,51 +288,42 @@ export class TutorPolicyEngine {
 }
 
 export function labelStudentExplanation(text: string, packet: DiagnosisPacketV0): ExplanationLabel {
-  const quote = packet.target.quote;
+  const quote = packet.quoteMatched ? packet.target.quote : null;
   if (!quote) return 'other';
-  const normalized = text.toLowerCase();
-  const quoteNormalized = quote.toLowerCase();
-  if (normalized.includes(quoteNormalized.trim())) return 'names_target_line';
   const numbers = quote.match(/\d+(?:\.\d+)?/g) ?? [];
-  if (numbers.length > 0 && numbers.every((number) => text.includes(number)))
-    return 'names_target_line';
+  const numberHit = numbers.some((number) => new RegExp(`(?:^|\\D)${number}(?!\\d)`).test(text));
   const operations = quote.match(/[+×÷*/=]|times|plus|minus|divided/gi) ?? [];
-  if (operations.length > 0 && operations.some((op) => normalized.includes(op.toLowerCase()))) {
-    return 'names_target_line';
-  }
+  const normalized = text.toLowerCase();
+  const operatorHit = operations.some((op) => normalized.includes(op.toLowerCase()));
+  if (numberHit && operatorHit) return 'names_target_line';
   return 'other';
 }
 
-export function isThinExplanation(text: string, answer: string): boolean {
+export function isThinExplanation(text: string): boolean {
   const trimmed = text.trim();
   if (!trimmed) return true;
-  const words = trimmed.split(/\s+/).filter(Boolean);
-  if (words.length < 5) return true;
-  return justRestates(trimmed, answer);
+  return trimmed.split(/\s+/).filter(Boolean).length < 5;
 }
 
-function justRestates(text: string, answer: string): boolean {
-  const normalized = loose(text);
-  const expected = loose(answer);
-  if (!expected) return false;
-  return (
-    normalized === expected ||
-    normalized === `the answer is ${expected}` ||
-    normalized === `answer is ${expected}` ||
-    normalized === `answer ${expected}` ||
-    normalized === `it is ${expected}`
+function restates(text: string, ctx: PolicyContext): boolean {
+  return restatesAnswer(
+    text,
+    ctx.packet.restatementAnswers?.expected ?? ctx.content.answer.value,
+    ctx.packet.restatementAnswers?.extracted ?? null,
   );
 }
 
-function loose(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[−–—]/g, '-')
-    .replace(/[×]/g, '*')
-    .replace(/[÷]/g, '/')
-    .replace(/[%.,!?:;"'`]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+function demandHold(
+  state: TutorSessionState,
+  base: TutorSessionState,
+  ctx: PolicyContext,
+): PolicyStepResult {
+  const held = hold(state, base, ctx, 'redirect_to_help_button', ['R8:answer_demand']);
+  return {
+    ...held,
+    decision: { ...held.decision, demandDetected: true },
+    explanationLabel: 'other',
+  };
 }
 
 function limitReached(state: TutorSessionState, action: TutorAction, ctx: PolicyContext): boolean {

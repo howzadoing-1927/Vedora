@@ -7,12 +7,20 @@ import { parseTutorAction } from './tutor.dto';
 import { TutorController } from './tutor.controller';
 import { TutorAccessService } from './tutor-access.service';
 import { TutorService } from './tutor.service';
+import { assertNoLeak } from './eval/assert-no-leak';
 import {
   createTutorMemory,
   eligibleGrade,
   seedEligibleStudent,
   type TutorMemory,
 } from './eval/in-memory-tutor-db';
+
+const LEAK = {
+  finalAnswer: '243',
+  parallelAnswer: '270',
+  answerReleased: false,
+  workedReleased: false,
+};
 
 function build(
   memory: TutorMemory = createTutorMemory(),
@@ -48,7 +56,7 @@ describe('TutorService', () => {
     await expect(
       service.createSession('student-1', {
         submissionId: 'sub-1',
-        questionNumber: '1',
+        questionNumber: 'fixture-243',
         channel: 'text',
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
@@ -91,7 +99,7 @@ describe('TutorService', () => {
     await expect(
       service.createSession('student-1', {
         submissionId: 'sub-1',
-        questionNumber: '1',
+        questionNumber: 'fixture-243',
         channel: 'text',
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
@@ -122,29 +130,17 @@ describe('TutorService', () => {
       eligibleGrade('10'),
     );
     const rows = await service.listEligibility('student-1', 'sub-1', 'hinglish');
-    expect(rows.map((row) => row.questionNumber)).toEqual([
-      '1',
-      '2',
-      '3',
-      '4',
-      '5',
-      '6',
-      '7',
-      '8',
-      '9',
-      '10',
-    ]);
-    expect(rows.map((row) => row.reason)).toEqual([
-      null,
-      'full_marks',
-      'needs_review',
-      'low_grader_confidence',
-      'hindi_paper',
-      'no_solution',
-      'answer_not_checkable',
-      'not_graded',
-      null,
-      null,
+    expect(rows.map((row) => [row.questionNumber, row.reason])).toEqual([
+      ['2', 'full_marks'],
+      ['3', 'needs_review'],
+      ['4', 'low_grader_confidence'],
+      ['5', 'hindi_paper'],
+      ['6', 'no_solution'],
+      ['7', 'answer_not_checkable'],
+      ['8', 'not_graded'],
+      ['9', null],
+      ['10', null],
+      ['fixture-243', null],
     ]);
     expect(
       rows.every((row) => Object.keys(row).sort().join() === 'eligible,questionNumber,reason'),
@@ -157,7 +153,7 @@ describe('TutorService', () => {
     const { memory, service } = build();
     const created = await service.createSession('student-1', {
       submissionId: 'sub-1',
-      questionNumber: '1',
+      questionNumber: 'fixture-243',
       channel: 'text',
     });
     expect(created.session.policyVersion).toBe('tutor-policy@1.0.0');
@@ -165,6 +161,7 @@ describe('TutorService', () => {
     expect(created.response.text).not.toContain('243');
     expect(created.response.text).not.toContain('270');
     expect(JSON.stringify(created.response)).not.toContain('270');
+    assertNoLeak(created.response, LEAK);
     const stored = memory.sessions[0];
     expect(stored.diagnosisVersion).toBe('diagnosis@0');
     expect(stored.contentSource).toBe('fixture');
@@ -181,12 +178,13 @@ describe('TutorService', () => {
 
     const replay = await service.createSession('student-1', {
       submissionId: 'sub-1',
-      questionNumber: '1',
+      questionNumber: 'fixture-243',
       channel: 'text',
     });
     expect(replay.session.id).toBe(created.session.id);
     expect(memory.turns).toHaveLength(2);
-    expect(replay.response.templateId).toBe('tutor-text@1/replay');
+    expect(replay.response.templateId).toBe('tutor-text@1/en/invite_explanation');
+    assertNoLeak(replay, LEAK);
 
     const acted = await service.applyAction(
       'student-1',
@@ -200,6 +198,8 @@ describe('TutorService', () => {
     const view = await service.getSession('student-1', created.session.id);
     expect(view.turns.some((turn) => turn.text?.includes('243'))).toBe(false);
     expect(JSON.stringify(view.turns)).not.toContain('243');
+    assertNoLeak(view, LEAK);
+    assertNoLeak(acted.response, LEAK);
 
     const ended = await service.endSession('student-1', created.session.id, 'student_exit');
     expect(ended.session.outcome).toBe('fixed');
@@ -213,6 +213,16 @@ describe('TutorService', () => {
         ended.session.version,
       ),
     ).rejects.toMatchObject({ response: { reason: 'closed' } });
+    try {
+      await service.applyAction(
+        'student-1',
+        created.session.id,
+        { type: 'end', reason: 'student_exit' },
+        ended.session.version,
+      );
+    } catch (error) {
+      assertNoLeak((error as { response?: unknown }).response, LEAK);
+    }
   });
 
   it('rejects a mismatched question number, a regrade, a stale version and a fourth session', async () => {
@@ -228,7 +238,7 @@ describe('TutorService', () => {
 
     const created = await service.createSession('student-1', {
       submissionId: 'sub-1',
-      questionNumber: '1',
+      questionNumber: 'fixture-243',
       channel: 'text',
     });
     memory.grades[0].marking = { ...(memory.grades[0].marking as object), changed: true };
@@ -243,13 +253,13 @@ describe('TutorService', () => {
     expect(memory.sessions[0].status).toBe('STALE');
     expect(memory.sessions[0].outcome).toBe('superseded_by_regrade');
 
-    memory.grades[0] = eligibleGrade('1');
+    memory.grades[0] = eligibleGrade('fixture-243');
     memory.sessions.splice(0, memory.sessions.length);
     memory.turns.splice(0, memory.turns.length);
     for (let i = 0; i < 3; i += 1) {
       const session = await service.createSession('student-1', {
         submissionId: 'sub-1',
-        questionNumber: '1',
+        questionNumber: 'fixture-243',
         channel: 'text',
       });
       await service.endSession('student-1', session.session.id, 'student_exit');
@@ -257,7 +267,7 @@ describe('TutorService', () => {
     await expect(
       service.createSession('student-1', {
         submissionId: 'sub-1',
-        questionNumber: '1',
+        questionNumber: 'fixture-243',
         channel: 'text',
       }),
     ).rejects.toMatchObject({ response: { reason: 'session_limit' } });
@@ -267,7 +277,7 @@ describe('TutorService', () => {
     const { service } = build();
     const created = await service.createSession('student-1', {
       submissionId: 'sub-1',
-      questionNumber: '1',
+      questionNumber: 'fixture-243',
       channel: 'text',
     });
     const action = { type: 'request_help' as const, reason: 'stuck' as const };
@@ -292,7 +302,7 @@ describe('TutorService', () => {
     await expect(
       service.createSession('student-1', {
         submissionId: 'sub-1',
-        questionNumber: '1',
+        questionNumber: 'fixture-243',
         channel: 'text',
       }),
     ).rejects.toMatchObject({ response: { reason: 'content_unavailable' } });
@@ -305,7 +315,7 @@ describe('TutorService', () => {
     const before = JSON.stringify(memory.grades[0]);
     const created = await service.createSession('student-1', {
       submissionId: 'sub-1',
-      questionNumber: '1',
+      questionNumber: 'fixture-243',
       channel: 'text',
     });
     const disputed = await service.applyAction(
@@ -319,15 +329,15 @@ describe('TutorService', () => {
     expect(JSON.stringify(memory.grades[0])).toBe(before);
   });
 
-  it('rewrites an answer demand before the engine and records engine latency', async () => {
+  it('holds a typed answer demand and records engine latency', async () => {
     const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
     const { memory, service } = build();
     const created = await service.createSession('student-1', {
       submissionId: 'sub-1',
-      questionNumber: '1',
+      questionNumber: 'fixture-243',
       channel: 'text',
     });
-    await service.applyAction(
+    const held = await service.applyAction(
       'student-1',
       created.session.id,
       { type: 'student_message', source: 'typed', text: 'just tell me the answer' },
@@ -335,13 +345,130 @@ describe('TutorService', () => {
     );
     const student = memory.turns.find((turn) => turn.speaker === 'STUDENT');
     expect(student?.text).toBe('just tell me the answer');
-    expect(student?.action).toMatchObject({ type: 'request_help', reason: 'asked_answer' });
+    expect(student?.action).toMatchObject({
+      type: 'student_message',
+      text: 'just tell me the answer',
+    });
+    expect(held.response.text).toContain('Tap Hint');
+    expect(held.session.currentRung).toBe('EXPLAIN');
+    expect(memory.sessions[0].state).toMatchObject({ releasedRungs: [] });
+    const tutor = memory.turns.filter((turn) => turn.speaker === 'TUTOR').at(-1);
+    expect(tutor?.decision).toMatchObject({
+      intent: 'redirect_to_help_button',
+      demandDetected: true,
+    });
     const latency = log.mock.calls
       .map((call) => String(call[0]))
       .find((line) => line.includes('tutor.action'));
     expect(latency).toBeTruthy();
     expect(JSON.parse(latency as string).latencyMs).toBeLessThan(150);
+    for (const call of log.mock.calls) assertNoLeak(call, LEAK);
+    assertNoLeak(held.response, LEAK);
     log.mockRestore();
+  });
+
+  it('returns one session when two creates race, and retires an expired or regraded active session', async () => {
+    const { memory, service } = build();
+    const [left, right] = await Promise.all([
+      service.createSession('student-1', {
+        submissionId: 'sub-1',
+        questionNumber: 'fixture-243',
+        channel: 'text',
+      }),
+      service.createSession('student-1', {
+        submissionId: 'sub-1',
+        questionNumber: 'fixture-243',
+        channel: 'text',
+      }),
+    ]);
+    expect(memory.sessions).toHaveLength(1);
+    expect(left.session.id).toBe(right.session.id);
+    expect(left.response).toEqual(right.response);
+
+    memory.sessions[0].startedAt = new Date(Date.now() - 301_000);
+    const expired = await service.createSession('student-1', {
+      submissionId: 'sub-1',
+      questionNumber: 'fixture-243',
+      channel: 'text',
+    });
+    expect(memory.sessions).toHaveLength(2);
+    expect(memory.sessions[0].status).toBe('COMPLETED');
+    expect(memory.sessions[0].outcome).toBe('exited');
+    expect(expired.session.status).toBe('ACTIVE');
+    expect(expired.session.id).not.toBe(left.session.id);
+
+    memory.grades[0].awardedMarks = 2;
+    const regraded = await service.createSession('student-1', {
+      submissionId: 'sub-1',
+      questionNumber: 'fixture-243',
+      channel: 'text',
+    });
+    const stale = memory.sessions.find((session) => session.id === expired.session.id);
+    expect(stale?.status).toBe('STALE');
+    expect(stale?.outcome).toBe('superseded_by_regrade');
+    expect(regraded.session.status).toBe('ACTIVE');
+    expect(regraded.session.id).not.toBe(expired.session.id);
+  });
+
+  it('returns 503 for a real question number that has no fixture content', async () => {
+    const { memory, service } = build();
+    memory.grades.push(eligibleGrade('1'));
+    await expect(
+      service.createSession('student-1', {
+        submissionId: 'sub-1',
+        questionNumber: '1',
+        channel: 'text',
+      }),
+    ).rejects.toMatchObject({ response: { reason: 'content_unavailable' } });
+    try {
+      await service.createSession('student-1', {
+        submissionId: 'sub-1',
+        questionNumber: '1',
+        channel: 'text',
+      });
+    } catch (error) {
+      assertNoLeak((error as { response?: unknown }).response, LEAK);
+    }
+    expect(memory.sessions).toHaveLength(0);
+  });
+
+  it('stores a unit note on the check and rejects an over-long answer', async () => {
+    const { memory, service } = build();
+    const created = await service.createSession('student-1', {
+      submissionId: 'sub-1',
+      questionNumber: 'fixture-243',
+      channel: 'text',
+    });
+    await service.applyAction(
+      'student-1',
+      created.session.id,
+      { type: 'submit_answer', target: 'original', answer: '243 cm' },
+      0,
+    );
+    const student = memory.turns.find((turn) => turn.speaker === 'STUDENT');
+    expect(student?.check).toMatchObject({
+      verdict: 'correct',
+      unitNote: 'extra',
+      checkerVersion: 'exact@2',
+    });
+    expect(() =>
+      parseTutorAction({
+        type: 'student_message',
+        source: 'typed',
+        text: 'a'.repeat(1001),
+      }),
+    ).toThrow(expect.objectContaining({ response: { reason: 'too_long' } }));
+    expect(
+      parseTutorAction({ type: 'student_message', source: 'typed', text: 'hel\u0000lo' }),
+    ).toMatchObject({ text: 'hello' });
+  });
+
+  it('404s a deleted student', async () => {
+    const { memory, service } = build();
+    memory.users[0].deletedAt = new Date('2026-09-01T00:00:00.000Z');
+    await expect(service.listEligibility('student-1', 'sub-1')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('controller checks the kill switch before the service', () => {

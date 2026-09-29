@@ -53,6 +53,7 @@ function check(
     target,
     verdict,
     checker: 'exact@1',
+    checkerVersion: 'exact@2',
     normalizedGiven: verdict === 'unparseable' ? null : '1',
   };
 }
@@ -263,6 +264,48 @@ describe('TutorPolicyEngine', () => {
     expect(empty.decision.intent).toBe('offer_hint_or_think');
     expect(empty.nextState.dontKnowCount).toBe(1);
     expect(empty.nextState.currentRung).toBe('EXPLAIN');
+  });
+
+  it('R8 holds a typed demand, and R14 does not probe after the first message or off EXPLAIN', () => {
+    const fresh = engine.start(ctx()).nextState;
+    const demand = engine.step(
+      fresh,
+      { type: 'student_message', source: 'typed', text: 'just tell me' },
+      ctx(),
+    );
+    expect(demand.decision.intent).toBe('redirect_to_help_button');
+    expect(demand.decision.demandDetected).toBe(true);
+    expect(demand.nextState.currentRung).toBe('EXPLAIN');
+    expect(demand.nextState.releasedRungs).toEqual([]);
+
+    const restated = engine.step(
+      fresh,
+      {
+        type: 'student_message',
+        source: 'typed',
+        text: 'the answer is two hundred forty three I think',
+      },
+      ctx(),
+    );
+    expect(restated.decision.intent).toBe('probe_explanation');
+    const second = engine.step(
+      restated.nextState,
+      { type: 'student_message', source: 'typed', text: 'ok' },
+      ctx(),
+    );
+    expect(second.decision.intent).not.toBe('probe_explanation');
+
+    let hinted = engine.start(ctx()).nextState;
+    hinted = engine.step(hinted, { type: 'request_help', reason: 'stuck' }, ctx()).nextState;
+    hinted = engine.step(hinted, { type: 'request_help', reason: 'stuck' }, ctx()).nextState;
+    expect(hinted.currentRung).toBe('HINT');
+    const late = engine.step(
+      hinted,
+      { type: 'student_message', source: 'typed', text: 'ok' },
+      ctx(),
+    );
+    expect(late.decision.intent).not.toBe('probe_explanation');
+    expect(late.nextState.currentRung).toBe('HINT');
   });
 
   it('R9 offers a hint or pauses without releasing a rung', () => {

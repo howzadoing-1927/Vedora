@@ -4,29 +4,48 @@ import type { AnswerChecker } from './answer-checker';
 import type { CheckResult } from '../tutor.types';
 
 export const EXACT_CHECKER_ID = 'exact@1' as const;
+/** Rule revision for units, thousands separators, lists and leading-dot decimals. */
+export const EXACT_CHECKER_VERSION = 'exact@2' as const;
 
 const SPACED_UNIT =
   /^(.*?)(?:\s+)(cm|mm|km|kg|mg|ml|m|g|l|s|sec|secs|second|seconds|min|mins|minute|minutes|hr|hrs|hour|hours|rs|in|ft|deg|degree|degrees)$/i;
 const ATTACHED_UNIT = /^(.*?\d)\s*(cm|mm|km|kg|mg|ml)$/i;
+const INTERNATIONAL_GROUP = /^\d{1,3}(,\d{3})+(\.\d+)?$/;
+const INDIAN_GROUP = /^\d{1,2}(,\d{2})*,\d{3}(\.\d+)?$/;
 
 type Parsed =
   | { kind: 'number'; value: Fraction }
   | { kind: 'list'; values: Fraction[] }
+  | { kind: 'tuple'; values: Fraction[] }
+  | { kind: 'map'; entries: Array<{ key: string; value: Fraction }> }
   | { kind: 'linear'; key: string }
   | { kind: 'unparsed' };
 
 /**
- * Numeric, fraction and simple-linear checker.
- * Algebraic equivalence beyond a normalised string is rejected (canCheck false
- * when the expected answer itself is not a supported form).
+ * Numeric, fraction and simple-linear checker (exact@2).
  *
- * A trailing unit is part of canCheck when the body is numeric. If both sides
- * name a unit, the units must match. If only one side names a unit, the numbers
- * are still compared so "5 cm" is eligible and a student writing "5" can match.
+ * Units, including `%`:
+ * - `%` is a unit, not a divide-by-100. Expected "50%" and given "50" match,
+ *   with unitNote `missing`. Expected "50" and given "50%" match, with
+ *   unitNote `extra`. "50%" does not equal 0.5.
+ * - Both sides name a unit and the units differ → unparseable, reason
+ *   `unit_mismatch`. The ladder holds. No unit conversion in v1.
+ * - A unit on only one side still compares the numbers and records unitNote.
+ *
+ * Thousands separators are one number when the whole value matches
+ * 1,000 / 10,000 or the Indian 1,00,000 form. A comma list that still looks
+ * like a split group is unparseable.
+ *
+ * `x=2, y=3` is a map (order does not matter, names do). `(2, 3)` is an
+ * ordered tuple. `2, 3` is an unordered list of bare values. Mixing those
+ * forms is unparseable.
+ *
+ * Algebraic equivalence beyond a normalised linear string is rejected.
  */
 @Injectable()
 export class ExactAnswerChecker implements AnswerChecker {
   readonly id = EXACT_CHECKER_ID;
+  readonly version = EXACT_CHECKER_VERSION;
 
   canCheck(expected: string): boolean {
     return parseSide(expected).parsed.kind !== 'unparsed';
@@ -38,22 +57,34 @@ export class ExactAnswerChecker implements AnswerChecker {
     target: 'original' | 'parallel' = 'original',
   ): CheckResult {
     const exp = parseSide(expected);
+    const base = {
+      target,
+      checker: this.id,
+      checkerVersion: this.version,
+    };
     if (exp.parsed.kind === 'unparsed') {
-      return { target, verdict: 'unparseable', checker: this.id, normalizedGiven: null };
+      return { ...base, verdict: 'unparseable', normalizedGiven: null };
     }
     const giv = parseSide(given);
     if (giv.parsed.kind === 'unparsed') {
-      return { target, verdict: 'unparseable', checker: this.id, normalizedGiven: null };
+      return { ...base, verdict: 'unparseable', normalizedGiven: null };
     }
     const normalizedGiven = normalized(giv.parsed);
     if (exp.unit && giv.unit && exp.unit !== giv.unit) {
-      return { target, verdict: 'incorrect', checker: this.id, normalizedGiven };
+      return {
+        ...base,
+        verdict: 'unparseable',
+        reason: 'unit_mismatch',
+        normalizedGiven,
+      };
     }
+    const unitNote =
+      exp.unit && !giv.unit ? 'missing' : !exp.unit && giv.unit ? 'extra' : undefined;
     return {
-      target,
+      ...base,
       verdict: sameParsed(exp.parsed, giv.parsed) ? 'correct' : 'incorrect',
-      checker: this.id,
       normalizedGiven,
+      ...(unitNote ? { unitNote } : {}),
     };
   }
 }
@@ -72,15 +103,22 @@ function unify(raw: string): string {
 
 function peelUnit(raw: string): { body: string; unit: string | null } {
   const s = unify(raw);
+  const percent = s.match(/^(.*\d)\s*%$/);
+  if (percent && percent[1].trim()) return { body: percent[1].trim(), unit: '%' };
   const spaced = s.match(SPACED_UNIT);
-  if (spaced && spaced[1].trim()) {
-    return { body: spaced[1].trim(), unit: spaced[2].toLowerCase() };
-  }
+  if (spaced && spaced[1].trim()) return { body: spaced[1].trim(), unit: spaced[2].toLowerCase() };
   const attached = s.match(ATTACHED_UNIT);
   if (attached && attached[1].trim()) {
     return { body: attached[1].trim(), unit: attached[2].toLowerCase() };
   }
   return { body: s, unit: null };
+}
+
+function collapseThousands(body: string): string {
+  const compact = body.replace(/\s+/g, '');
+  if (INTERNATIONAL_GROUP.test(compact) || INDIAN_GROUP.test(compact))
+    return compact.replace(/,/g, '');
+  return body;
 }
 
 function stripAssignment(body: string): string {
@@ -91,14 +129,6 @@ function stripAssignment(body: string): string {
 function parseNumericBody(body: string): Fraction | null {
   const spaced = stripAssignment(body).replace(/\s+/g, ' ').trim();
   if (!spaced) return null;
-  const percent = spaced.match(/^([+-]?\d+(?:\.\d+)?)\s*%$/);
-  if (percent) {
-    try {
-      return new Fraction(percent[1]).div(100);
-    } catch {
-      return null;
-    }
-  }
   const latex = spaced.match(/^([+-])?\\frac\{([+-]?\d+)\}\{([+-]?\d+)\}$/);
   if (latex) {
     const sign = latex[1] === '-' ? -1 : 1;
@@ -122,7 +152,7 @@ function parseNumericBody(body: string): Fraction | null {
     if (!denominator) return null;
     return new Fraction(Number(fraction[1]), denominator);
   }
-  if (/^[+-]?\d+(?:\.\d+)?$/.test(compact)) {
+  if (/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(compact)) {
     try {
       return new Fraction(compact);
     } catch {
@@ -139,23 +169,59 @@ function linearKey(body: string): string | null {
   return null;
 }
 
-function parseSide(raw: string): { parsed: Parsed; unit: string | null } {
-  const { body, unit } = peelUnit(raw);
-  if (body.includes(',')) {
-    const parts = body
-      .split(',')
-      .map((part) => part.trim())
-      .filter(Boolean);
-    if (parts.length >= 2) {
-      const values: Fraction[] = [];
-      for (const part of parts) {
-        const value = parseNumericBody(part);
-        if (!value) return { parsed: { kind: 'unparsed' }, unit };
-        values.push(value);
-      }
-      return { parsed: { kind: 'list', values }, unit };
-    }
+function parseBinding(part: string): { key: string; value: Fraction } | null {
+  const match = part.trim().match(/^([a-zA-Z])\s*=\s*(.+)$/);
+  if (!match) return null;
+  const value = parseNumericBody(match[2]);
+  if (!value) return null;
+  return { key: match[1].toLowerCase(), value };
+}
+
+function splitThousandsFragment(parts: string[]): boolean {
+  for (let i = 0; i < parts.length - 1; i += 1) {
+    const left = parts[i].replace(/\s+/g, '');
+    const right = parts[i + 1].replace(/\s+/g, '');
+    if (/^\d{1,3}$/.test(left) && /^\d{3}(?:\.\d+)?$/.test(right)) return true;
   }
+  return false;
+}
+
+function parseComma(body: string, unit: string | null): { parsed: Parsed; unit: string | null } {
+  const parts = body
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length < 2) return { parsed: { kind: 'unparsed' }, unit };
+  if (splitThousandsFragment(parts)) return { parsed: { kind: 'unparsed' }, unit };
+  const bindings = parts.map((part) => parseBinding(part));
+  if (bindings.every((binding) => binding)) {
+    return {
+      parsed: { kind: 'map', entries: bindings as Array<{ key: string; value: Fraction }> },
+      unit,
+    };
+  }
+  if (bindings.some((binding) => binding)) return { parsed: { kind: 'unparsed' }, unit };
+  const values: Fraction[] = [];
+  for (const part of parts) {
+    const value = parseNumericBody(part);
+    if (!value) return { parsed: { kind: 'unparsed' }, unit };
+    values.push(value);
+  }
+  return { parsed: { kind: 'list', values }, unit };
+}
+
+function parseSide(raw: string): { parsed: Parsed; unit: string | null } {
+  const peeled = peelUnit(raw);
+  const body = collapseThousands(peeled.body);
+  const unit = peeled.unit;
+  if (body.startsWith('(') && body.endsWith(')')) {
+    const inner = body.slice(1, -1).trim();
+    if (!inner.includes(',')) return { parsed: { kind: 'unparsed' }, unit };
+    const parsed = parseComma(inner, unit);
+    if (parsed.parsed.kind !== 'list') return { parsed: { kind: 'unparsed' }, unit };
+    return { parsed: { kind: 'tuple', values: parsed.parsed.values }, unit };
+  }
+  if (body.includes(',')) return parseComma(body, unit);
   const numeric = parseNumericBody(body);
   if (numeric) return { parsed: { kind: 'number', value: numeric }, unit };
   const linear = linearKey(body);
@@ -179,18 +245,36 @@ function listKey(values: Fraction[]): string {
 function normalized(parsed: Parsed): string | null {
   if (parsed.kind === 'number') return formatFraction(parsed.value);
   if (parsed.kind === 'list') return listKey(parsed.values);
+  if (parsed.kind === 'tuple') return `(${parsed.values.map(formatFraction).join(',')})`;
+  if (parsed.kind === 'map') {
+    return [...parsed.entries]
+      .sort((a, b) => a.key.localeCompare(b.key))
+      .map((entry) => `${entry.key}=${formatFraction(entry.value)}`)
+      .join(',');
+  }
   if (parsed.kind === 'linear') return parsed.key;
   return null;
+}
+
+function sameValues(left: Fraction[], right: Fraction[], ordered: boolean): boolean {
+  if (left.length !== right.length) return false;
+  const a = ordered ? left : [...left].sort((x, y) => x.valueOf() - y.valueOf());
+  const b = ordered ? right : [...right].sort((x, y) => x.valueOf() - y.valueOf());
+  return a.every((value, index) => value.equals(b[index]));
 }
 
 function sameParsed(expected: Parsed, given: Parsed): boolean {
   if (expected.kind === 'number' && given.kind === 'number')
     return expected.value.equals(given.value);
-  if (expected.kind === 'list' && given.kind === 'list') {
-    if (expected.values.length !== given.values.length) return false;
-    const left = [...expected.values].sort((a, b) => a.valueOf() - b.valueOf());
-    const right = [...given.values].sort((a, b) => a.valueOf() - b.valueOf());
-    return left.every((value, index) => value.equals(right[index]));
+  if (expected.kind === 'list' && given.kind === 'list')
+    return sameValues(expected.values, given.values, false);
+  if (expected.kind === 'tuple' && given.kind === 'tuple') {
+    return sameValues(expected.values, given.values, true);
+  }
+  if (expected.kind === 'map' && given.kind === 'map') {
+    if (expected.entries.length !== given.entries.length) return false;
+    const right = new Map(given.entries.map((entry) => [entry.key, entry.value]));
+    return expected.entries.every((entry) => right.get(entry.key)?.equals(entry.value) === true);
   }
   if (expected.kind === 'linear' && given.kind === 'linear') return expected.key === given.key;
   return false;

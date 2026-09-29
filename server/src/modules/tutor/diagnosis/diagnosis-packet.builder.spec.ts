@@ -67,18 +67,25 @@ describe('buildDiagnosisPacket', () => {
   it('uses not_attempted when nothing was deducted or partial', () => {
     const packet = buildDiagnosisPacket(
       input({
-        ocrText: 'skipped line was left blank',
-        marking: { stepResults: [step(1, 'AWARDED'), step(2, 'NOT_ATTEMPTED', 'skipped line')] },
+        ocrText: 'left the whole working line was blank',
+        marking: {
+          stepResults: [
+            step(1, 'AWARDED'),
+            step(2, 'NOT_ATTEMPTED', 'left the whole working line'),
+          ],
+        },
       }),
     );
     expect(packet.target.kind).toBe('not_attempted');
     expect(packet.target.stepId).toBe('s2');
-    expect(packet.target.quote).toBe('skipped line');
+    expect(packet.target.quote).toBe('left the whole working line');
+    expect(packet.quoteMatched).toBe(true);
   });
 
-  it('falls back to the extracted final answer', () => {
+  it('falls back to the extracted final answer and drops a one-token quote', () => {
     const packet = buildDiagnosisPacket(input());
-    expect(packet.target).toMatchObject({ kind: 'final_answer', stepId: null, quote: '240' });
+    expect(packet.target).toMatchObject({ kind: 'final_answer', stepId: null, quote: null });
+    expect(packet.quoteMatched).toBe(false);
   });
 
   it('drops empty, (none) and N/A quotes', () => {
@@ -179,6 +186,45 @@ describe('buildDiagnosisPacket', () => {
     );
     expect(hit.quoteMatched).toBe(true);
     expect(hit.target.quote).toBe('80 × 3 = 240');
+  });
+
+  it('rejects a quote that inserts the answer, a one-token quote, and a reordered quote', () => {
+    const inserted = buildDiagnosisPacket(
+      input({
+        finalAnswer: '243',
+        ocrText: 'area = 3 x 81 = 234',
+        marking: { stepResults: [step(1, 'DEDUCTED', 'area = 3 x 81 = 243')] },
+      }),
+    );
+    expect(inserted.quoteMatched).toBe(false);
+    expect(inserted.target.quote).toBeNull();
+
+    const oneToken = buildDiagnosisPacket(
+      input({
+        marking: { stepResults: [step(1, 'DEDUCTED', '240')] },
+        ocrText: '80 x 3 = 240',
+      }),
+    );
+    expect(oneToken.quoteMatched).toBe(false);
+
+    const reordered = buildDiagnosisPacket(
+      input({
+        marking: { stepResults: [step(1, 'DEDUCTED', '240 = 3 x 80')] },
+        ocrText: '80 x 3 = 240 then I added three',
+      }),
+    );
+    expect(reordered.quoteMatched).toBe(false);
+  });
+
+  it('matches a LaTeX and whitespace variant of the OCR line', () => {
+    const packet = buildDiagnosisPacket(
+      input({
+        marking: { stepResults: [step(1, 'DEDUCTED', '80 \\times  3 = 240')] },
+        ocrText: '80 x 3 = 240',
+      }),
+    );
+    expect(packet.quoteMatched).toBe(true);
+    expect(packet.target.quote).toBe('80 \\times  3 = 240');
   });
 
   it('does not match a quote when OCR is missing', () => {

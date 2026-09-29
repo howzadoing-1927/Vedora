@@ -22,11 +22,18 @@ export const FIXTURE_COPY = {
 
 @Injectable()
 export class FixtureRungContentProvider implements RungContentProvider {
+  private readonly allowFallback: boolean;
+
+  /** Fallback is off unless a test passes `{ allowFallback: true }`. Nest uses the default. */
+  constructor(options?: { allowFallback?: boolean }) {
+    this.allowFallback = options?.allowFallback === true;
+  }
+
   get(request: RungContentRequest): PreparedRungContent {
     const key = request.packet.questionNumber;
     const known = FIXTURES[key];
     if (known) return cloneFor(request, known);
-    if (process.env.NODE_ENV === 'test' || process.env.JEST_WORKER_ID) {
+    if (this.allowFallback) {
       const answer = request.finalAnswer?.trim() || FIXTURE_ANSWER;
       return buildFixtureContent(answer, { slip: request.packet.errorType === 'slip' });
     }
@@ -35,7 +42,6 @@ export class FixtureRungContentProvider implements RungContentProvider {
 }
 
 const FIXTURES: Record<string, PreparedRungContent> = {
-  '1': buildFixtureContent(FIXTURE_ANSWER),
   'fixture-243': buildFixtureContent(FIXTURE_ANSWER),
   'fixture-slip': buildFixtureContent(FIXTURE_ANSWER, { slip: true }),
   'fixture-no-parallel': buildFixtureContent(FIXTURE_ANSWER, { parallel: false }),

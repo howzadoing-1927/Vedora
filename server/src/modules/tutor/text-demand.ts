@@ -1,5 +1,3 @@
-import type { TutorAction } from './tutor.types';
-
 const ANSWER_DEMAND = [
   /just tell me/,
   /tell me the answer/,
@@ -14,15 +12,10 @@ const ANSWER_DEMAND = [
 ];
 
 /**
- * Text-channel adapter. A message that only demands the answer is R4
- * `request_help{asked_answer}` (one rung, never a jump). The engine still
- * treats a raw student_message as evidence (R8).
+ * A typed demand stays a student_message (R8). The engine holds the rung and
+ * points at the help button. Only an explicit request_help action advances.
  */
-export function rewriteTextDemand(action: TutorAction): TutorAction {
-  if (action.type !== 'student_message') return action;
-  const text = action.text.trim().toLowerCase();
-  if (ANSWER_DEMAND.some((pattern) => pattern.test(text))) {
-    return { type: 'request_help', reason: 'asked_answer' };
-  }
-  return action;
+export function isAnswerDemand(text: string): boolean {
+  const normalized = text.trim().toLowerCase();
+  return ANSWER_DEMAND.some((pattern) => pattern.test(normalized));
 }

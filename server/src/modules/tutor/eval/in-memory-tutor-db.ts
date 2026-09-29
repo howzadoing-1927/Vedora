@@ -5,6 +5,7 @@ export interface MemoryUser {
   id: string;
   role: string;
   tenantId: string | null;
+  deletedAt?: Date | null;
 }
 
 export interface MemorySubmission {
@@ -233,6 +234,22 @@ export function createTutorMemory(): TutorMemory {
           )
           .map((session) => ({ id: session.id })),
       create: async ({ data }: { data: Record<string, unknown> }) => {
+        const status = (data.status as string | undefined) ?? 'ACTIVE';
+        if (status === 'ACTIVE') {
+          const clash = memory.sessions.find(
+            (session) =>
+              session.status === 'ACTIVE' &&
+              session.studentId === data.studentId &&
+              session.submissionId === data.submissionId &&
+              session.questionNumber === data.questionNumber,
+          );
+          if (clash) {
+            throw Object.assign(
+              new Error('Unique constraint failed on TutorSession_one_active_idx'),
+              { code: 'P2002' },
+            );
+          }
+        }
         const now = new Date();
         const row = {
           id: randomUUID(),
@@ -254,11 +271,12 @@ export function createTutorMemory(): TutorMemory {
         where,
         data,
       }: {
-        where: { id: string; version: number };
+        where: { id: string; version: number; status?: string };
         data: Record<string, unknown>;
       }) => {
         const row = memory.sessions.find((session) => session.id === where.id);
         if (!row || row.version !== where.version) return { count: 0 };
+        if (where.status && row.status !== where.status) return { count: 0 };
         Object.assign(row, data);
         return { count: 1 };
       },
@@ -336,14 +354,14 @@ export function seedEligibleStudent(memory: TutorMemory) {
     id: 'sub-1',
     studentId: 'student-1',
     releasedToStudentAt: new Date('2026-09-01T00:00:00.000Z'),
-    gradingArtifacts: { slices: { '1': '80 x 3 = 240 then I added three' } },
+    gradingArtifacts: { slices: { 'fixture-243': '80 x 3 = 240 then I added three' } },
     assignment: {
       classId: 'class-1',
       classRoom: { gradeLevel: 'CLASS_8' },
       worksheetDraft: { metadata: { paperLanguage: 'en' } },
     },
   });
-  memory.grades.push(eligibleGrade('1'));
+  memory.grades.push(eligibleGrade('fixture-243'));
   return memory;
 }
 

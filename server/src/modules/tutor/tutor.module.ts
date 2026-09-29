@@ -13,7 +13,10 @@ import { TutorService } from './tutor.service';
     TutorAccessService,
     TutorPolicyEngine,
     ExactAnswerChecker,
-    FixtureRungContentProvider,
+    {
+      provide: FixtureRungContentProvider,
+      useFactory: () => new FixtureRungContentProvider({ allowFallback: false }),
+    },
   ],
 })
 export class TutorModule {}

@@ -37,7 +37,11 @@ export interface GradeEvidence {
     evidenceQuote: string | null;
     reason: string | null;
   }>;
-  conceptualWeaknesses: string[];
+  conceptualWeaknesses: Array<{
+    area?: string;
+    description?: string;
+    severity?: string;
+  }>;
   finalAnswerCorrect: boolean | null;
 }
 
@@ -63,6 +67,11 @@ export interface DiagnosisPacketV0 {
   strengths: string[]; // for "praise the method"
   language: 'en' | 'hinglish';
   classLevel: number | null;
+  /**
+   * Server-only. R14 compares a restatement against these. Public responses
+   * never copy this field.
+   */
+  restatementAnswers?: { extracted: string | null; expected: string | null };
 }
 
 // ---------- Server-only prepared content ----------
@@ -94,7 +103,12 @@ export interface CheckResult {
   target: 'original' | 'parallel';
   verdict: 'correct' | 'incorrect' | 'unparseable';
   checker: 'exact@1' | string;
+  checkerVersion: string;
   normalizedGiven: string | null;
+  /** Set when one side names a unit, including %, and the other does not. */
+  unitNote?: 'missing' | 'extra';
+  /** unit_mismatch: both sides named a unit and they differ. Held, not incorrect. */
+  reason?: 'unit_mismatch';
 }
 
 // ---------- State ----------
@@ -119,6 +133,11 @@ export interface TutorSessionState {
   probeIssued: boolean;
   /** True only until the student replies to that one probe. */
   awaitingProbeReply: boolean;
+  /** How many student_message actions this session has already accepted. */
+  studentMessageCount: number;
+  /** Stored in state JSON. No schema column. */
+  rendererVersion?: 'tutor-text@1';
+  checkerVersion?: string;
 }
 
 // ---------- Layer 3: intervention decision ----------
@@ -141,6 +160,7 @@ export type ResponseIntent =
   | 'pause'
   | 'pose_parallel'
   | 'parallel_feedback'
+  | 'redirect_to_help_button'
   | 'close';
 
 export interface InterventionDecision {
@@ -153,6 +173,10 @@ export interface InterventionDecision {
   intent: ResponseIntent;
   released: { rung: RungName; text: string; latex?: string } | null; // ONLY this may reach a client or model
   reasons: string[]; // e.g. ['dont_know_count>=2 → fast_path']
+  /** True when the student typed an answer demand. The rung does not move. */
+  demandDetected?: boolean;
+  /** Seq of the explanation this correct answer retags. The earlier turn is not rewritten. */
+  selfCorrectedOfSeq?: number;
   terminal: boolean;
   outcome?:
     | 'fixed'

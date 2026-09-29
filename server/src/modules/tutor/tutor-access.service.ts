@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 
 export function tutorKillSwitchOn(): boolean {
@@ -14,19 +14,21 @@ export function gradeLevelToNumber(gradeLevel: string | null | undefined): numbe
 
 @Injectable()
 export class TutorAccessService {
+  private readonly logger = new Logger(TutorAccessService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   assertKillSwitch(): void {
-    if (!tutorKillSwitchOn()) throw new NotFoundException();
+    if (!tutorKillSwitchOn()) this.deny();
   }
 
   async loadStudent(userId: string): Promise<{ id: string; tenantId: string | null }> {
     this.assertKillSwitch();
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, role: true, tenantId: true },
+      select: { id: true, role: true, tenantId: true, deletedAt: true },
     });
-    if (!user || user.role !== 'STUDENT') throw new NotFoundException();
+    if (!user || user.role !== 'STUDENT' || user.deletedAt) this.deny();
     return { id: user.id, tenantId: user.tenantId };
   }
 
@@ -49,6 +51,11 @@ export class TutorAccessService {
       select: { channels: true, enabled: true },
     });
     const allowed = rows.some((row) => row.enabled && (row.channels ?? []).includes('text'));
-    if (!allowed) throw new NotFoundException();
+    if (!allowed) this.deny();
+  }
+
+  private deny(): never {
+    this.logger.warn(JSON.stringify({ event: 'tutor.error', code: 'not_found' }));
+    throw new NotFoundException();
   }
 }

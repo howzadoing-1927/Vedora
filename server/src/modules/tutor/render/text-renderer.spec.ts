@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { TUTOR_POLICY_V1 } from '../policy/policy.v1';
 import type {
   DiagnosisPacketV0,
@@ -23,6 +24,7 @@ const INTENTS: ResponseIntent[] = [
   'pause',
   'pose_parallel',
   'parallel_feedback',
+  'redirect_to_help_button',
   'close',
 ];
 
@@ -42,6 +44,7 @@ function state(overrides: Partial<TutorSessionState> = {}): TutorSessionState {
     lastActionAtMs: 0,
     probeIssued: false,
     awaitingProbeReply: false,
+    studentMessageCount: 0,
     ...overrides,
   };
 }
@@ -125,6 +128,30 @@ describe('renderTutorResponse', () => {
         expect(rendered.source).toBe('template');
       }
     }
+    for (const line of Object.values(FIXTURE_COPY)) {
+      expect(line).not.toMatch(/\b(feel|feeling|worry|worried|proud|frustrated|sorry|anxious)\b/i);
+    }
+  });
+
+  it('logs a feelings word and still returns the line', () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const rendered = renderTutorResponse({
+      decision: decision('give_hint', {
+        released: { rung: 'HINT', text: 'I am sorry about that line.' },
+      }),
+      language: 'en',
+      targetQuote: null,
+      state: state(),
+      packet: packet(),
+      config: TUTOR_POLICY_V1,
+      parallelQuestion: null,
+    });
+    expect(rendered.text).toContain('sorry');
+    expect(rendered.templateId).toBe('tutor-text@1/en/give_hint');
+    expect(
+      warn.mock.calls.some((call) => String(call[0]).includes('tutor.template_violation')),
+    ).toBe(true);
+    warn.mockRestore();
   });
 
   it('uses a distinct Hinglish line for conversational intents', () => {
@@ -139,6 +166,7 @@ describe('renderTutorResponse', () => {
       'pause',
       'pose_parallel',
       'parallel_feedback',
+      'redirect_to_help_button',
       'close',
     ];
     for (const intent of conversational) {

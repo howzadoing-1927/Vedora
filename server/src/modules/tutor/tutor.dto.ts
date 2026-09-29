@@ -9,6 +9,7 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
+import { TUTOR_POLICY_V1 } from './policy/policy.v1';
 import type { TutorAction } from './tutor.types';
 
 export class EligibilityQueryDto {
@@ -66,7 +67,7 @@ export function parseTutorAction(value: unknown): TutorAction {
       }
       const parsed: TutorAction = {
         type: 'student_message',
-        text: action.text,
+        text: bounded(action.text, TUTOR_POLICY_V1.limits.maxTextChars),
         source: action.source,
       };
       if (action.asrConfidence != null) {
@@ -92,7 +93,11 @@ export function parseTutorAction(value: unknown): TutorAction {
       }
       if (typeof action.answer !== 'string')
         throw new BadRequestException('action.answer must be a string');
-      return { type: 'submit_answer', target: action.target, answer: action.answer };
+      return {
+        type: 'submit_answer',
+        target: action.target,
+        answer: bounded(action.answer, TUTOR_POLICY_V1.limits.maxAnswerChars),
+      };
     }
     case 'request_parallel':
       return { type: 'request_parallel' };
@@ -107,7 +112,7 @@ export function parseTutorAction(value: unknown): TutorAction {
       if (action.note != null) {
         if (typeof action.note !== 'string')
           throw new BadRequestException('action.note must be a string');
-        parsed.note = action.note;
+        parsed.note = bounded(action.note, TUTOR_POLICY_V1.limits.maxNoteChars);
       }
       return parsed;
     }
@@ -124,4 +129,11 @@ export function parseTutorAction(value: unknown): TutorAction {
     default:
       throw new BadRequestException('action.type is not supported');
   }
+}
+
+/** Drop ASCII control characters, then reject anything still over the policy cap. */
+function bounded(value: string, max: number): string {
+  const cleaned = value.replace(/[\u0000-\u001F\u007F]/g, '');
+  if (cleaned.length > max) throw new BadRequestException({ reason: 'too_long' });
+  return cleaned;
 }

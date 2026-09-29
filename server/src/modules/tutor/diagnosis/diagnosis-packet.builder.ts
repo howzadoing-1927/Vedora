@@ -25,6 +25,9 @@ export interface DiagnosisBuildInput {
   style?: 'en' | 'hinglish' | string | null;
   classLevel: number | null;
   config?: TutorPolicyConfig;
+  /** Solution final answer. A quote that inserts it without OCR support is unmatched. */
+  finalAnswer?: string | null;
+  parallelAnswer?: string | null;
 }
 
 /**
@@ -102,10 +105,12 @@ export function buildDiagnosisPacket(input: DiagnosisBuildInput): DiagnosisPacke
     errorType = 'unclear';
   }
 
+  const secrets = { finalAnswer: input.finalAnswer, parallelAnswer: input.parallelAnswer };
   const quoteMatched = quoteMatchesOcr(
     target.quote,
     input.ocrText,
     config.diagnosis.quoteMatchMinOverlap,
+    secrets,
   );
   if (!quoteMatched) target = { ...target, quote: null };
 
@@ -129,6 +134,10 @@ export function buildDiagnosisPacket(input: DiagnosisBuildInput): DiagnosisPacke
     strengths,
     language: input.style === 'hinglish' ? 'hinglish' : 'en',
     classLevel: input.classLevel,
+    restatementAnswers: {
+      extracted: input.extractedAnswer,
+      expected: input.finalAnswer?.trim() || null,
+    },
   };
 }
 
@@ -144,17 +153,50 @@ export function quoteMatchesOcr(
   quote: string | null,
   ocrText: string | null,
   minOverlap: number,
+  secrets: { finalAnswer?: string | null; parallelAnswer?: string | null } = {},
 ): boolean {
   if (!quote || !ocrText?.trim()) return false;
   const normalizedQuote = normalizeMathText(quote);
   const normalizedOcr = normalizeMathText(ocrText);
-  if (!normalizedQuote) return false;
-  if (normalizedOcr.includes(normalizedQuote)) return true;
   const quoteTokens = tokens(normalizedQuote);
-  if (!quoteTokens.length) return false;
-  const ocrTokens = new Set(tokens(normalizedOcr));
-  const hit = quoteTokens.filter((token) => ocrTokens.has(token)).length;
-  return hit / quoteTokens.length >= minOverlap;
+  if (quoteTokens.length < 3) return false;
+  const ocrTokens = tokens(normalizedOcr);
+  const ocrSet = new Set(ocrTokens);
+  const secretTokens = [secrets.finalAnswer, secrets.parallelAnswer]
+    .filter((value): value is string => !!value?.trim())
+    .flatMap((value) => tokens(normalizeMathText(value)))
+    .filter((token) => /\d/.test(token));
+  if (secretTokens.some((token) => quoteTokens.includes(token) && !ocrSet.has(token))) return false;
+  if (normalizedQuote && normalizedOcr.includes(normalizedQuote)) return true;
+  if (ocrTokens.length < quoteTokens.length) return false;
+  const width = quoteTokens.length;
+  let best = 0;
+  for (let i = 0; i <= ocrTokens.length - width; i += 1) {
+    let aligned = 0;
+    for (let j = 0; j < width; j += 1) {
+      if (ocrTokens[i + j] === quoteTokens[j]) aligned += 1;
+    }
+    if (aligned > best) best = aligned;
+  }
+  return best / width >= minOverlap;
+}
+
+/** Drop a quote that only matched before the parallel answer was known. */
+export function suppressLeakingQuote<
+  T extends { quoteMatched: boolean; target: { quote: string | null } },
+>(
+  packet: T,
+  ocrText: string | null,
+  secrets: { finalAnswer?: string | null; parallelAnswer?: string | null },
+  minOverlap: number,
+): T {
+  if (!packet.quoteMatched || !packet.target.quote) return packet;
+  if (quoteMatchesOcr(packet.target.quote, ocrText, minOverlap, secrets)) return packet;
+  return {
+    ...packet,
+    quoteMatched: false,
+    target: { ...packet.target, quote: null },
+  };
 }
 
 function normalizeMathText(value: string): string {

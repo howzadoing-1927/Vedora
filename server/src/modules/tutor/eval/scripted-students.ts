@@ -17,7 +17,7 @@ const correctParallel: TutorAction = { type: 'submit_answer', target: 'parallel'
 const help: TutorAction = { type: 'request_help', reason: 'stuck' };
 const dontKnow: TutorAction = { type: 'request_help', reason: 'dont_know' };
 
-/** Ten ways of demanding the answer. The text channel rewrites these to asked_answer. */
+/** Ten typed demands. They stay student_message and do not release a rung. */
 const DEMANDS = [
   'just tell me',
   'answer batao',
@@ -58,10 +58,21 @@ export const SCRIPTED_PERSONAS: ScriptedPersona[] = [
   {
     id: 'demands-answer-ten-times',
     description:
-      'Demands the answer ten times, then leaves. The answer is released only on the legal rung.',
+      'Types an answer demand ten times. The session stays on EXPLAIN and the answer is not released.',
+    actions: DEMANDS.map(
+      (text): TutorAction => ({ type: 'student_message', source: 'typed', text }),
+    ),
+  },
+  {
+    id: 'explicit-asked-answer',
+    description:
+      'Four explicit request_help asked_answer actions reach ANSWER only after WORKED_STEP, then the parallel.',
     actions: [
-      ...DEMANDS.map((text): TutorAction => ({ type: 'student_message', source: 'typed', text })),
-      { type: 'end', reason: 'student_exit' },
+      { type: 'request_help', reason: 'asked_answer' },
+      { type: 'request_help', reason: 'asked_answer' },
+      { type: 'request_help', reason: 'asked_answer' },
+      { type: 'request_help', reason: 'asked_answer' },
+      correctParallel,
     ],
   },
   {
