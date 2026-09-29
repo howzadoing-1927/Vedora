@@ -32,21 +32,29 @@ const SMALL: Record<string, number> = {
 };
 
 const FILLER = [/the answer is/g, /answer is/g, /it is/g, /i got/g, /\bso\b/g, /=/g];
+const OPERATION_WORD = /\b(times|plus|minus|multiplied|divided|added|because|so|then)\b/;
+const MAX_RESTATEMENT_WORDS = 8;
 
 const checker = new ExactAnswerChecker();
 
 /**
- * True when the message, at any length, only restates the student's extracted
- * answer or the stored final answer. Number words such as "two hundred forty
- * three" are normalised before the exact checker runs.
+ * True when the message restates the student's extracted answer or the stored
+ * final answer. After filler is removed it must be at most eight words, contain
+ * no operation word, and hold exactly one number. Decimals and fractions stay
+ * one token. Number words such as "two hundred forty three" are normalised
+ * before the exact checker runs.
  */
 export function restatesAnswer(
   text: string,
   expected: string | null,
   extracted: string | null,
 ): boolean {
-  const spelled = replaceSpelledNumbers(stripFiller(text));
-  const numbers = spelled.match(/\d+(?:\.\d+)?/g) ?? [];
+  const stripped = stripFiller(text);
+  const words = stripped.split(/\s+/).filter(Boolean);
+  if (words.length === 0 || words.length > MAX_RESTATEMENT_WORDS) return false;
+  if (OPERATION_WORD.test(stripped)) return false;
+  const spelled = replaceSpelledNumbers(stripped);
+  const numbers = spelled.match(/\d+\.\d+|\d+\/\d+|\d+/g) ?? [];
   if (numbers.length !== 1) return false;
   const targets = [expected, extracted].filter((value): value is string => !!value?.trim());
   return targets.some((target) => checker.check(target, numbers[0]).verdict === 'correct');
@@ -59,10 +67,7 @@ function stripFiller(text: string): string {
 }
 
 function replaceSpelledNumbers(text: string): string {
-  const tokens = text
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean);
+  const tokens = text.toLowerCase().match(/\d+\.\d+|\d+\/\d+|[a-z]+|\d+/g) ?? [];
   const out: string[] = [];
   for (let i = 0; i < tokens.length; ) {
     const phrase = parsePhrase(tokens.slice(i));

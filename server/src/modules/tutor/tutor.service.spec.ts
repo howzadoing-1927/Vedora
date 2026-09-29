@@ -386,16 +386,27 @@ describe('TutorService', () => {
     expect(left.response).toEqual(right.response);
 
     memory.sessions[0].startedAt = new Date(Date.now() - 301_000);
-    const expired = await service.createSession('student-1', {
-      submissionId: 'sub-1',
-      questionNumber: 'fixture-243',
-      channel: 'text',
-    });
-    expect(memory.sessions).toHaveLength(2);
-    expect(memory.sessions[0].status).toBe('COMPLETED');
-    expect(memory.sessions[0].outcome).toBe('exited');
-    expect(expired.session.status).toBe('ACTIVE');
+    const [expired, same] = await Promise.all([
+      service.createSession('student-1', {
+        submissionId: 'sub-1',
+        questionNumber: 'fixture-243',
+        channel: 'text',
+      }),
+      service.createSession('student-1', {
+        submissionId: 'sub-1',
+        questionNumber: 'fixture-243',
+        channel: 'text',
+      }),
+    ]);
+    expect(expired.session.id).toBe(same.session.id);
     expect(expired.session.id).not.toBe(left.session.id);
+    expect(expired.session.status).toBe('ACTIVE');
+    expect(memory.sessions[0].status).toBe('EXITED');
+    expect(memory.sessions[0].outcome).toBe('exited');
+    expect(memory.sessions[0].state).toMatchObject({ phase: 'CLOSED' });
+    const read = await service.getSession('student-1', left.session.id);
+    expect(read.session.phase).toBe('CLOSED');
+    expect(read.session.status).toBe('EXITED');
 
     memory.grades[0].awardedMarks = 2;
     const regraded = await service.createSession('student-1', {
@@ -406,8 +417,32 @@ describe('TutorService', () => {
     const stale = memory.sessions.find((session) => session.id === expired.session.id);
     expect(stale?.status).toBe('STALE');
     expect(stale?.outcome).toBe('superseded_by_regrade');
+    expect(stale?.state).toMatchObject({ phase: 'CLOSED' });
     expect(regraded.session.status).toBe('ACTIVE');
     expect(regraded.session.id).not.toBe(expired.session.id);
+  });
+
+  it('closes the next action when the row startedAt is past the limit', async () => {
+    const { memory, service } = build();
+    const created = await service.createSession('student-1', {
+      submissionId: 'sub-1',
+      questionNumber: 'fixture-243',
+      channel: 'text',
+    });
+    memory.sessions[0].startedAt = new Date(Date.now() - 301_000);
+    const closed = await service.applyAction(
+      'student-1',
+      created.session.id,
+      { type: 'request_help', reason: 'stuck' },
+      0,
+    );
+    expect(closed.session.status).toBe('EXITED');
+    expect(closed.session.outcome).toBe('exited');
+    expect(closed.session.phase).toBe('CLOSED');
+    expect(closed.session.currentRung).toBe('EXPLAIN');
+    expect(memory.sessions[0].state).toMatchObject({ phase: 'CLOSED', releasedRungs: [] });
+    const tutor = memory.turns.filter((turn) => turn.speaker === 'TUTOR').at(-1);
+    expect(tutor?.decision).toMatchObject({ reasons: ['limit'], outcome: 'exited' });
   });
 
   it('returns 503 for a real question number that has no fixture content', async () => {
@@ -461,6 +496,9 @@ describe('TutorService', () => {
     expect(
       parseTutorAction({ type: 'student_message', source: 'typed', text: 'hel\u0000lo' }),
     ).toMatchObject({ text: 'hello' });
+    expect(
+      parseTutorAction({ type: 'student_message', source: 'typed', text: 'x=2\ny=3' }),
+    ).toMatchObject({ text: 'x=2\ny=3' });
   });
 
   it('404s a deleted student', async () => {

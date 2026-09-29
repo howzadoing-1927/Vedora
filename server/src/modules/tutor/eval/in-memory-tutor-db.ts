@@ -246,7 +246,7 @@ export function createTutorMemory(): TutorMemory {
           if (clash) {
             throw Object.assign(
               new Error('Unique constraint failed on TutorSession_one_active_idx'),
-              { code: 'P2002' },
+              { code: 'P2002', meta: { target: ['TutorSession_one_active_idx'] } },
             );
           }
         }

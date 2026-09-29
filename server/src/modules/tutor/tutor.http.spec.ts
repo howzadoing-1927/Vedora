@@ -64,6 +64,7 @@ describe('tutor HTTP', () => {
 
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api/v1');
+    // Copied from server/src/main.ts lines 103–110. bootstrap() does not export the pipe options.
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }),
     );

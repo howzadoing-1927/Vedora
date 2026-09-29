@@ -52,7 +52,7 @@ function check(
   return {
     target,
     verdict,
-    checker: 'exact@1',
+    checker: 'exact',
     checkerVersion: 'exact@2',
     normalizedGiven: verdict === 'unparseable' ? null : '1',
   };

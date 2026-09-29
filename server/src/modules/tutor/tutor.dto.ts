@@ -131,9 +131,9 @@ export function parseTutorAction(value: unknown): TutorAction {
   }
 }
 
-/** Drop ASCII control characters, then reject anything still over the policy cap. */
+/** Drop C0 controls and DEL, keeping newline and tab, then reject anything still over the policy cap. */
 function bounded(value: string, max: number): string {
-  const cleaned = value.replace(/[\u0000-\u001F\u007F]/g, '');
+  const cleaned = value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
   if (cleaned.length > max) throw new BadRequestException({ reason: 'too_long' });
   return cleaned;
 }

@@ -102,13 +102,13 @@ export type TutorAction =
 export interface CheckResult {
   target: 'original' | 'parallel';
   verdict: 'correct' | 'incorrect' | 'unparseable';
-  checker: 'exact@1' | string;
+  checker: 'exact' | string;
   checkerVersion: string;
   normalizedGiven: string | null;
   /** Set when one side names a unit, including %, and the other does not. */
   unitNote?: 'missing' | 'extra';
-  /** unit_mismatch: both sides named a unit and they differ. Held, not incorrect. */
-  reason?: 'unit_mismatch';
+  /** unit_mismatch: both sides named a unit and they differ. form_mismatch: map vs list vs tuple. Held, not incorrect. */
+  reason?: 'unit_mismatch' | 'form_mismatch';
 }
 
 // ---------- State ----------

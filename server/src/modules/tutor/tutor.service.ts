@@ -188,9 +188,15 @@ export class TutorService {
 
     if (prior.length >= TUTOR_POLICY_V1.limits.maxSessionsPerQuestion) {
       if (existing && retirement) {
-        await this.prisma.$transaction(async (tx) => {
-          await this.retireInTx(tx, existing, nowMs, retirement);
-        });
+        try {
+          await this.prisma.$transaction(async (tx) => {
+            await this.retireInTx(tx, existing, nowMs, retirement);
+          });
+        } catch (error) {
+          if (!(error instanceof RetirementRace)) throw error;
+          this.logError('version_conflict');
+          throw new ConflictException({ reason: 'version_conflict' });
+        }
         this.logSessionEnd(existing, nowMs, retirement.outcome);
       }
       this.logError('session_limit');
@@ -285,7 +291,7 @@ export class TutorService {
         return created;
       });
     } catch (error) {
-      if (isUniqueViolation(error)) {
+      if (isUniqueViolation(error) || error instanceof RetirementRace) {
         const winner = await this.findActive(userId, body.submissionId, body.questionNumber);
         if (winner) return this.replay(winner);
       }
@@ -330,6 +336,11 @@ export class TutorService {
       throw new ConflictException({ reason: 'closed' });
     }
     await this.assertCurrentHash(session, nowMs);
+    const columnStartedMs = new Date(session.startedAt).getTime();
+    const stateForStep =
+      Number.isFinite(columnStartedMs) && columnStartedMs < state.startedAtMs
+        ? { ...state, startedAtMs: columnStartedMs }
+        : state;
 
     const packet = session.diagnosis as DiagnosisPacketV0;
     const prepared = session.content as PreparedRungContent;
@@ -337,7 +348,7 @@ export class TutorService {
     const pureStarted = performance.now();
     let stepped;
     try {
-      stepped = this.engine.step(state, action, {
+      stepped = this.engine.step(stateForStep, action, {
         nowMs,
         packet,
         content: prepared,
@@ -476,7 +487,8 @@ export class TutorService {
   }
 
   async getSession(userId: string, sessionId: string) {
-    const session = await this.requireSession(userId, sessionId);
+    const loaded = await this.requireSession(userId, sessionId);
+    const session = await this.retireIfExpired(loaded);
     const turns = (await this.prisma.tutorTurn.findMany({
       where: { sessionId },
       orderBy: { seq: 'asc' },
@@ -746,10 +758,33 @@ export class TutorService {
       };
     }
     const ageSec = (nowMs - new Date(existing.startedAt).getTime()) / 1000;
-    if (ageSec >= TUTOR_POLICY_V1.limits.maxDurationSec) {
-      return { status: 'COMPLETED' as const, outcome: 'exited' as const, reasons: ['limit'] };
-    }
+    if (ageSec >= TUTOR_POLICY_V1.limits.maxDurationSec) return expiredRetirement();
     return null;
+  }
+
+  /**
+   * An ACTIVE row past the duration limit is retired here, in its own
+   * transaction, with the same helper create uses. The response then matches
+   * the stored row: status EXITED, phase CLOSED, outcome exited.
+   */
+  private async retireIfExpired(session: SessionRow): Promise<SessionRow> {
+    if (session.status !== 'ACTIVE') return session;
+    const nowMs = Date.now();
+    const ageSec = (nowMs - new Date(session.startedAt).getTime()) / 1000;
+    if (ageSec < TUTOR_POLICY_V1.limits.maxDurationSec) return session;
+    const retirement = expiredRetirement();
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await this.retireInTx(tx, session, nowMs, retirement);
+      });
+      this.logSessionEnd(session, nowMs, retirement.outcome);
+    } catch (error) {
+      if (!(error instanceof RetirementRace)) throw error;
+    }
+    const fresh = (await this.prisma.tutorSession.findFirst({
+      where: { id: session.id },
+    })) as SessionRow | null;
+    return fresh ?? session;
   }
 
   private async retireInTx(
@@ -758,20 +793,19 @@ export class TutorService {
     nowMs: number,
     retirement: { status: string; outcome: string; reasons: string[] },
   ) {
+    const priorState = (session.state ?? {}) as TutorSessionState;
     const updated = await tx.tutorSession.updateMany({
       where: { id: session.id, version: session.version, status: 'ACTIVE' },
       data: {
         status: retirement.status,
         outcome: retirement.outcome,
+        state: json({ ...priorState, phase: 'CLOSED' }),
         endedAt: new Date(nowMs),
         version: session.version + 1,
         updatedAt: new Date(nowMs),
       },
     });
-    if (updated.count !== 1) {
-      this.logError('version_conflict');
-      throw new ConflictException({ reason: 'version_conflict' });
-    }
+    if (updated.count !== 1) throw new RetirementRace();
     const seq = await this.nextSeq(tx, session.id);
     await tx.tutorTurn.create({
       data: {
@@ -829,8 +863,34 @@ export class TutorService {
   }
 }
 
+class RetirementRace extends Error {
+  constructor() {
+    super('retirement_race');
+    this.name = 'RetirementRace';
+  }
+}
+
+function expiredRetirement() {
+  return {
+    status: statusFor('CLOSED', 'exited'),
+    outcome: 'exited' as const,
+    reasons: ['limit'],
+  };
+}
+
 function isUniqueViolation(error: unknown): boolean {
-  return !!error && typeof error === 'object' && (error as { code?: string }).code === 'P2002';
+  if (!error || typeof error !== 'object') return false;
+  const candidate = error as { code?: string; meta?: { target?: unknown } };
+  if (candidate.code !== 'P2002') return false;
+  const target = candidate.meta?.target;
+  const listed = Array.isArray(target) ? target.map(String) : [];
+  const text = listed.length > 0 ? listed.join(' ') : String(target ?? '');
+  if (text.includes('TutorSession_one_active_idx')) return true;
+  return (
+    listed.includes('studentId') &&
+    listed.includes('submissionId') &&
+    listed.includes('questionNumber')
+  );
 }
 
 function json(value: unknown): Prisma.InputJsonValue {

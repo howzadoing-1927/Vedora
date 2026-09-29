@@ -3,8 +3,9 @@ import { EXACT_CHECKER_VERSION, ExactAnswerChecker } from './exact-answer-checke
 describe('ExactAnswerChecker', () => {
   const checker = new ExactAnswerChecker();
 
-  it('identifies itself as exact@1 at checker version exact@2', () => {
-    expect(checker.id).toBe('exact@1');
+  it('identifies itself as exact at checker version exact@2', () => {
+    expect(checker.id).toBe('exact');
+    expect(checker.check('1', '1').checker).toBe('exact');
     expect(checker.check('1', '1').checkerVersion).toBe(EXACT_CHECKER_VERSION);
     expect(EXACT_CHECKER_VERSION).toBe('exact@2');
   });
@@ -44,6 +45,9 @@ describe('ExactAnswerChecker', () => {
     ['50%', '1/2', 'incorrect', 'missing'],
     ['1,000', '1000', 'correct', undefined],
     ['1,00,000', '100000', 'correct', undefined],
+    ['3, 500', '500, 3', 'correct', undefined],
+    ['3, 500', '3500', 'incorrect', undefined],
+    ['3,500', '3500', 'correct', undefined],
     ['x=2, y=3', 'y=3, x=2', 'correct', undefined],
     ['x=2, y=3', 'x=3, y=2', 'incorrect', undefined],
     ['(2, 3)', '(2, 3)', 'correct', undefined],
@@ -63,5 +67,23 @@ describe('ExactAnswerChecker', () => {
   it('leaves a mixed list and a split thousands group unchecked', () => {
     expect(checker.check('x=2, 3', 'x=2, 3').verdict).toBe('unparseable');
     expect(checker.check('1,000, 2,000', '1000, 2000').verdict).toBe('unparseable');
+    expect(checker.check('1,000, 2,000', '3000').verdict).toBe('unparseable');
+  });
+
+  it('holds a collection form mismatch and marks a number against a list incorrect', () => {
+    expect(checker.check('x=2, y=3', '2, 3')).toMatchObject({
+      verdict: 'unparseable',
+      reason: 'form_mismatch',
+    });
+    expect(checker.check('(2, 3)', '2, 3')).toMatchObject({
+      verdict: 'unparseable',
+      reason: 'form_mismatch',
+    });
+    expect(checker.check('2, 3', 'x=2, y=3')).toMatchObject({
+      verdict: 'unparseable',
+      reason: 'form_mismatch',
+    });
+    expect(checker.check('5', '2, 3').verdict).toBe('incorrect');
+    expect(checker.check('2, 3', '5').verdict).toBe('incorrect');
   });
 });

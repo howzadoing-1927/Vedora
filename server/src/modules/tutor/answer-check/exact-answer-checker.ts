@@ -3,7 +3,7 @@ import Fraction from 'fraction.js';
 import type { AnswerChecker } from './answer-checker';
 import type { CheckResult } from '../tutor.types';
 
-export const EXACT_CHECKER_ID = 'exact@1' as const;
+export const EXACT_CHECKER_ID = 'exact' as const;
 /** Rule revision for units, thousands separators, lists and leading-dot decimals. */
 export const EXACT_CHECKER_VERSION = 'exact@2' as const;
 
@@ -32,13 +32,15 @@ type Parsed =
  *   `unit_mismatch`. The ladder holds. No unit conversion in v1.
  * - A unit on only one side still compares the numbers and records unitNote.
  *
- * Thousands separators are one number when the whole value matches
- * 1,000 / 10,000 or the Indian 1,00,000 form. A comma list that still looks
- * like a split group is unparseable.
+ * Thousands separators are one number only when the peeled body has no
+ * whitespace at all and matches 1,000 / 10,000 or the Indian 1,00,000 form.
+ * A comma followed by a space is a list separator. A comma list that still
+ * looks like a split group (`1,000, 2,000`) is unparseable.
  *
  * `x=2, y=3` is a map (order does not matter, names do). `(2, 3)` is an
- * ordered tuple. `2, 3` is an unordered list of bare values. Mixing those
- * forms is unparseable.
+ * ordered tuple. `2, 3` is an unordered list of bare values. Different
+ * collection forms are unparseable with reason `form_mismatch`. A number
+ * compared with a collection stays `incorrect`.
  *
  * Algebraic equivalence beyond a normalised linear string is rejected.
  */
@@ -75,6 +77,14 @@ export class ExactAnswerChecker implements AnswerChecker {
         ...base,
         verdict: 'unparseable',
         reason: 'unit_mismatch',
+        normalizedGiven,
+      };
+    }
+    if (formMismatch(exp.parsed, giv.parsed)) {
+      return {
+        ...base,
+        verdict: 'unparseable',
+        reason: 'form_mismatch',
         normalizedGiven,
       };
     }
@@ -115,9 +125,8 @@ function peelUnit(raw: string): { body: string; unit: string | null } {
 }
 
 function collapseThousands(body: string): string {
-  const compact = body.replace(/\s+/g, '');
-  if (INTERNATIONAL_GROUP.test(compact) || INDIAN_GROUP.test(compact))
-    return compact.replace(/,/g, '');
+  if (/\s/.test(body)) return body;
+  if (INTERNATIONAL_GROUP.test(body) || INDIAN_GROUP.test(body)) return body.replace(/,/g, '');
   return body;
 }
 
@@ -181,7 +190,8 @@ function splitThousandsFragment(parts: string[]): boolean {
   for (let i = 0; i < parts.length - 1; i += 1) {
     const left = parts[i].replace(/\s+/g, '');
     const right = parts[i + 1].replace(/\s+/g, '');
-    if (/^\d{1,3}$/.test(left) && /^\d{3}(?:\.\d+)?$/.test(right)) return true;
+    // A spaced "1, 000" is an ambiguous thousands split. "3, 500" is a list.
+    if (/^\d{1,3}$/.test(left) && /^0\d{2}(?:\.\d+)?$/.test(right)) return true;
   }
   return false;
 }
@@ -261,6 +271,13 @@ function sameValues(left: Fraction[], right: Fraction[], ordered: boolean): bool
   const a = ordered ? left : [...left].sort((x, y) => x.valueOf() - y.valueOf());
   const b = ordered ? right : [...right].sort((x, y) => x.valueOf() - y.valueOf());
   return a.every((value, index) => value.equals(b[index]));
+}
+
+function formMismatch(expected: Parsed, given: Parsed): boolean {
+  const collections = new Set(['list', 'tuple', 'map']);
+  return (
+    collections.has(expected.kind) && collections.has(given.kind) && expected.kind !== given.kind
+  );
 }
 
 function sameParsed(expected: Parsed, given: Parsed): boolean {
