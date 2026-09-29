@@ -2928,3 +2928,87 @@ model StudentWorkingMemory {
 
   @@map("student_working_memory")
 }
+
+// ---------- TUTOR (Stage 1, additive; no relations back to existing models) ----------
+
+/// Tutor v1 allowlist. A row enables the tutor for a scope. Tutor-owned; no relations to existing models.
+model TutorAccess {
+  id            String   @id @default(uuid())
+  scopeType     String // 'TENANT' | 'CLASS' | 'STUDENT'
+  scopeId       String
+  channels      String[] @default(["text"]) // 'text' | 'voice'
+  policyVersion String   @default("tutor-policy@1.0.0")
+  enabled       Boolean  @default(true)
+  note          String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([scopeType, scopeId])
+}
+
+/// One ACTIVE row per student, submission and question is the raw SQL index TutorSession_one_active_idx in migration 20260930090000_tutor_one_active_session. Prisma cannot express that partial index. Prisma ≥ 7.4 treats this manual partial index as drift unless previewFeatures = ["partialIndexes"] is enabled and it is declared as @@unique([studentId, submissionId, questionNumber], map: "TutorSession_one_active_idx", where: raw("status = 'ACTIVE'")). Do this in the same PR as any Prisma upgrade.
+/// One tutoring session on one question of one submission. Keyed on (submissionId, questionNumber), NOT on the grade id (grade rows are recreated on regrade).
+model TutorSession {
+  id                  String    @id @default(uuid())
+  studentId           String // plain column, no relation (additive-only rule)
+  submissionId        String
+  questionNumber      String
+  worksheetQuestionId String?
+  classId             String
+  sourceGradeId       String // AQG id at start; informational only
+  sourceHash          String // sha256(marking + awardedMarks + maxMarks + markingSchemaVersion)
+  channel             String // 'text' | 'voice'
+  language            String    @default("en")
+  status              String    @default("ACTIVE") // ACTIVE | COMPLETED | EXITED | STALE | ERROR
+  outcome             String? // fixed | fixed_with_help | not_fixed | exited | disputed | superseded_by_regrade | safety_stop
+  maxRungReached      String? // EXPLAIN | TARGETED_QUESTION | HINT | WORKED_STEP | ANSWER
+  answerReleased      Boolean   @default(false)
+  parallelCorrect     Boolean?
+  diagnosisVersion    String // 'diagnosis@0'
+  diagnosis           Json // DiagnosisPacketV0 snapshot
+  content             Json // PreparedRungContent (SERVER-ONLY; never serialised to clients)
+  contentSource       String // 'fixture' | 'corrector:gpt-5-mini' ...
+  policyVersion       String
+  promptVersion       String? // voice, later
+  model               String? // voice/LLM model, later
+  experimentArm       String? // later
+  state               Json // TutorSessionState
+  version             Int       @default(0) // optimistic lock
+  studentSummary      String?   @db.Text
+  startedAt           DateTime  @default(now())
+  endedAt             DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  turns TutorTurn[]
+
+  @@index([studentId, startedAt])
+  @@index([submissionId, questionNumber])
+  @@index([status, startedAt])
+}
+
+/// Append-only log of every student action and tutor response.
+/// explanationLabel may be updated once for R15 self_corrected; nothing else is rewritten.
+model TutorTurn {
+  id               String   @id @default(uuid())
+  sessionId        String
+  seq              Int
+  speaker          String // 'STUDENT' | 'TUTOR' | 'SYSTEM'
+  kind             String // 'action' | 'response' | 'start' | 'end' | 'error' (+ 'barge_in','transcript' later)
+  rung             String?
+  text             String?  @db.Text
+  latex            String?  @db.Text
+  action           Json? // TutorAction (student side)
+  decision         Json? // InterventionDecision (tutor side)
+  check            Json? // CheckResult when an answer was checked
+  explanationLabel String? // R15: 'names_target_line' | 'self_corrected' | 'other' (analysis only, never mastery)
+  asrConfidence    Float? // voice, later
+  latencyMs        Int?
+  policyVersion    String
+  createdAt        DateTime @default(now())
+
+  session TutorSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, seq])
+  @@index([sessionId, createdAt])
+}

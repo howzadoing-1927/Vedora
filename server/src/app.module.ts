@@ -66,6 +66,7 @@ import { LearningEventsModule } from './modules/learning-events/learning-events.
 import { EvidenceModule } from './modules/evidence/evidence.module';
 import { MemoryModule } from './modules/memory/memory.module';
 import { DoubtsModule } from './modules/doubts/doubts.module';
+import { TutorModule } from './modules/tutor/tutor.module';
 import { CognitiveModule } from './modules/cognitive/cognitive.module';
 import { PrincipalModule } from './modules/principal/principal.module';
 import { APP_GUARD } from '@nestjs/core';
@@ -142,6 +143,7 @@ const llmAnalysisImports = process.env.LLM_ANALYSIS_ENABLED === 'false' ? [] : [
     AssignmentGradingModule,
     GradeAssistModule,
     PrincipalModule,
+    TutorModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ImpersonationBlockGuard },
