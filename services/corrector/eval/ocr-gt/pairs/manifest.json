@@ -1,0 +1,483 @@
+{
+  "source": "/Users/prakharagarwal/OCR-accuracy-check",
+  "pairCount": 28,
+  "problems": [],
+  "pairs": [
+    {
+      "paper": "amit-sir",
+      "sheet": "DifferentialSolutionBetter",
+      "pdf": "DifferentialSolutionBetter.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/1 Amit Sir Differentiation/DifferentialSolutionBetter/DifferentialSolutionBetter+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/1 Amit Sir Differentiation/DifferentialSolutionBetter/corrected-ground-truth.md",
+      "predName": "DifferentialSolutionBetter+OCR.md",
+      "refName": "corrected-ground-truth.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 12
+      },
+      "strikeOpeners": {
+        "pred": 0,
+        "ref": 20
+      }
+    },
+    {
+      "paper": "amit-sir",
+      "sheet": "DifferentialSolutionWorse",
+      "pdf": "DifferentialSolutionWorse.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/1 Amit Sir Differentiation/DifferentialSolutionWorse/DifferentialSolutionWorse+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/1 Amit Sir Differentiation/DifferentialSolutionWorse/DifferentialSolutionWorse+OCRCorrect.md",
+      "predName": "DifferentialSolutionWorse+OCR.md",
+      "refName": "DifferentialSolutionWorse+OCRCorrect.md",
+      "closersAliased": {
+        "pred": 1,
+        "ref": 28
+      },
+      "strikeOpeners": {
+        "pred": 1,
+        "ref": 28
+      }
+    },
+    {
+      "paper": "board-topper",
+      "sheet": "Class 10 Student Answer",
+      "pdf": "Class 10 Student Answer.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/2 Board Topper Class 10/Class 10 Student Answer/Class 10 Student Answer+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/2 Board Topper Class 10/Class 10 Student Answer/Class 10 Student Answer+OCR Correctmd.md",
+      "predName": "Class 10 Student Answer+OCR.md",
+      "refName": "Class 10 Student Answer+OCR Correctmd.md",
+      "closersAliased": {
+        "pred": 1,
+        "ref": 8
+      },
+      "strikeOpeners": {
+        "pred": 6,
+        "ref": 15
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student10_CorrectorTest",
+      "pdf": "Student10_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student10_CorrectorTest/Student10_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student10_CorrectorTest/Student10_CorrectorTest+OCR copy.md",
+      "predName": "Student10_CorrectorTest+OCR.md",
+      "refName": "Student10_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 1,
+        "ref": 1
+      },
+      "strikeOpeners": {
+        "pred": 1,
+        "ref": 2
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student11_CorrectorTest",
+      "pdf": "Student11_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student11_CorrectorTest/Student11_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student11_CorrectorTest/Student11_CorrectorTest+OCR copy.md",
+      "predName": "Student11_CorrectorTest+OCR.md",
+      "refName": "Student11_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 2,
+        "ref": 2
+      },
+      "strikeOpeners": {
+        "pred": 2,
+        "ref": 2
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student12_CorrectorTest",
+      "pdf": "Student12_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student12_CorrectorTest/Student12_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student12_CorrectorTest/Student12_CorrectorTest+OCR copy.md",
+      "predName": "Student12_CorrectorTest+OCR.md",
+      "refName": "Student12_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 1
+      },
+      "strikeOpeners": {
+        "pred": 1,
+        "ref": 2
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student13_CorrectorTest",
+      "pdf": "Student13_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student13_CorrectorTest/Student13_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student13_CorrectorTest/Student13_CorrectorTest+OCR copy.md",
+      "predName": "Student13_CorrectorTest+OCR.md",
+      "refName": "Student13_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 1,
+        "ref": 1
+      },
+      "strikeOpeners": {
+        "pred": 1,
+        "ref": 1
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student14_CorrectorTest",
+      "pdf": "Student14_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student14_CorrectorTest/Student14_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student14_CorrectorTest/Student14_CorrectorTest+OCR copy.md",
+      "predName": "Student14_CorrectorTest+OCR.md",
+      "refName": "Student14_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 0
+      },
+      "strikeOpeners": {
+        "pred": 0,
+        "ref": 0
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student15_CorrectorTest",
+      "pdf": "Student15_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student15_CorrectorTest/Student15_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student15_CorrectorTest/Student15_CorrectorTest+OCR copy.md",
+      "predName": "Student15_CorrectorTest+OCR.md",
+      "refName": "Student15_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 0
+      },
+      "strikeOpeners": {
+        "pred": 3,
+        "ref": 3
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student16_CorrectorTest",
+      "pdf": "Student16_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student16_CorrectorTest/Student16_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student16_CorrectorTest/Student16_CorrectorTest+OCR copy.md",
+      "predName": "Student16_CorrectorTest+OCR.md",
+      "refName": "Student16_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 0
+      },
+      "strikeOpeners": {
+        "pred": 1,
+        "ref": 1
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student17_CorrectorTest",
+      "pdf": "Student17_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student17_CorrectorTest/Student17_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student17_CorrectorTest/Student17_CorrectorTest+OCR copy.md",
+      "predName": "Student17_CorrectorTest+OCR.md",
+      "refName": "Student17_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 0
+      },
+      "strikeOpeners": {
+        "pred": 1,
+        "ref": 1
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student18_CorrectorTest",
+      "pdf": "Student18_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student18_CorrectorTest/Student18_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student18_CorrectorTest/Student18_CorrectorTest+OCR copy.md",
+      "predName": "Student18_CorrectorTest+OCR.md",
+      "refName": "Student18_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 0
+      },
+      "strikeOpeners": {
+        "pred": 1,
+        "ref": 1
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student19_CorrectorTest",
+      "pdf": "Student19_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student19_CorrectorTest/Student19_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student19_CorrectorTest/Student19_CorrectorTest+OCR copy.md",
+      "predName": "Student19_CorrectorTest+OCR.md",
+      "refName": "Student19_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 0
+      },
+      "strikeOpeners": {
+        "pred": 0,
+        "ref": 0
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student1_Corrector",
+      "pdf": "Student1_Corrector.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student1_Corrector/Student1_Corrector+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student1_Corrector/Student1_Corrector+OCR copy.md",
+      "predName": "Student1_Corrector+OCR.md",
+      "refName": "Student1_Corrector+OCR copy.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 0
+      },
+      "strikeOpeners": {
+        "pred": 0,
+        "ref": 0
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student20_CorrectorTest",
+      "pdf": "Student20_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student20_CorrectorTest/Student20_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student20_CorrectorTest/Student20_CorrectorTest+OCR copy.md",
+      "predName": "Student20_CorrectorTest+OCR.md",
+      "refName": "Student20_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 1
+      },
+      "strikeOpeners": {
+        "pred": 0,
+        "ref": 1
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student22_CorrectorTest",
+      "pdf": "Student22_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student22_CorrectorTest/Student22_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student22_CorrectorTest/Student22_CorrectorTest+OCR copy.md",
+      "predName": "Student22_CorrectorTest+OCR.md",
+      "refName": "Student22_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 2,
+        "ref": 3
+      },
+      "strikeOpeners": {
+        "pred": 3,
+        "ref": 4
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student23_CorrectorTest",
+      "pdf": "Student23_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student23_CorrectorTest/Student23_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student23_CorrectorTest/Student23_CorrectorTest+OCR copy.md",
+      "predName": "Student23_CorrectorTest+OCR.md",
+      "refName": "Student23_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 2
+      },
+      "strikeOpeners": {
+        "pred": 0,
+        "ref": 2
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student25_CorrectorTest",
+      "pdf": "Student25_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student25_CorrectorTest/Student25_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student25_CorrectorTest/Student25_CorrectorTest+OCR copy.md",
+      "predName": "Student25_CorrectorTest+OCR.md",
+      "refName": "Student25_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 0
+      },
+      "strikeOpeners": {
+        "pred": 1,
+        "ref": 1
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student26_CorrectorTest",
+      "pdf": "Student26_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student26_CorrectorTest/Student26_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student26_CorrectorTest/Student26_CorrectorTest+OCR copy.md",
+      "predName": "Student26_CorrectorTest+OCR.md",
+      "refName": "Student26_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 4
+      },
+      "strikeOpeners": {
+        "pred": 0,
+        "ref": 4
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student27_CorrectorTest",
+      "pdf": "Student27_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student27_CorrectorTest/Student27_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student27_CorrectorTest/Student27_CorrectorTest+OCR copy.md",
+      "predName": "Student27_CorrectorTest+OCR.md",
+      "refName": "Student27_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 0
+      },
+      "strikeOpeners": {
+        "pred": 2,
+        "ref": 3
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student28_CorrectorTest",
+      "pdf": "Student28_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student28_CorrectorTest/Student28_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student28_CorrectorTest/Student28_CorrectorTest+OCR copy.md",
+      "predName": "Student28_CorrectorTest+OCR.md",
+      "refName": "Student28_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 0
+      },
+      "strikeOpeners": {
+        "pred": 0,
+        "ref": 0
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student2_CorrectorTest",
+      "pdf": "Student2_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student2_CorrectorTest/Student2_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student2_CorrectorTest/Student2_CorrectorTest+OCR copy.md",
+      "predName": "Student2_CorrectorTest+OCR.md",
+      "refName": "Student2_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 0
+      },
+      "strikeOpeners": {
+        "pred": 0,
+        "ref": 0
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student4_CorrectorTest",
+      "pdf": "Student4_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student4_CorrectorTest/Student4_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student4_CorrectorTest/Student4_CorrectorTest+OCR copy.md",
+      "predName": "Student4_CorrectorTest+OCR.md",
+      "refName": "Student4_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 0
+      },
+      "strikeOpeners": {
+        "pred": 0,
+        "ref": 0
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student5_CorrectorTest",
+      "pdf": "Student5_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student5_CorrectorTest/Student5_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student5_CorrectorTest/Student5_CorrectorTest+OCR copy.md",
+      "predName": "Student5_CorrectorTest+OCR.md",
+      "refName": "Student5_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 0
+      },
+      "strikeOpeners": {
+        "pred": 1,
+        "ref": 1
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student6_CorrectorTest",
+      "pdf": "Student6_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student6_CorrectorTest/Student6_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student6_CorrectorTest/Student6_CorrectorTest+OCR copy.md",
+      "predName": "Student6_CorrectorTest+OCR.md",
+      "refName": "Student6_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 0
+      },
+      "strikeOpeners": {
+        "pred": 1,
+        "ref": 1
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student7_CorrectorTest",
+      "pdf": "Student7_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student7_CorrectorTest/Student7_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student7_CorrectorTest/Student7_CorrectorTest+OCR copy.md",
+      "predName": "Student7_CorrectorTest+OCR.md",
+      "refName": "Student7_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 6,
+        "ref": 6
+      },
+      "strikeOpeners": {
+        "pred": 6,
+        "ref": 6
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student8_CorrectorTest",
+      "pdf": "Student8_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student8_CorrectorTest/Student8_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student8_CorrectorTest/Student8_CorrectorTest+OCR copy.md",
+      "predName": "Student8_CorrectorTest+OCR.md",
+      "refName": "Student8_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 0
+      },
+      "strikeOpeners": {
+        "pred": 4,
+        "ref": 4
+      }
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student9_CorrectorTest",
+      "pdf": "Student9_CorrectorTest.pdf",
+      "pred": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student9_CorrectorTest/Student9_CorrectorTest+OCR.md",
+      "ref": "/Users/prakharagarwal/OCR-accuracy-check/3 OS CorrectorTest Class 6/Student9_CorrectorTest/Student9_CorrectorTest+OCR copy.md",
+      "predName": "Student9_CorrectorTest+OCR.md",
+      "refName": "Student9_CorrectorTest+OCR copy.md",
+      "closersAliased": {
+        "pred": 0,
+        "ref": 0
+      },
+      "strikeOpeners": {
+        "pred": 0,
+        "ref": 0
+      }
+    }
+  ]
+}
