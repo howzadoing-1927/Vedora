@@ -1,0 +1,10 @@
+{
+  "label": "Student27_CorrectorTest+OCR",
+  "paper": "os-corrector-test",
+  "sourcePdf": "Student27_CorrectorTest.pdf",
+  "deployment": "gpt-6-luna",
+  "pageCount": 1,
+  "confidence": 0.34,
+  "text": "File 1: Student27_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns 1 242\n[/TEXT]\n[TEXT q=2]\nAns 2 (21)\n[TEXT q=3]\nAns 3 5000\n[TEXT q=4]\nAns 4 b\n[TEXT q=5]\nAns 5 200\n[TEXT q=6]\nAns 6 82 is greater than its neighbouring number.\n[TEXT q=7]\nAns 7 \\(5+7+6=18\\)\n[TEXT q=8]\nAns 8 [unclear]\n[TEXT q=9]\nAns 9 (a) 7337 is a palindrome. (b) 100, 600\n[TEXT q=10]\nAns 10 (a) 9753 (b) 3579 (c) 4174",
+  "latex": "File 1: Student27_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns 1 242\n[/TEXT]\n[TEXT q=2]\nAns 2 (21)\n[/TEXT]\n[TEXT q=3]\nAns 3 5000\n[/TEXT]\n[TEXT q=4]\nAns 4 b\n[/TEXT]\n[TEXT q=5]\nAns 5 200\n[/TEXT]\n[TEXT q=6]\nAns 6 82 is greater than its neighbouring number.\n[/TEXT]\n[TEXT q=7]\nAns 7 \\(5+7+6=18\\)\n[/TEXT]\n[TEXT q=8]\nAns 8 [unclear]\n[/TEXT]\n[TEXT q=9]\nAns 9 (a) 7337 is a palindrome. (b) 100, 600\n[/TEXT]\n[TEXT q=10]\nAns 10 (a) 9753 (b) 3579 (c) 4174\n[/TEXT]"
+}

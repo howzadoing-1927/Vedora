@@ -1,0 +1,10 @@
+{
+  "label": "Student10_CorrectorTest+OCR",
+  "paper": "os-corrector-test",
+  "sourcePdf": "Student10_CorrectorTest.pdf",
+  "deployment": "gpt-6-luna",
+  "pageCount": 1,
+  "confidence": 0.28,
+  "text": "File 1: Student10_CorrectorTest-page-1-preprocessed.png\n[TEXT q=?]\nAns (a) [unclear]\nAns (b) [unclear]\nAns (c) [unclear]\nAns (d) [unclear]\nAns (e) [unclear]\nAns (f) [unclear]\nAns (g) [unclear]\nAns (h) [unclear]\nAns (i) [unclear]\nAns (j) [unclear]\n[unclear]\n857\n− 257\n400\n[/TEXT]",
+  "latex": "File 1: Student10_CorrectorTest-page-1-preprocessed.png\n[TEXT q=?]\nAns (a) [unclear]\nAns (b) [unclear]\nAns (c) [unclear]\nAns (d) [unclear]\nAns (e) [unclear]\nAns (f) [unclear]\nAns (g) [unclear]\nAns (h) [unclear]\nAns (i) [unclear]\nAns (j) [unclear]\n[unclear]\n857\n− 257\n400\n[/TEXT]"
+}

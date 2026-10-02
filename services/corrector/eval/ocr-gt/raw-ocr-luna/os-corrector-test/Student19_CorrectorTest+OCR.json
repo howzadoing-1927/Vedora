@@ -1,0 +1,10 @@
+{
+  "label": "Student19_CorrectorTest+OCR",
+  "paper": "os-corrector-test",
+  "sourcePdf": "Student19_CorrectorTest.pdf",
+  "deployment": "gpt-6-luna",
+  "pageCount": 1,
+  "confidence": 0.34,
+  "text": "File 1: Student19_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nQ1 242\n[/TEXT]\n[TEXT q=2]\nQ2 21\n[TEXT q=3]\nQ3 5000\n[TEXT q=4]\nQ4 It is greater than its neighbouring numbers\n[TEXT q=5]\nQ5 200\n[TEXT q=6]\nQ6\n[TEXT q=7]\nQ7\n[TEXT q=8]\nQ8\n[DIAGRAM q=8]\nA horizontal number line with a left-pointing arrowhead at the left end and a right-pointing arrowhead at the right end. Seven vertical tick marks are visible along the line. Labels beneath the ticks appear to read, from left to right, 1000, 2000, 3000, 4000, 5000, 6000, and 7000. No shading or other diagram markings are visible.\n[/DIAGRAM]\n[TEXT q=9]\nQ9\nAns - b)\n[TEXT q=10]\nQ10 Largest - 9753\nsmallest - 3579\n9753\n+ 3579",
+  "latex": "File 1: Student19_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nQ1 242\n[/TEXT]\n[TEXT q=2]\nQ2 21\n[/TEXT]\n[TEXT q=3]\nQ3 5000\n[/TEXT]\n[TEXT q=4]\nQ4 It is greater than its neighbouring numbers\n[/TEXT]\n[TEXT q=5]\nQ5 200\n[/TEXT]\n[TEXT q=6]\nQ6\n[/TEXT]\n[TEXT q=7]\nQ7\n[/TEXT]\n[TEXT q=8]\nQ8\n[/TEXT]\n[DIAGRAM q=8]\nA horizontal number line with a left-pointing arrowhead at the left end and a right-pointing arrowhead at the right end. Seven vertical tick marks are visible along the line. Labels beneath the ticks appear to read, from left to right, 1000, 2000, 3000, 4000, 5000, 6000, and 7000. No shading or other diagram markings are visible.\n[/DIAGRAM]\n[TEXT q=9]\nQ9\nAns - b)\n[/TEXT]\n[TEXT q=10]\nQ10 Largest - 9753\nsmallest - 3579\n9753\n+ 3579\n[/TEXT]"
+}

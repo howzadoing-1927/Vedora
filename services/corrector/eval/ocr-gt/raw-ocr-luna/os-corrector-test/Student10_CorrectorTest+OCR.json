@@ -1,0 +1,10 @@
+{
+  "label": "Student10_CorrectorTest+OCR",
+  "paper": "os-corrector-test",
+  "sourcePdf": "Student10_CorrectorTest.pdf",
+  "deployment": "gpt-6-luna",
+  "pageCount": 1,
+  "confidence": 0.29,
+  "text": "File 1: Student10_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns 1) B - 242\n[/TEXT]\n[TEXT q=2]\nAns 2) B - 20\n[TEXT q=3]\nAns 3) B - 5000\n[TEXT q=4]\nAns 4) It is greater than its neighbouring number.\n[TEXT q=5]\nAns 5) B - 200\n[TEXT q=6]\nAns 6) [unclear] 82 [unclear] because [unclear] neighbouring numbers [unclear].\n[TEXT q=7]\nAns 7) a) \\(5 + 7 + 6 = 18\\)\nb) 18\n[TEXT q=8]\nAns 8) 1000, 2000, 3000, [unclear]\n[STRIKE][unclear][/STRIKE] 1000\n[TEXT q=9]\nAns 9) First we take 28 and [unclear] then [unclear].\n[TEXT q=10]\nAns 10) 9753\n- 3579\n4174",
+  "latex": "File 1: Student10_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns 1) B - 242\n[/TEXT]\n[TEXT q=2]\nAns 2) B - 20\n[/TEXT]\n[TEXT q=3]\nAns 3) B - 5000\n[/TEXT]\n[TEXT q=4]\nAns 4) It is greater than its neighbouring number.\n[/TEXT]\n[TEXT q=5]\nAns 5) B - 200\n[/TEXT]\n[TEXT q=6]\nAns 6) [unclear] 82 [unclear] because [unclear] neighbouring numbers [unclear].\n[/TEXT]\n[TEXT q=7]\nAns 7) a) \\(5 + 7 + 6 = 18\\)\nb) 18\n[/TEXT]\n[TEXT q=8]\nAns 8) 1000, 2000, 3000, [unclear]\n[STRIKE][unclear][/STRIKE] 1000\n[/TEXT]\n[TEXT q=9]\nAns 9) First we take 28 and [unclear] then [unclear].\n[/TEXT]\n[TEXT q=10]\nAns 10) 9753\n- 3579\n4174\n[/TEXT]"
+}

@@ -1,0 +1,10 @@
+{
+  "label": "Student16_CorrectorTest+OCR",
+  "paper": "os-corrector-test",
+  "sourcePdf": "Student16_CorrectorTest.pdf",
+  "deployment": "gpt-6-luna",
+  "pageCount": 1,
+  "confidence": 0.38,
+  "text": "File 1: Student16_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nQ1. Which of the following numbers is a palindrome?\nAns = \\(242\\)\n[/TEXT]\n[TEXT q=2]\nQ2. The digit sum of \\(849\\) is\nAns = \\(21\\)\n[TEXT q=3]\n3. Ans = \\(5000\\)\n[TEXT q=4]\n4. It is greater than its neighbouring numbers\n[TEXT q=5]\n5. Ans = \\(200\\)\n[TEXT q=6]\na) \\(82, 91\\)\nb) yes, \\(82\\)\n[TEXT q=7]\na) \\(5\\)\n\\(18\\)\nb) \\(18\\)\n[TEXT q=8]\na) \\(4{,}000, 6{,}000\\)\nb) \\(1{,}000\\)\n[TEXT q=9]\nAns = 9 \\(757\\)\nb) \\(757\\)\n[TEXT q=10]\nAns = 10 \\(2755\\)\nb) \\(3579\\)\nAns = 11 \\(3579\\)",
+  "latex": "File 1: Student16_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nQ1. Which of the following numbers is a palindrome?\nAns = \\(242\\)\n[/TEXT]\n[TEXT q=2]\nQ2. The digit sum of \\(849\\) is\nAns = \\(21\\)\n[/TEXT]\n[TEXT q=3]\n3. Ans = \\(5000\\)\n[/TEXT]\n[TEXT q=4]\n4. It is greater than its neighbouring numbers\n[/TEXT]\n[TEXT q=5]\n5. Ans = \\(200\\)\n[/TEXT]\n[TEXT q=6]\na) \\(82, 91\\)\nb) yes, \\(82\\)\n[/TEXT]\n[TEXT q=7]\na) \\(5\\)\n\\(18\\)\nb) \\(18\\)\n[/TEXT]\n[TEXT q=8]\na) \\(4{,}000, 6{,}000\\)\nb) \\(1{,}000\\)\n[/TEXT]\n[TEXT q=9]\nAns = 9 \\(757\\)\nb) \\(757\\)\n[/TEXT]\n[TEXT q=10]\nAns = 10 \\(2755\\)\nb) \\(3579\\)\nAns = 11 \\(3579\\)\n[/TEXT]"
+}

@@ -1,0 +1,10 @@
+{
+  "label": "Student18_CorrectorTest+OCR",
+  "paper": "os-corrector-test",
+  "sourcePdf": "Student18_CorrectorTest.pdf",
+  "deployment": "gpt-6-luna",
+  "pageCount": 1,
+  "confidence": 0.38,
+  "text": "File 1: Student18_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns 1 \\(242\\)\n[/TEXT]\n[TEXT q=2]\nAns 2 \\(21\\)\n[TEXT q=3]\nAns 3 \\(5000\\)\n[TEXT q=4]\nAns 4 It is greater than its neighbouring number(s)\n[TEXT q=5]\nAns 5 \\(200\\)\n[TEXT q=6]\nAns 6\na) \\(82, 9\\)\nb) 82 is\n[TEXT q=7]\nAns 7\na) \\(6\\)\n\\(7\\)\nb) \\(5\\)\n[TEXT q=8]\nAns 8\na) \\(1, 9, 0\\)\n[TEXT q=9]\nAns 9\na) \\(7337 = 7337, 5000\\)\nb) \\(1000\\)\n[TEXT q=10]\nAns 10\nb) \\(9753\\)\nc)\na) largest - \\(9753\\)\nb) smallest - \\(3579\\)\nc) \\(3332\\)\n[TEXT q=?]\nAns 11",
+  "latex": "File 1: Student18_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns 1 \\(242\\)\n[/TEXT]\n[TEXT q=2]\nAns 2 \\(21\\)\n[/TEXT]\n[TEXT q=3]\nAns 3 \\(5000\\)\n[/TEXT]\n[TEXT q=4]\nAns 4 It is greater than its neighbouring number(s)\n[/TEXT]\n[TEXT q=5]\nAns 5 \\(200\\)\n[/TEXT]\n[TEXT q=6]\nAns 6\na) \\(82, 9\\)\nb) 82 is\n[/TEXT]\n[TEXT q=7]\nAns 7\na) \\(6\\)\n\\(7\\)\nb) \\(5\\)\n[/TEXT]\n[TEXT q=8]\nAns 8\na) \\(1, 9, 0\\)\n[/TEXT]\n[TEXT q=9]\nAns 9\na) \\(7337 = 7337, 5000\\)\nb) \\(1000\\)\n[/TEXT]\n[TEXT q=10]\nAns 10\nb) \\(9753\\)\nc)\na) largest - \\(9753\\)\nb) smallest - \\(3579\\)\nc) \\(3332\\)\n[/TEXT]\n[TEXT q=?]\nAns 11\n[/TEXT]"
+}

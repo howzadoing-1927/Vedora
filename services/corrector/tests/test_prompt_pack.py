@@ -58,6 +58,23 @@ def test_prompts_for_selects_physics_pack_for_science_and_physics():
     assert "Do not mark this as if it were a mathematics paper" in physics.ai_marking
 
 
+def test_luna_prompt_replaces_the_mini_answer_sheet_prompt(monkeypatch):
+    from app.llm import settings
+
+    monkeypatch.setattr(settings, "math_ocr_deployment", "gpt-5.4-mini")
+    mini = _prompt_for_document_type("answer_sheet")
+    assert "TRANSCRIBE INK ONLY" in mini
+    assert "SOURCE OF TRUTH" not in mini
+    monkeypatch.setattr(settings, "math_ocr_deployment", "gpt-6-luna")
+    luna = _prompt_for_document_type("answer_sheet")
+    assert luna.startswith("You transcribe handwritten mathematics answer sheets")
+    assert "Do not wrap the entire document or block markers" in luna
+    assert "TRANSCRIBE INK ONLY" not in luna
+    assert _prompt_for_document_type("default").startswith("Convert this math image")
+    monkeypatch.setattr(settings, "math_ocr_deployment", "gpt-5.4-mini")
+    assert "TRANSCRIBE INK ONLY" in _prompt_for_document_type("answer_sheet")
+
+
 def test_question_paper_ocr_prompt_follows_subject():
     assert "math image" in _prompt_for_document_type("default")
     assert "physics question paper" in _prompt_for_document_type("default", subject="physics").lower()

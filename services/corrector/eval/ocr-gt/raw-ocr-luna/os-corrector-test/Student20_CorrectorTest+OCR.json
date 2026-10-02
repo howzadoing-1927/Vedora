@@ -1,0 +1,10 @@
+{
+  "label": "Student20_CorrectorTest+OCR",
+  "paper": "os-corrector-test",
+  "sourcePdf": "Student20_CorrectorTest.pdf",
+  "deployment": "gpt-6-luna",
+  "pageCount": 1,
+  "confidence": 0.56,
+  "text": "File 1: Student20_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns 1 242\n[/TEXT]\n[TEXT q=2]\nAns 2 21\n[TEXT q=3]\nAns 3 5,000\n[TEXT q=4]\nAns 4 it is greater than neighbouring numbers\n[TEXT q=5]\nAns 5 200\n[TEXT q=6]\nAns 6\n(a) 82, 91\n(b) 82\n[TEXT q=7]\nAns 7\n(a) 6\n+5\n18\n(b) 18 = 9\n[TEXT q=8]\nAns 8 4,000, 6,000\n(a) 4,000, 6,000\n(b) 1000 difference between\n[TEXT q=10]\nAns 10 9753\na 3579\nb 13332",
+  "latex": "File 1: Student20_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns 1 242\n[/TEXT]\n[TEXT q=2]\nAns 2 21\n[/TEXT]\n[TEXT q=3]\nAns 3 5,000\n[/TEXT]\n[TEXT q=4]\nAns 4 it is greater than neighbouring numbers\n[/TEXT]\n[TEXT q=5]\nAns 5 200\n[/TEXT]\n[TEXT q=6]\nAns 6\n(a) 82, 91\n(b) 82\n[/TEXT]\n[TEXT q=7]\nAns 7\n(a) 6\n+5\n+5\n18\n(b) 18 = 9\n[/TEXT]\n[TEXT q=8]\nAns 8 4,000, 6,000\n(a) 4,000, 6,000\n(b) 1000 difference between\n[/TEXT]\n[TEXT q=10]\nAns 10 9753\na 3579\nb 13332\n[/TEXT]"
+}

@@ -1,0 +1,10 @@
+{
+  "label": "Student23_CorrectorTest+OCR",
+  "paper": "os-corrector-test",
+  "sourcePdf": "Student23_CorrectorTest.pdf",
+  "deployment": "gpt-6-luna",
+  "pageCount": 1,
+  "confidence": 0.38,
+  "text": "File 1: Student23_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns-1 b) 242 ✓\n[/TEXT]\n[TEXT q=2]\nAns-2 c) 21 ✓\n[TEXT q=3]\nAns-3 b) 5000 ✓\n[TEXT q=4]\nAns 4 the number is greater than its neighbouring number (s)\n[TEXT q=5]\nAns-5 b) 200 ✓ c) 5,000 ✓\n[TEXT q=6]\nAns-6 94\n[TEXT q=8]\nAns-8 4,000\n[DIAGRAM q=8]\nA horizontal number-line-like line is drawn across the page, with several short vertical tick marks crossing it. Labels are written below the line, appearing to read from left to right: 1,000, 2,000, 3,000, 4,000, 5,000, 6,000, 7,000. The labels and tick marks are unevenly spaced. No arrows, shading, or other markings are visible.\n[/DIAGRAM]\n[TEXT q=9]\nAns-9 b) Write any two 3-digit number\n[TEXT q=10]\nsmallest number - 3,55,99\n9753\n13532\n[TEXT q=?]\n18 is a 9 3552",
+  "latex": "File 1: Student23_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns-1 b) 242 ✓\n[/TEXT]\n[TEXT q=2]\nAns-2 c) 21 ✓\n[/TEXT]\n[TEXT q=3]\nAns-3 b) 5000 ✓\n[/TEXT]\n[TEXT q=4]\nAns 4 the number is greater than its neighbouring number (s)\n[/TEXT]\n[TEXT q=5]\nAns-5 b) 200 ✓ c) 5,000 ✓\n[/TEXT]\n[TEXT q=6]\nAns-6 94\n[/TEXT]\n[TEXT q=8]\nAns-8 4,000\n[/TEXT]\n[DIAGRAM q=8]\nA horizontal number-line-like line is drawn across the page, with several short vertical tick marks crossing it. Labels are written below the line, appearing to read from left to right: 1,000, 2,000, 3,000, 4,000, 5,000, 6,000, 7,000. The labels and tick marks are unevenly spaced. No arrows, shading, or other markings are visible.\n[/DIAGRAM]\n[TEXT q=9]\nAns-9 b) Write any two 3-digit number\n[/TEXT]\n[TEXT q=10]\nsmallest number - 3,55,99\n9753\n13532\n[/TEXT]\n[TEXT q=?]\n18 is a 9 3552\n[/TEXT]"
+}

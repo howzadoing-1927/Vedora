@@ -1,0 +1,10 @@
+{
+  "label": "Student13_CorrectorTest+OCR",
+  "paper": "os-corrector-test",
+  "sourcePdf": "Student13_CorrectorTest.pdf",
+  "deployment": "gpt-6-luna",
+  "pageCount": 2,
+  "confidence": 0.48,
+  "text": "File 1: Student13_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nQ1\nA1 \\(242\\)\n[/TEXT]\n[TEXT q=2]\nQ2\nA2 [STRIKE]...[/STRIKE] \\(21\\)\n[TEXT q=3]\nQ3\nA3 [STRIKE]\\(5000\\)[ENDSTRIKE] \\(5,000\\)\n[TEXT q=4]\nQ4\nA4 it is greater than its neighbouring numbers\n[TEXT q=5]\nQ5\nA5 \\(200\\)\n[TEXT q=6]\nQ6\nA6 \\(82, 91\\)\n(b) because 82 is a greater than its neighbouring\n[TEXT q=7]\nQ7\nA7 (a) \\(8 - 9\\)\n(b) \\(18\\)\n[TEXT q=8]\nQ8\nA8 (a) \\(4,000, 6,000\\)\n(b) \\(1,000\\)\n[TEXT q=9]\nQ9\nA9 (a) \\(4,000, 6,000\\)\n(b) \\(100\\)\n\nFile 2: Student13_CorrectorTest-page-2-preprocessed.png\n[TEXT q=10]\nQ10\n(a) 9753\n(b) 3579\n(c) 8 between\n[/TEXT]\n[TEXT q=?]\nQ11",
+  "latex": "File 1: Student13_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nQ1\nA1 \\(242\\)\n[/TEXT]\n[TEXT q=2]\nQ2\nA2 [STRIKE]...[/STRIKE] \\(21\\)\n[/TEXT]\n[TEXT q=3]\nQ3\nA3 [STRIKE]\\(5000\\)[ENDSTRIKE] \\(5,000\\)\n[/TEXT]\n[TEXT q=4]\nQ4\nA4 it is greater than its neighbouring numbers\n[/TEXT]\n[TEXT q=5]\nQ5\nA5 \\(200\\)\n[/TEXT]\n[TEXT q=6]\nQ6\nA6 \\(82, 91\\)\n(b) because 82 is a greater than its neighbouring\n[/TEXT]\n[TEXT q=7]\nQ7\nA7 (a) \\(8 - 9\\)\n(b) \\(18\\)\n[/TEXT]\n[TEXT q=8]\nQ8\nA8 (a) \\(4,000, 6,000\\)\n(b) \\(1,000\\)\n[/TEXT]\n[TEXT q=9]\nQ9\nA9 (a) \\(4,000, 6,000\\)\n(b) \\(100\\)\n[/TEXT]\n\nFile 2: Student13_CorrectorTest-page-2-preprocessed.png\n[TEXT q=10]\nQ10\n(a) 9753\n(b) 3579\n(c) 8 between\n[/TEXT]\n[TEXT q=?]\nQ11\n[/TEXT]"
+}

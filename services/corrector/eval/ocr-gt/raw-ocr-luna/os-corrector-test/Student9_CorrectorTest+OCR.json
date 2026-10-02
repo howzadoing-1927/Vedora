@@ -1,0 +1,10 @@
+{
+  "label": "Student9_CorrectorTest+OCR",
+  "paper": "os-corrector-test",
+  "sourcePdf": "Student9_CorrectorTest.pdf",
+  "deployment": "gpt-6-luna",
+  "pageCount": 1,
+  "confidence": 0.68,
+  "text": "File 1: Student9_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns-1 [STRIKE]illegible[ENDSTRIKE] 242\n[/TEXT]\n[TEXT q=2]\nAns-2 21\n[TEXT q=3]\nAns-3 5,000\n[TEXT q=4]\nAns-4 it is greater than its neighbouring number(s)\n[TEXT q=5]\nAns-5 200\n[TEXT q=6]\nAns-6 \\(82 > 41\\) Supercell!\n[TEXT q=7]\nAns-7 \\(5+7+6=18\\)\n[DIAGRAM q=8]\nA horizontal number line with arrowheads pointing outward at both the left and right ends. Seven vertical tick marks cross the line. Beneath the ticks, from left to right, the labels read \\(1000\\), \\(2000\\), \\(3000\\), \\(4000\\), \\(5000\\), \\(6000\\), \\(7000\\). No other markings or shading are visible.\n[/DIAGRAM]\n[TEXT q=8]\nAns-8 [STRIKE]illegible[ENDSTRIKE] \\(6,7,4\\)",
+  "latex": "File 1: Student9_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns-1 [STRIKE]illegible[ENDSTRIKE] 242\n[/TEXT]\n[TEXT q=2]\nAns-2 21\n[/TEXT]\n[TEXT q=3]\nAns-3 5,000\n[/TEXT]\n[TEXT q=4]\nAns-4 it is greater than its neighbouring number(s)\n[/TEXT]\n[TEXT q=5]\nAns-5 200\n[/TEXT]\n[TEXT q=6]\nAns-6 \\(82 > 41\\) Supercell!\n[/TEXT]\n[TEXT q=7]\nAns-7 \\(5+7+6=18\\)\n[/TEXT]\n[DIAGRAM q=8]\nA horizontal number line with arrowheads pointing outward at both the left and right ends. Seven vertical tick marks cross the line. Beneath the ticks, from left to right, the labels read \\(1000\\), \\(2000\\), \\(3000\\), \\(4000\\), \\(5000\\), \\(6000\\), \\(7000\\). No other markings or shading are visible.\n[/DIAGRAM]\n[TEXT q=8]\nAns-8 [STRIKE]illegible[ENDSTRIKE] \\(6,7,4\\)\n[/TEXT]"
+}

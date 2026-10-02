@@ -1,0 +1,10 @@
+{
+  "label": "Student15_CorrectorTest+OCR",
+  "paper": "os-corrector-test",
+  "sourcePdf": "Student15_CorrectorTest.pdf",
+  "deployment": "gpt-6-luna",
+  "pageCount": 1,
+  "confidence": 0.53,
+  "text": "File 1: Student15_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns 1    b) 242\n[/TEXT]\n[TEXT q=2]\nAns 2    c) 21\n[TEXT q=3]\nAns 3    b) [STRIKE]5000[ENDSTRIKE]    [STRIKE]c) 6000[ENDSTRIKE]    b) 5,000\n[TEXT q=4]\nAns 4    if is greater than its neighbouring numbers\n[TEXT q=5]\nAns 5    c) 2000\n[TEXT q=6]\nAns 6    a) 82, 91\nb) 28, 82\n[TEXT q=7]\nAns 7    a) 5\nb) 1, 8\n[TEXT q=8]\nAns 8    a) 4,000, 6,000\nb) 1,000\n[TEXT q=9]\nAns 9    a) 7337 = 7337\nb) 757, 1,000\n[TEXT q=10]\nAns 10    a) 9753\nb) 3579\nc) 1",
+  "latex": "File 1: Student15_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns 1    b) 242\n[/TEXT]\n[TEXT q=2]\nAns 2    c) 21\n[/TEXT]\n[TEXT q=3]\nAns 3    b) [STRIKE]5000[ENDSTRIKE]    [STRIKE]c) 6000[ENDSTRIKE]    b) 5,000\n[/TEXT]\n[TEXT q=4]\nAns 4    if is greater than its neighbouring numbers\n[/TEXT]\n[TEXT q=5]\nAns 5    c) 2000\n[/TEXT]\n[TEXT q=6]\nAns 6    a) 82, 91\n        b) 28, 82\n[/TEXT]\n[TEXT q=7]\nAns 7    a) 5\n        b) 1, 8\n[/TEXT]\n[TEXT q=8]\nAns 8    a) 4,000, 6,000\n        b) 1,000\n[/TEXT]\n[TEXT q=9]\nAns 9    a) 7337 = 7337\n        b) 757, 1,000\n[/TEXT]\n[TEXT q=10]\nAns 10    a) 9753\n         b) 3579\n         c) 1\n[/TEXT]"
+}

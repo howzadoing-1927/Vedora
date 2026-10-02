@@ -1,0 +1,10 @@
+{
+  "label": "Student17_CorrectorTest+OCR",
+  "paper": "os-corrector-test",
+  "sourcePdf": "Student17_CorrectorTest.pdf",
+  "deployment": "gpt-6-luna",
+  "pageCount": 1,
+  "confidence": 0.53,
+  "text": "File 1: Student17_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns-1 b) 242\n[/TEXT]\n[TEXT q=2]\nAns-2 b) 21\n[TEXT q=3]\nAns-3 5000\n[TEXT q=4]\nAns 4 It is greater than its neighbouring number\n[TEXT q=5]\nAns-5 200\n[TEXT q=6]\nAns 6 82 27\n78 - 18\n[TEXT q=8]\nAns-8\n[DIAGRAM q=8]\nA long horizontal number line. A left-pointing arrowhead is visible at its left end. The line extends horizontally to the right, with number labels below it, from left to right: 100, 200, 300, 400, 500, 600. Tick marks are not clearly distinguishable. No other labels, shading, or measurements are visible.\n[/DIAGRAM]\n100\n[TEXT q=9]\nAns-9 write any two 3 digit\n[TEXT q=10]\nAns 10 Find the difference between the largest and the\nsmallest numbers.\nAns-1 which digit is the tallest among the four",
+  "latex": "File 1: Student17_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns-1 b) 242\n[/TEXT]\n[TEXT q=2]\nAns-2 b) 21\n[/TEXT]\n[TEXT q=3]\nAns-3 5000\n[/TEXT]\n[TEXT q=4]\nAns 4 It is greater than its neighbouring number\n[/TEXT]\n[TEXT q=5]\nAns-5 200\n[/TEXT]\n[TEXT q=6]\nAns 6 82 27\n78 - 18\n[/TEXT]\n[TEXT q=8]\nAns-8\n[/TEXT]\n[DIAGRAM q=8]\nA long horizontal number line. A left-pointing arrowhead is visible at its left end. The line extends horizontally to the right, with number labels below it, from left to right: 100, 200, 300, 400, 500, 600. Tick marks are not clearly distinguishable. No other labels, shading, or measurements are visible.\n[/DIAGRAM]\n[TEXT q=8]\n100\n[/TEXT]\n[TEXT q=9]\nAns-9 write any two 3 digit\n[/TEXT]\n[TEXT q=10]\nAns 10 Find the difference between the largest and the\nsmallest numbers.\n[/TEXT]\n[TEXT q=1]\nAns-1 which digit is the tallest among the four\n[/TEXT]"
+}

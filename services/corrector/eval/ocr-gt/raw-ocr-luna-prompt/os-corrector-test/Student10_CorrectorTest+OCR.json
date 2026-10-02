@@ -1,0 +1,10 @@
+{
+  "label": "Student10_CorrectorTest+OCR",
+  "paper": "os-corrector-test",
+  "sourcePdf": "Student10_CorrectorTest.pdf",
+  "deployment": "gpt-6-luna",
+  "pageCount": 1,
+  "confidence": 0.42,
+  "text": "File 1: Student10_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns 1) B - 242\n[/TEXT]\n[TEXT q=2]\nAns 2) B - 20\n[TEXT q=3]\nAns 3) B - 5,000\n[TEXT q=4]\nAns 4) It is greater than its neighbouring number(s)\n[TEXT q=5]\nAns 5) B - 200\n[TEXT q=6]\nAns 6) 82 - 81\n[TEXT q=7]\nAns 7) (a) 5 + 7 + 6 = 18\n(b) 8 + 1 = 9\n[TEXT q=8]\nAns 8) (a) 1,000  2,000  3,000  4,000\n(b) 1,000\n[TEXT q=9]\nAns 9) 7337 is a palindrome because it reads the same from both sides.\n(b) 757, 787\n(c) 28 + 82 = 110\n[TEXT q=10]\nAns 10) 9579\n- 3579\n4122",
+  "latex": "File 1: Student10_CorrectorTest-page-1-preprocessed.png\n\\text{[TEXT q=1]}\\\\\n\\text{Ans 1) B - 242}\\\\\n\\text{[/TEXT]}\\\\\n\\text{[TEXT q=2]}\\\\\n\\text{Ans 2) B - 20}\\\\\n\\text{[/TEXT]}\\\\\n\\text{[TEXT q=3]}\\\\\n\\text{Ans 3) B - 5,000}\\\\\n\\text{[/TEXT]}\\\\\n\\text{[TEXT q=4]}\\\\\n\\text{Ans 4) It is greater than its neighbouring number(s)}\\\\\n\\text{[/TEXT]}\\\\\n\\text{[TEXT q=5]}\\\\\n\\text{Ans 5) B - 200}\\\\\n\\text{[/TEXT]}\\\\\n\\text{[TEXT q=6]}\\\\\n\\text{Ans 6) }82-81\\\\\n\\text{[/TEXT]}\\\\\n\\text{[TEXT q=7]}\\\\\n\\text{Ans 7) (a) }5+7+6=18\\\\\n\\text{(b) }8+1=9\\\\\n\\text{[/TEXT]}\\\\\n\\text{[TEXT q=8]}\\\\\n\\text{Ans 8) (a) 1,000  2,000  3,000  4,000}\\\\\n\\text{(b) 1,000}\\\\\n\\text{[/TEXT]}\\\\\n\\text{[TEXT q=9]}\\\\\n\\text{Ans 9) 7337 is a palindrome because it reads the same from both sides.}\\\\\n\\text{(b) 757, 787}\\\\\n\\text{(c) }28+82=110\\\\\n\\text{[/TEXT]}\\\\\n\\text{[TEXT q=10]}\\\\\n\\text{Ans 10) 9579}\\\\\n-3579\\\\\n4122\\\\\n\\text{[/TEXT]}"
+}
