@@ -1,0 +1,9 @@
+{
+  "label": "Student10_CorrectorTest+OCR",
+  "paper": "os-corrector-test",
+  "sourcePdf": "Student10_CorrectorTest.pdf",
+  "pageCount": 1,
+  "confidence": null,
+  "text": "[TEXT q=1]Ans-1) B-2412[/TEXT]\n[TEXT q=2]Ans-2) D-22[/TEXT]\n[TEXT q=3]Ans (3) B-6,000[/TEXT]\n[TEXT q=4]Ans-4) C- it is greater than its neighbouring number[/TEXT]\n[TEXT q=5]Ans-5) B- [STRIKE]2,000[ENDSTRIKE] 200[/TEXT]\n[TEXT q=6]Ans 6) 82-91[/TEXT]\n[TEXT q=7]Ans 7) a) 18\nb) [STRIKE]5+4=9[ENDSTRIKE] 1+8=9[/TEXT]\n[TEXT q=8]Ans 8) a) 4000,6000\n[STRIKE]Ans 8)[ENDSTRIKE] b) 1000[/TEXT]\n[TEXT q=9]Ans-9) a) [STRIKE]find[ENDSTRIKE] write any two 3-digit plaindromes.[/TEXT]\n[TEXT q=10]Ans 10 8579\n- 8357\n4122[/TEXT]\n[TEXT q=11]Ans 11[/TEXT]",
+  "latex": "[TEXT q=1]Ans-1) B-2412[/TEXT]\n[TEXT q=2]Ans-2) D-22[/TEXT]\n[TEXT q=3]Ans (3) B-6,000[/TEXT]\n[TEXT q=4]Ans-4) C- it is greater than its neighbouring number[/TEXT]\n[TEXT q=5]Ans-5) B- [STRIKE]2,000[ENDSTRIKE] 200[/TEXT]\n[TEXT q=6]Ans 6) 82-91[/TEXT]\n[TEXT q=7]Ans 7) a) 18\nb) [STRIKE]5+4=9[ENDSTRIKE] 1+8=9[/TEXT]\n[TEXT q=8]Ans 8) a) 4000,6000\n[STRIKE]Ans 8)[ENDSTRIKE] b) 1000[/TEXT]\n[TEXT q=9]Ans-9) a) [STRIKE]find[ENDSTRIKE] write any two 3-digit plaindromes.[/TEXT]\n[TEXT q=10]Ans 10 8579\n- 8357\n4122[/TEXT]\n[TEXT q=11]Ans 11[/TEXT]"
+}

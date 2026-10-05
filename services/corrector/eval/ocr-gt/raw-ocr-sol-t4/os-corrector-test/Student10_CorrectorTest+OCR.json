@@ -1,0 +1,9 @@
+{
+  "label": "Student10_CorrectorTest+OCR",
+  "paper": "os-corrector-test",
+  "sourcePdf": "Student10_CorrectorTest.pdf",
+  "pageCount": 1,
+  "confidence": 0.77,
+  "text": "File 1: Student10_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns -1) B - \\(242\\)\n[/TEXT]\n[TEXT q=2]\nAns 2)- D - \\(22\\)\n[TEXT q=3]\nAns(3) B - \\(5,000\\)\n[TEXT q=4]\nAns-4) B - it is greater than its neighbouring number\n[TEXT q=5]\nAns-5) B - \\([STRIKE]2,000[ENDSTRIKE]\\) \\(200\\)\n[TEXT q=6]\nAns 6) \\(82 - 91\\)\n[TEXT q=7]\nAns7)a) \\(18\\)\nb) \\([STRIKE]5+4=9[ENDSTRIKE]\\) \\(1+8=9\\)\n[TEXT q=8]\nAns8)a) \\(4000, 6000\\)\n[STRIKE]Ans9)[ENDSTRIKE] b) \\(1000\\)\n[TEXT q=9]\nAns-9)b) [STRIKE]find[ENDSTRIKE] write any two 3-digit plaindromes.\n[TEXT q=10]\nAns10\n\\[\\begin{array}{r}\n[unclear]579 \\\\\n-5357 \\\\\n\\hline\n4122\n\\end{array}\\]\n[TEXT q=11]\nAns11",
+  "latex": "File 1: Student10_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns -1) B - \\(242\\)\n[/TEXT]\n[TEXT q=2]\nAns 2)- D - \\(22\\)\n[/TEXT]\n[TEXT q=3]\nAns(3) B - \\(5,000\\)\n[/TEXT]\n[TEXT q=4]\nAns-4) B - it is greater than its neighbouring number\n[/TEXT]\n[TEXT q=5]\nAns-5) B - \\([STRIKE]2,000[ENDSTRIKE]\\) \\(200\\)\n[/TEXT]\n[TEXT q=6]\nAns 6) \\(82 - 91\\)\n[/TEXT]\n[TEXT q=7]\nAns7)a) \\(18\\)\nb) \\([STRIKE]5+4=9[ENDSTRIKE]\\) \\(1+8=9\\)\n[/TEXT]\n[TEXT q=8]\nAns8)a) \\(4000, 6000\\)\n[STRIKE]Ans9)[ENDSTRIKE] b) \\(1000\\)\n[/TEXT]\n[TEXT q=9]\nAns-9)b) [STRIKE]find[ENDSTRIKE] write any two 3-digit plaindromes.\n[/TEXT]\n[TEXT q=10]\nAns10\n\\[\\begin{array}{r}\n[unclear]579 \\\\\n-5357 \\\\\n\\hline\n4122\n\\end{array}\\]\n[/TEXT]\n[TEXT q=11]\nAns11\n[/TEXT]"
+}

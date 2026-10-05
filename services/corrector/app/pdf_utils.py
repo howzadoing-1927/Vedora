@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 # Match figure_recovery rasterization so OCR / crops share similar fidelity.
 PDF_RENDER_DPI = max(72, int(os.getenv("ANSWER_SHEET_PDF_DPI", "150")))
-MAX_RENDER_LONG_EDGE = 2048
+MAX_RENDER_LONG_EDGE = max(512, int(os.getenv("ANSWER_SHEET_MAX_LONG_EDGE", "2048")))
 
 
 class PdfCannotOpenError(Exception):
