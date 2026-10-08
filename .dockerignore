@@ -50,6 +50,9 @@ server/*.log
 server/.env*
 server/data
 
+# Corrector development bench. The marking service does not import it.
+services/corrector/eval
+
 # Heavy assets used by data-extraction pipelines (huge MathPix outputs, PDFs)
 server/scripts/ncert-pdf-extract
 **/*.pdf

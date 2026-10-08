@@ -322,6 +322,7 @@ def _paper_bbox_crop(bgr: np.ndarray) -> tuple[np.ndarray, bool, tuple[int, int,
     y0 = max(0, y0 + inset_y)
     x1 = min(w, x1 - inset_x)
     y1 = min(h, y1 - inset_y)
+    x0, y0, x1, y1 = _expand_box_to_writing((x0, y0, x1, y1), _writing_on_page(bgr), w, h)
     if x1 - x0 < 64 or y1 - y0 < 64:
         return bgr, False, None
     if (x1 - x0) >= w and (y1 - y0) >= h:
@@ -330,11 +331,54 @@ def _paper_bbox_crop(bgr: np.ndarray) -> tuple[np.ndarray, bool, tuple[int, int,
     return bgr[y0:y1, x0:x1], True, (x0, y0, x1, y1)
 
 
+def _writing_on_page(bgr: np.ndarray) -> np.ndarray:
+    """Dark strokes that sit on the light sheet. A dark table around it is not writing."""
+    hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
+    paper = ((hsv[:, :, 2] > 90) & (hsv[:, :, 1] < 100)).astype(np.uint8)
+    page = cv2.dilate(paper, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    return (gray < 90) & (page > 0)
+
+
+def _quad_omits_writing(quad: np.ndarray, writing: np.ndarray) -> bool:
+    """True when the outline would drop a real stroke, not a speckle."""
+    total = int(writing.sum())
+    if total == 0:
+        return False
+    cover = np.zeros(writing.shape, dtype=np.uint8)
+    cv2.fillPoly(cover, [np.round(quad).astype(np.int32)], 1)
+    outside = int((writing & (cover == 0)).sum())
+    return outside >= max(40, int(0.005 * total))
+
+
+def _expand_box_to_writing(
+    box: tuple[int, int, int, int],
+    writing: np.ndarray,
+    width: int,
+    height: int,
+) -> tuple[int, int, int, int]:
+    ys, xs = np.where(writing)
+    if len(xs) == 0:
+        return box
+    x0, y0, x1, y1 = box
+    return (
+        max(0, min(x0, int(xs.min()))),
+        max(0, min(y0, int(ys.min()))),
+        min(width, max(x1, int(xs.max()) + 1)),
+        min(height, max(y1, int(ys.max()) + 1)),
+    )
+
+
 def _extract_page(bgr: np.ndarray) -> tuple[np.ndarray, str, dict[str, Any]]:
     """Rectify the sheet: perspective warp when trustworthy, else paper crop."""
+    writing = _writing_on_page(bgr)
     try:
         quad = _detect_page_quad(bgr)
-        if quad is not None and _quad_corners_visible(quad, bgr.shape[:2]):
+        if (
+            quad is not None
+            and _quad_corners_visible(quad, bgr.shape[:2])
+            and not _quad_omits_writing(quad, writing)
+        ):
             warped = _warp_page(bgr, quad)
             # Sanity: warped page should not be tiny vs source.
             if warped.size > 0 and min(warped.shape[:2]) >= 64:

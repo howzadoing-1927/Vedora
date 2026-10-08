@@ -255,6 +255,19 @@ def test_preprocess_crops_dark_surroundings():
     assert float(np.median(ring)) > 200
 
 
+def test_preprocess_keeps_a_last_line():
+    """A dark stroke on the last row must survive warp and paper cropping."""
+    page = _ruled_page(width=900, height=1100, margin=80)
+    cv2.rectangle(page, (40, page.shape[0] - 14), (page.shape[1] - 40, page.shape[0] - 3), (180, 40, 30), -1)
+
+    result = preprocess_student_image(_png_bytes(page))
+    decoded = _decode(result.png_bytes)
+    bottom = decoded[int(decoded.shape[0] * 0.82) :, :, :]
+    blue = bottom[:, :, 0].astype(np.int16)
+    red = bottom[:, :, 2].astype(np.int16)
+    assert int(((blue - red) > 30).sum()) > 100
+
+
 def test_endpoint_returns_downloadable_png():
     page = _ruled_page()
     client = TestClient(app)

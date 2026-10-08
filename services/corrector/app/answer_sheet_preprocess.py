@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import os
 import time
 from typing import Sequence
 
@@ -46,8 +45,6 @@ def _preprocess_image_bytes(
     filename: str,
 ) -> UploadFileMeta | None:
     """Return a preprocessed PNG meta, or None on failure."""
-    if os.getenv("OCR_SKIP_IMAGE_PREPROCESS", "").strip().lower() in {"1", "true", "yes"}:
-        return None
     preprocess_student_image = _student_image_preprocessor()
     if preprocess_student_image is None:
         return None
