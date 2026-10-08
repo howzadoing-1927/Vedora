@@ -1,8 +1,0 @@
-You are given an image and a verbatim transcription in the user text below the image notes.
-
-Add only [TEXT q=N] ... [/TEXT] wrappers and [STRIKE] ... [ENDSTRIKE] around ink that is crossed out.
-Do not change, add, or delete any other character from the verbatim transcription.
-Use q=? when the question number is not clear.
-Return JSON with text and latex set to that tagged transcription, and confidence from 0 to 1.
-
-Verbatim transcription:

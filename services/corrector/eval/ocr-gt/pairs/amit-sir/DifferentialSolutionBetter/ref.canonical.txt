@@ -3,7 +3,7 @@ File 1: DifferentialSolutionBetter-page-1-preprocessed.png
 Solution
 Q1 x = a cos^3 t y = a sin^3 t
 dx/dt = 3a cos^2 t sin t dy/dt = 3a sin^2 t cos t
-dy/dx = \frac{3a sin^2 t cos t}{3a cos^2 t sin t} = tan t
+dy/dx = \frac{[STRIKE]3a[ENDSTRIKE] sin^{[STRIKE]2[ENDSTRIKE]} t [STRIKE]cos t[ENDSTRIKE]}{[STRIKE]3a[ENDSTRIKE] cos^{[STRIKE]2[ENDSTRIKE]} t [STRIKE]sin t[ENDSTRIKE]} = tan t
 at t = 3\pi/4
 dy/dx = tan 3\pi/4 = tan(\pi - \pi/4) = -tan \pi/4
 = -1
@@ -50,9 +50,9 @@ D.B.s
 \frac{y}{x} = \log(\frac{x}{a+bx})
 \frac{y}{x} = \log x - \log(a+bx)
 D.B.s
-\frac{x\frac{dy}{dx}-y}{x^{[STRIKE]2[ENDSTRIKE]}}
+\frac{x\frac{dy}{dx}-y}{x^{2}}
 =
-\frac{a+[STRIKE]bx[ENDSTRIKE]-[STRIKE]bx[ENDSTRIKE]}{[STRIKE]x[ENDSTRIKE](a+bx)}
+\frac{a+[STRIKE]b[ENDSTRIKE]x-[STRIKE]b[ENDSTRIKE]x}{x(a+bx)}
 File 4: DifferentialSolutionBetter-page-4-preprocessed.png
 x\frac{dy}{dx}-y=\frac{ax}{a+bx}
 [/TEXT]
@@ -73,7 +73,7 @@ x = \sqrt{a^{sin^-1 t}} \qquad y = \sqrt{a^{cos^-1 t}}\\
 S.B.S\\
 x^2 = a^{sin^-1 t} -(1)\\
 2x\frac{dx}{dt} = a^{sin^-1 t}\ loga . \frac{1}{\sqrt{1-t^2}}\\
-2x\frac{dx}{dt} = \frac{x^2 loga}{\sqrt{1-t^2}}\ (\text{using eq. }(1))\\
+2[STRIKE]x[ENDSTRIKE]\frac{dx}{dt} = \frac{x^{[STRIKE]2[ENDSTRIKE]}\ loga}{\sqrt{1-t^2}}\ (\text{using eq. }(1))\\
 \frac{dx}{dt} = \frac{x\ loga}{2\sqrt{1-t^2}}\\
 Now y = \sqrt{a^{cos^-1 t}}\\
 S.B.S\\

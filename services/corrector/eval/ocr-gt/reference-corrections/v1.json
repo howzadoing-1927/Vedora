@@ -1,0 +1,55 @@
+{
+  "version": "reference-corrections-1",
+  "corrections": [
+    {
+      "paper": "amit-sir",
+      "sheet": "DifferentialSolutionBetter",
+      "question": null,
+      "page": 5,
+      "original": "y^[STRIKE]2[ENDSTRIKE]",
+      "corrected": "y^{[STRIKE]2[ENDSTRIKE]}",
+      "location": "Differential Solution Better, page 5, outside [TEXT q=5], in 2[STRIKE]y[ENDSTRIKE]\\frac{dy}{dt} = -\\frac{y^[STRIKE]2[ENDSTRIKE]\\ loga}{\\sqrt{1-t^2}}",
+      "explanation": "On the page the exponent 2 is crossed out. The human transcription kept that struck 2, but wrote the superscript without braces, so a TeX reader binds ^ to the following bracket. The braces only mark the exponent boundary. The struck 2, the struck coefficient y, and the rest of the line stay as transcribed. This line is not inside a [TEXT] block, so it is uncovered student text and is not attached to question 5."
+    },
+    {
+      "paper": "os-corrector-test",
+      "sheet": "Student10_CorrectorTest",
+      "question": "9",
+      "page": 1,
+      "original": "Ans 9) b) find write any two 3-digit palindromes",
+      "corrected": "Ans 9) b) [STRIKE]find[ENDSTRIKE] write any two 3-digit palindromes",
+      "location": "Student 10, question 9, the word find before write any two 3-digit palindromes",
+      "explanation": "The stroke is on find. The editor left that word live. The spelling palindromes is unchanged."
+    },
+    {
+      "paper": "amit-sir",
+      "sheet": "DifferentialSolutionBetter",
+      "question": "1",
+      "page": 1,
+      "original": "dy/dx = \\frac{3a sin^2 t cos t}{3a cos^2 t sin t} = tan t",
+      "corrected": "dy/dx = \\frac{[STRIKE]3a[ENDSTRIKE] sin^{[STRIKE]2[ENDSTRIKE]} t [STRIKE]cos t[ENDSTRIKE]}{[STRIKE]3a[ENDSTRIKE] cos^{[STRIKE]2[ENDSTRIKE]} t [STRIKE]sin t[ENDSTRIKE]} = tan t",
+      "location": "Differential Solution Better, question 1, the dy/dx quotient",
+      "explanation": "The factors 3a, both exponents 2, cos t, and sin t are struck on the page. The reference had left them live. Sol marked those strokes."
+    },
+    {
+      "paper": "amit-sir",
+      "sheet": "DifferentialSolutionBetter",
+      "question": "4",
+      "page": 3,
+      "original": "\\frac{x\\frac{dy}{dx}-y}{x^{[STRIKE]2[ENDSTRIKE]}} = \\frac{a+[STRIKE]bx[ENDSTRIKE]-[STRIKE]bx[ENDSTRIKE]}{[STRIKE]x[ENDSTRIKE](a+bx)}",
+      "corrected": "\\frac{x\\frac{dy}{dx}-y}{x^{2}} = \\frac{a+[STRIKE]b[ENDSTRIKE]x-[STRIKE]b[ENDSTRIKE]x}{x(a+bx)}",
+      "location": "Differential Solution Better, question 4, the cancelled line after D.B.S",
+      "explanation": "The strokes are through the letter b in each bx. The exponent 2 and the leading x of the denominator are live. The reference had struck bx, the 2, and that x. Sol's narrower strikes match the page. D.B.S above this line stays in the reference; Sol omitted it."
+    },
+    {
+      "paper": "amit-sir",
+      "sheet": "DifferentialSolutionBetter",
+      "question": "5",
+      "page": 5,
+      "original": "2x\\frac{dx}{dt} = \\frac{x^2 loga}{\\sqrt{1-t^2}}",
+      "corrected": "2[STRIKE]x[ENDSTRIKE]\\frac{dx}{dt} = \\frac{x^{[STRIKE]2[ENDSTRIKE]}\\ loga}{\\sqrt{1-t^2}}",
+      "location": "Differential Solution Better, question 5, the dx/dt line that cites equation 1",
+      "explanation": "The x in 2x and the exponent 2 on x are struck. The reference had left them live. Sol marked both strokes. The y and the exponent 2 on the matching dy/dt line were already struck in the reference."
+    }
+  ]
+}

@@ -26,7 +26,7 @@ Ans 8) a) 4000, 6000
 b) 1000
 [/TEXT]
 [TEXT q=9]
-Ans 9) b) find write any two 3-digit palindromes
+Ans 9) b) [STRIKE]find[ENDSTRIKE] write any two 3-digit palindromes
 [/TEXT]
 [TEXT q=10]
 Ans10
