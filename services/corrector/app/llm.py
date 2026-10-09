@@ -253,12 +253,16 @@ def get_llm_for(
     return client
 
 
+# Question-paper vision stays on mini. Answer-sheet OCR is MATH_OCR_DEPLOYMENT,
+# which may be a different model (gpt-6.1-sol) without taking these calls with it.
+QUESTION_PAPER_OCR_DEPLOYMENT = "gpt-5.4-mini"
+
+
 def diagram_describe_deployment() -> tuple[str, str]:
     """(deployment, api_version) for publish-time figure captions.
 
-    DIAGRAM_DESCRIBE_DEPLOYMENT wins; otherwise the vision/OCR deployment, which
-    is the strongest image-capable model normally provisioned. Its API version
-    differs from the chat one, so the pair always travels together.
+    DIAGRAM_DESCRIBE_DEPLOYMENT wins. Otherwise captions stay on gpt-5.4-mini,
+    even when answer-sheet OCR uses another deployment.
     """
     explicit = settings.diagram_describe_deployment.strip()
     if explicit:
@@ -267,10 +271,7 @@ def diagram_describe_deployment() -> tuple[str, str]:
             or settings.azure_openai_api_version
         )
         return explicit, version
-    vision = settings.math_ocr_deployment.strip()
-    if vision:
-        return vision, settings.math_ocr_azure_api_version
-    return settings.azure_openai_deployment, settings.azure_openai_api_version
+    return QUESTION_PAPER_OCR_DEPLOYMENT, settings.math_ocr_azure_api_version
 
 
 def solver_deployment() -> tuple[str, str]:

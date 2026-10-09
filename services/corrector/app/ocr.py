@@ -15,7 +15,7 @@ import httpx
 from pydantic import ValidationError
 
 from app.concurrency_limits import clamp_int
-from app.llm import get_ocr_config, settings
+from app.llm import QUESTION_PAPER_OCR_DEPLOYMENT, get_ocr_config, settings
 from app.prompt_pack import prompts_for
 from app.schemas import OcrAggregate, OcrFileResult, OcrResult, UploadFileMeta
 from app.trace import get_trace_label, write_trace
@@ -572,6 +572,8 @@ async def ocr_single_file(
     prompt: str | None = None,
 ) -> OcrFileResult:
     config = get_ocr_config()
+    if document_type != "answer_sheet":
+        config = {**config, "deployment": QUESTION_PAPER_OCR_DEPLOYMENT}
     endpoint = config["endpoint"]
     api_version = config["api_version"]
     url = f"{endpoint}/openai/v1/responses?api-version={api_version}"

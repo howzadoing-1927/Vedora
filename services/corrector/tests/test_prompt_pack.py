@@ -77,7 +77,10 @@ def test_sol_prompt_replaces_the_mini_answer_sheet_prompt(monkeypatch):
     assert "TRANSCRIBE INK ONLY" in _prompt_for_document_type("answer_sheet")
 
 
-def test_question_paper_ocr_prompt_follows_subject():
+def test_question_paper_ocr_prompt_follows_subject(monkeypatch):
+    from app.llm import settings
+
+    monkeypatch.setattr(settings, "math_ocr_deployment", "gpt-5.4-mini")
     assert "math image" in _prompt_for_document_type("default")
     assert "physics question paper" in _prompt_for_document_type("default", subject="physics").lower()
     physics_sheet = _prompt_for_document_type("answer_sheet", subject="physics")
