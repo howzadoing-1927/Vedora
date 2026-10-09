@@ -6,6 +6,24 @@
   white-space: pre-wrap;
 }
 
+/* Drawn line, not text-decoration: KaTeX atoms are inline-blocks and skip decoration. */
+.math-strike {
+  position: relative;
+  display: inline-block;
+  vertical-align: baseline;
+}
+
+.math-strike::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: 55%;
+  border-top: 1.5px solid currentColor;
+  pointer-events: none;
+}
+
 .math-text--block {
   display: block;
   min-width: 0;

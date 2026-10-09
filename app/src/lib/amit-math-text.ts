@@ -153,6 +153,54 @@ export function repairDerivativeShorthands(text: string): string {
     .replace(/\bd\s*\(([^)]+)\)\s*\/\s*d([a-zA-Z])\b/g, '\\frac{d($1)}{d$2}')
 }
 
+/**
+ * Turn prose `\\` into a newline. Leave row breaks inside delimited math and
+ * inside `\begin{...}...\end{...}` alone.
+ */
+function replaceProseLineBreaks(text: string): string {
+  let out = ''
+  let i = 0
+  while (i < text.length) {
+    const protectedSpan = protectedMathSpan(text, i)
+    if (protectedSpan) {
+      out += protectedSpan.text
+      i = protectedSpan.end
+      continue
+    }
+    if (text.startsWith('\\\\', i) && !'()[]'.includes(text[i + 2] ?? '')) {
+      out += '\n'
+      i += 2
+      continue
+    }
+    out += text[i]
+    i += 1
+  }
+  return out
+}
+
+function protectedMathSpan(text: string, index: number): { text: string; end: number } | null {
+  if (text.startsWith('\\[', index)) return takeDelimited(text, index, '\\[', '\\]')
+  if (text.startsWith('\\(', index)) return takeDelimited(text, index, '\\(', '\\)')
+  if (text.startsWith('$$', index)) {
+    const end = text.indexOf('$$', index + 2)
+    if (end >= 0) return { text: text.slice(index, end + 2), end: end + 2 }
+  }
+  if (text[index] === '$' && text[index + 1] !== '$') {
+    const end = text.indexOf('$', index + 1)
+    if (end > index) return { text: text.slice(index, end + 1), end: end + 1 }
+  }
+  const begin = /^\\begin\{([a-zA-Z*]+)\}/.exec(text.slice(index))
+  if (begin) {
+    const endTag = `\\end{${begin[1]}}`
+    const end = text.indexOf(endTag, index + begin[0].length)
+    if (end >= 0) {
+      const stop = end + endTag.length
+      return { text: text.slice(index, stop), end: stop }
+    }
+  }
+  return null
+}
+
 /** Normalize OCR / JSON escaped delimiters before rendering. */
 export function normalizeMathDelimiters(text: string): string {
   const withDelimiters = text
@@ -169,10 +217,9 @@ export function normalizeMathDelimiters(text: string): string {
 
   return repairInvalidLatexCommands(
     repairTrailingDelimiters(
-      withDerivatives
-        // Treat a remaining double slash as an OCR line break. Delimiter escapes
-        // were normalized above, so valid \( \) and \[ \] pairs are unaffected.
-        .replace(/\\\\(?![()[\]])/g, '\n'),
+      // A double slash in prose is a line break. Inside \( \), \[ \], or
+      // \begin...\end it is a row break and must stay.
+      replaceProseLineBreaks(withDerivatives),
     ),
   )
     // Solver write-ups often end a prose line with a lone LaTeX `\` line-break.
@@ -574,6 +621,8 @@ function lineHasMathDelimiters(line: string): boolean {
 /** Repairs inside an existing math segment (content without delimiters). */
 export function repairMathSegment(content: string): string {
   if (!content.trim()) return content
+  // Strike markup is already valid KaTeX. The brace balancer treats \htmlClass groups as broken.
+  if (content.includes('\\htmlClass{math-strike}')) return content
   let result = stripInnerMathDelimiters(content)
   result = repairMathSegmentTrailingBackslashes(result)
   result = repairStrayTextBraces(result)

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import katex from 'katex'
 import {
+  normalizeMathDelimiters,
   prepareMathText,
   splitMathSegments,
   unwrapNestedMathWrappers,
@@ -244,6 +245,20 @@ describe('prepareMathText — unclosed display wrapping one inline equation', ()
     assert.equal(countDelim(out, '\\['), countDelim(out, '\\]'), `unbalanced display: ${out}`)
     assert.equal(countDelim(out, '\\('), countDelim(out, '\\)'), `unbalanced inline: ${out}`)
     assertPreparedMathRenders(validateAndRepairPreparedText(out), 'parametric dy/dx')
+  })
+})
+
+describe('normalizeMathDelimiters — row breaks', () => {
+  it('keeps \\\\ inside an aligned display span', () => {
+    const input = String.raw`\[\begin{aligned}y &= 1\\&\quad + 2\end{aligned}\]`
+    const out = normalizeMathDelimiters(input)
+    assert.match(out, /\\&/)
+    assert.equal(out.includes('\n'), false)
+  })
+
+  it('still turns a prose line break into a newline', () => {
+    const out = normalizeMathDelimiters(String.raw`line one\\line two`)
+    assert.equal(out, 'line one\nline two')
   })
 })
 

@@ -496,6 +496,32 @@ function tryConsumeLatexTable(
   return { prefix, table, suffix, nextIndex: j + 1 };
 }
 
+/** Parse a complete array/tabular, or rows that only have a closing \\end. */
+export function parseLatexTableBlock(block: string): DisplayTable | null {
+  let src = block.trim().replace(/^(?:\\\[|\$\$)\s*/, '').replace(/(?:\\\]|\$\$)\s*$/, '')
+  const beginAt = src.search(/\\begin\{(?:tabular\*?|array)\}/)
+  if (beginAt >= 0) {
+    const envName = src.slice(beginAt).match(/^\\begin\{(tabular\*?|array)\}/)?.[1]
+    if (envName) {
+      const endRe = new RegExp(`\\\\end\\{${envName.replace('*', '\\*')}\\}`)
+      const endMatch = endRe.exec(src.slice(beginAt))
+      if (endMatch && endMatch.index != null) {
+        const env = src.slice(beginAt, beginAt + endMatch.index + endMatch[0].length)
+        const parsed = parseLatexTableEnv(env)
+        if (parsed) return parsed
+      }
+    }
+  }
+  const body = src.replace(/\\end\{(?:array|tabular\*?)\}\s*$/, '')
+  const rows = parseLatexRows(body)
+  if (!tableRowsOk(rows)) return null
+  return { rows, headerRow: rowLooksLikeHeader(rows[0]) }
+}
+
+function tableRowsOk(rows: string[][]): boolean {
+  return rows.length >= 2 && rows.some((row) => row.length >= 1)
+}
+
 function parseLatexTableEnv(env: string): DisplayTable | null {
   const begin = env.match(/^\\begin\{(tabular\*?|array)\}/);
   if (!begin) return null;
@@ -525,7 +551,7 @@ function parseLatexTableEnv(env: string): DisplayTable | null {
   if (!endMatch || endMatch.index == null) return null;
   const body = env.slice(i, endMatch.index);
   const rows = parseLatexRows(body);
-  if (rows.length < 2 || (rows[0]?.length ?? 0) < 2) return null;
+  if (!tableRowsOk(rows)) return null;
   return { rows, headerRow: rowLooksLikeHeader(rows[0]) };
 }
 

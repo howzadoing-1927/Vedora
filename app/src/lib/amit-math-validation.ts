@@ -10,6 +10,7 @@ import {
   splitMathSegments,
 } from './amit-math-text.ts'
 import { plainReportText } from '../reports/reportText.ts'
+import { katexTrustsStrikeMarkup } from './strike-spans.ts'
 
 function tryRenderLatex(content: string, display: boolean): boolean {
   try {
@@ -17,6 +18,7 @@ function tryRenderLatex(content: string, display: boolean): boolean {
       displayMode: display,
       throwOnError: true,
       strict: 'ignore',
+      trust: katexTrustsStrikeMarkup,
     })
     return true
   } catch {
