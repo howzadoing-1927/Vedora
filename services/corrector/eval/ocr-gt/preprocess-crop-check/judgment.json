@@ -1,0 +1,386 @@
+[
+  {
+    "sheet": "better",
+    "page": 3,
+    "oldMode": "paper_bbox_crop",
+    "newMode": "paper_bbox_crop",
+    "missing": [],
+    "gained": []
+  },
+  {
+    "sheet": "better",
+    "page": 4,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [],
+    "gained": [
+      "(xfracdydx-y=fracaxa+bx) \u2460",
+      "[xfracd^2ydx^2+ fracdydx - fracdydx =frac(a+bx)a-axb(a+bx)^2]"
+    ]
+  },
+  {
+    "sheet": "better",
+    "page": 5,
+    "oldMode": "paper_bbox_crop",
+    "newMode": "paper_bbox_crop",
+    "missing": [],
+    "gained": []
+  },
+  {
+    "sheet": "better",
+    "page": 6,
+    "oldMode": "paper_bbox_crop",
+    "newMode": "paper_bbox_crop",
+    "missing": [],
+    "gained": []
+  },
+  {
+    "sheet": "better",
+    "page": 8,
+    "oldMode": "paper_bbox_crop",
+    "newMode": "paper_bbox_crop",
+    "missing": [],
+    "gained": []
+  },
+  {
+    "sheet": "worse",
+    "page": 3,
+    "oldMode": "paper_bbox_crop",
+    "newMode": "paper_bbox_crop",
+    "missing": [],
+    "gained": []
+  },
+  {
+    "sheet": "worse",
+    "page": 4,
+    "oldMode": "paper_bbox_crop",
+    "newMode": "paper_bbox_crop",
+    "missing": [
+      "a tall curved bracket runs along the left and bottom of the three right-side rough-calculation lines."
+    ],
+    "gained": []
+  },
+  {
+    "sheet": "class10",
+    "page": 1,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [],
+    "gained": []
+  },
+  {
+    "sheet": "class10",
+    "page": 2,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [],
+    "gained": [
+      "[curved mark overlapping the answer label.]"
+    ]
+  },
+  {
+    "sheet": "class10",
+    "page": 3,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [
+      "triangle abc, with a at the top, b at the bottom left, and c at the bottom right. d is on ab and e is on ac. a line joins d to e.",
+      "angle arcs at d are labelled 3 above de and 1 below de. angle arcs at e are labelled 4 above de and 2 below de. an angle arc at b is labelled 5, and an angle arc at c is labelled 6."
+    ],
+    "gained": [
+      "triangle abc, with a at the top, b at the lower left and c at the lower right. d is on ab and e is on ac. a horizontal segment joins d to e. angle arcs at d are labelled 3 above de and 1 below de. angle arcs at e are labelled 4 above de and 2 below de. the angle at b is marked with an arc and labelled 5; the angle at c is marked with an arc and labelled 6. a blue diagonal stroke extends from below and left of b toward the region near d. red curved strokes appear to the left of the triangle.",
+      "as, (angle 1 = angle 2), eq\u207f \u2461 = eq\u207f \u2462 and (angle 3 = angle 4) \u2014 \u2463"
+    ]
+  },
+  {
+    "sheet": "class10",
+    "page": 4,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [],
+    "gained": []
+  },
+  {
+    "sheet": "class10",
+    "page": 5,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [
+      "(102x+101y=305)",
+      "(101x+102y=304)",
+      "(phantom102-qquad -qquad -)",
+      "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500",
+      "(x-y=1) - eq\u207f \u2462",
+      "(102x+101y=305)",
+      "(203x+203y= 90 609)"
+    ],
+    "gained": [
+      "beginarrayrrrrr",
+      "102x & + & 101y & = & 305",
+      "101x & + & 102y & = & 304",
+      "- & & - & & -hline",
+      "x & - & y & = & 1",
+      "101x & + & 102y & = & 304hline",
+      "203x & + & 203y & = & 90 609hline",
+      "or (x + y = 3) \u2212 eq\u207f \u2463"
+    ]
+  },
+  {
+    "sheet": "class10",
+    "page": 8,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [
+      "((because (a-b)^2 =)",
+      "(a^2+b^2-2ab))",
+      "(8x-8y = 16)"
+    ],
+    "gained": []
+  },
+  {
+    "sheet": "class10",
+    "page": 9,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [],
+    "gained": []
+  },
+  {
+    "sheet": "class10",
+    "page": 10,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [],
+    "gained": []
+  },
+  {
+    "sheet": "class10",
+    "page": 11,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [
+      "a circle with o marked inside, p on the upper-right circumference and q on the lower-right circumference. op and pq are solid segments; oq is dashed. two lines through p and q meet at t to the right and extend a little beyond p and q. an angle arc between op and pq at p is labelled (15^circ). an angle arc at t is labelled (theta).",
+      "[red tick across the line]",
+      "[red tick across the work]",
+      "[red tick across the boxed work]"
+    ],
+    "gained": [
+      "a circle with o marked inside, p at the upper right and q at the lower right. lines from p and q meet at t to the right, and extend a short distance beyond p and q to the left. a solid segment joins o to p, a dashed segment joins o to q, and a solid segment joins p to q. an angle arc between op and pq is labelled (15^circ). an angle arc at t between tp and tq is labelled (theta).",
+      "the final expression is boxed. red tick-shaped marks run across the triangle angle-sum work, the quadrilateral angle-sum work, and the boxed final expression."
+    ]
+  },
+  {
+    "sheet": "class10",
+    "page": 12,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [],
+    "gained": []
+  },
+  {
+    "sheet": "class10",
+    "page": 13,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [
+      "[tick across the first two lines; tick below the final line.]",
+      "[tick to the left of this line.]"
+    ],
+    "gained": []
+  },
+  {
+    "sheet": "class10",
+    "page": 14,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [],
+    "gained": [
+      "(= frac258). [red tick]"
+    ]
+  },
+  {
+    "sheet": "class10",
+    "page": 15,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [],
+    "gained": [
+      "(= k [8x^2 + 30x + 25]) where (k = frac18)."
+    ]
+  },
+  {
+    "sheet": "class10",
+    "page": 19,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [
+      "a four-sided figure with (a(6,1)) at the upper left, (b(p,2)) at the upper right, (c(9,4)) at the lower right, and (d(7,q)) at the lower left. all four sides are drawn. diagonals (ac) and (bd) cross inside the figure, labelled (o) and ((x,y)). a tick is drawn to the left of the figure."
+    ],
+    "gained": [
+      "(15 = 7+p) (boxedp = 8)"
+    ]
+  },
+  {
+    "sheet": "class10",
+    "page": 21,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [
+      "ci. | (f_i) | (cf_i)",
+      "(0-2) | (10) | (10)",
+      "(60 = 100-2p)"
+    ],
+    "gained": [
+      "(cf=10+p) (60=100-2p)",
+      "(fracn2=60) (2p=40)"
+    ]
+  },
+  {
+    "sheet": "class10",
+    "page": 22,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [
+      "(20 + q = 45)",
+      "(boxedq = 25)",
+      "(4(p^2 + 1 + 2p) - 4p^2 geq 0)",
+      "(((a + b)^2 = a^2 + b^2 + 2ab))",
+      "(8p + 4 geq 0).",
+      "(2p + 1 geq 0)"
+    ],
+    "gained": [
+      "(4(p^2+1+2p)-4p^2geq0) (((a+b)^2=a^2+b^2+2ab))",
+      "(pgeqfrac-12)"
+    ]
+  },
+  {
+    "sheet": "class10",
+    "page": 24,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [
+      "a pencil-shaped figure with a long central section, an oval at each end of that section, and pointed ends joined to the ovals by sloping lines. a double-headed arrow above the right pointed end is labelled (2.8mathrmmm). a double-headed arrow below the figure is labelled (105.6mathrmmm). a separate upward-pointing arrow is drawn to the left.",
+      "(= 100mathrmmm)."
+    ],
+    "gained": [
+      "a horizontal pencil outline with pointed ends, two oval boundaries, and upper and lower connecting lines. a double-ended arrow above the right pointed end is labelled (2.8text mm). a double-ended arrow below the pencil is labelled (105.6text mm). an upward arrow is drawn at the left margin below ans34.",
+      "(= 100text mm.)"
+    ]
+  },
+  {
+    "sheet": "class10",
+    "page": 25,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [
+      "(0.3) written above each cancelled (2.1).",
+      "(= 1366.2mathrm,mm^2) [boxed]",
+      "a tick extends below and to the right of the boxed result.",
+      "a cube drawn with a front face and a receding top and right face. an oval is drawn across the top. two sloping lines descend from the sides of the oval to a point near the bottom of the front face. a horizontal double-ended arrow above the cube is labelled (2r). a horizontal double-ended arrow across the oval is labelled (14). a vertical double-ended arrow to the left is labelled (14). a vertical double-ended arrow to the right is labelled (h).",
+      "(1) [circled]",
+      "(0) [circled]"
+    ],
+    "gained": [
+      "(= boxed1366.2text mm^2)",
+      "a cube drawn in perspective, with an oval on its top face. lines descend from the oval's left and right edges to a point near the bottom of the front face. a horizontal double-headed arrow across the oval is labelled (14). a horizontal double-headed arrow above the cube is labelled (2r). a vertical double-headed arrow at the left is labelled (14). a vertical double-headed arrow at the right is labelled (h)."
+    ]
+  },
+  {
+    "sheet": "class10",
+    "page": 26,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [
+      "[beginarrayr14times14hline5614timeshline196endarray]",
+      "[beginarrayr14times7hline98endarray]",
+      "[beginarrayr196times14hline784196timeshline2744endarray]",
+      "[beginarrayr98times22hline196196timeshline2156endarray]",
+      "[beginarrayr196times6hline1176endarray]",
+      "[beginarrayr718.663);2156-21hline5-3hline26-24hline202endarray]",
+      "[beginarrayr2744718.66hline2025.34endarray]",
+      "[beginarrayr13338.8154hline1848endarray]"
+    ],
+    "gained": [
+      "(-21downarrow)",
+      "(-3downarrow)",
+      "(-24downarrow)"
+    ]
+  },
+  {
+    "sheet": "class10",
+    "page": 27,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [],
+    "gained": [
+      "(ii) (a_8 = a + 7d) (a_4 = a + 3d)",
+      "(= 400 + 53.2) (= 400 + 22.8)",
+      "[two long check marks across the work in part (ii).]"
+    ]
+  },
+  {
+    "sheet": "class10",
+    "page": 28,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [],
+    "gained": [
+      "(circled (2))",
+      "(circled (1)) (83 )",
+      "(circled (1)) (838)"
+    ]
+  },
+  {
+    "sheet": "class10",
+    "page": 30,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [
+      "triangle abc with a at the lower left, b at the upper right and c at the lower right. ab is slanted, ac is horizontal and bc is vertical. d is marked on bc near c with a short horizontal stroke. an angle arc at a is labelled (60^circ). ac is labelled (80sqrt3).",
+      "red check marks extend across the working near (80times3 = bc) and (bc=240mathrmm), beside (bc-dc), beside (182mathrmm)., and across the final height statement."
+    ],
+    "gained": [
+      "triangle abc: a at the left, b at the upper right, c at the lower right. lines ab, bc and ac are drawn. d is marked on bc with a short transverse stroke. an angle arc at a is labelled (60^circ). ac is labelled (80sqrt3).",
+      "(= 240 - 58)"
+    ]
+  },
+  {
+    "sheet": "class10",
+    "page": 31,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [
+      "a semicircle with horizontal diameter ab and o marked on ab. p is on the upper arc. solid segments ap and pb and a dashed segment op are drawn. an angle arc at a is labelled (30^circ). an angle arc at b is labelled (60^circ).",
+      "rw [double underline]"
+    ],
+    "gained": [
+      "a semicircle with a horizontal diameter ab. o is marked on ab. p is marked at the top of the semicircle. lines ap and pb are drawn, and a dashed line joins o to p. angle arcs at a and b are labelled (30^circ) and (60^circ) respectively.",
+      "[beginarrayr22 times5hline110endarray]",
+      "(= 180mathrmm)"
+    ]
+  },
+  {
+    "sheet": "class10",
+    "page": 32,
+    "oldMode": "page_warp",
+    "newMode": "paper_bbox_crop",
+    "missing": [
+      "a semicircle above a horizontal line from a to b, with o marked below the line between them. p is marked on the upper arc. solid lines join a to p and p to b. a dashed line joins o to p. an angle arc at o on the a side is labelled (120^circ). iii is written between the arc and ap. ap extends beyond a and p. two long diagonal strokes cross the drawing and extend into the writing below.",
+      "a semicircle above a horizontal line from a to b. o is marked below the line between a and b. p is marked on the upper arc. lines join a to p, o to p, and p to b. an angle arc between op and ob is labelled (60^circ). i is written between pb and the arc."
+    ],
+    "gained": [
+      "a semicircular arc runs from a to b, with p on the arc near the top. a straight baseline joins a and b, with o marked below it. lines join a to p and p to b. a dashed line joins o to p. an angle arc at o is labelled (120^circ). iii is written between the arc and ap. long diagonal strokes cross the drawing and extend beyond it.",
+      "a semicircular arc runs from a to b, with p on the arc near the top. a straight baseline joins a to b, with o marked below it. lines join a to p, o to p, and p to b. an angle arc between op and ob is labelled (60^circ). i is written between pb and the arc.",
+      "a tick is drawn below this line.",
+      "ticks are drawn across \u201cpart i\u201d and below the final expression."
+    ]
+  },
+  {
+    "sheet": "student10",
+    "page": 1,
+    "oldMode": "paper_bbox_crop",
+    "newMode": "crop_skipped",
+    "missing": [],
+    "gained": []
+  }
+]

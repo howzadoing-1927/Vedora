@@ -1,0 +1,8 @@
+{
+  "sheet": "better",
+  "page": 6,
+  "confidence": 0.9,
+  "deployment": "gpt-6.1-sol",
+  "oldMode": "paper_bbox_crop",
+  "newMode": "paper_bbox_crop"
+}

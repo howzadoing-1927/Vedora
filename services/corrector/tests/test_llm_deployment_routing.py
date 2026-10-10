@@ -126,8 +126,8 @@ def test_solver_deployment_uses_explicit_override(monkeypatch):
     assert solver_deployment() == ("gpt-5.4", "2025-01-01-preview")
 
 
-def test_solver_deployment_empty_falls_back_to_gpt_54_mini(monkeypatch):
+def test_solver_deployment_empty_falls_back_to_gpt_6_luna(monkeypatch):
     monkeypatch.setattr(settings, "solver_deployment", "  ")
     monkeypatch.setattr(settings, "solver_api_version", "")
     monkeypatch.setattr(settings, "azure_openai_api_version", "2024-08-01-preview")
-    assert solver_deployment() == ("gpt-5.4-mini", "2024-08-01-preview")
+    assert solver_deployment() == ("gpt-6-luna", "2024-08-01-preview")

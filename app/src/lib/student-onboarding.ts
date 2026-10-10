@@ -34,6 +34,15 @@ export function needsSeniorStream(gradeLevel: OnboardingGradeLevel | '' | null |
   return gradeLevel === 'CLASS_11' || gradeLevel === 'CLASS_12';
 }
 
+/** Individual study account for the class chosen at signup. */
+export function individualStudyPath(gradeLevel?: string | null): string {
+  const match = gradeLevel?.match(/(\d{1,2})/);
+  const classLevel = match ? String(Number(match[1])) : '';
+  if (classLevel === '10' || classLevel === '12') return `/app/study/${classLevel}/maths`;
+  if (classLevel) return `/app/study/${classLevel}`;
+  return '/app/study';
+}
+
 export function parseOnboardingGradeLevel(value: unknown): OnboardingGradeLevel | '' {
   return ONBOARDING_GRADE_LEVELS.includes(value as OnboardingGradeLevel)
     ? (value as OnboardingGradeLevel)

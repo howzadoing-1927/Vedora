@@ -1,0 +1,38 @@
+{
+  "deployment": "gpt-6.1-sol",
+  "page": "/Users/prakharagarwal/matheomycopy/services/corrector/eval/ocr-gt/best-sol-pack/Student10_CorrectorTest/pages/page-01-Student10_CorrectorTest-page-1-preprocessed.png",
+  "page_sha256": "0c1cbcf411ca92e04ad8a64344e8a06ce344a22b6a580e2e3affc684f5216f03",
+  "page_size": [
+    1429,
+    2048
+  ],
+  "crop_box": {
+    "left": 20,
+    "top": 1300,
+    "right": 480,
+    "bottom": 1500
+  },
+  "crop_adjusted": false,
+  "crop_sha256": "26174c57eb0f6b46f534cef2cc27e9aeb22aef49ab0ab3bc3f8b6b36c358cf6d",
+  "prompt_sha256": {
+    "A": "c44d2f3b240631d9c175898bc233bf4bdb4cc9b5164851a3d8a15ce0370eeae5",
+    "B": "dda161b1bc08a681de697b10e44b0a19c437454fd28e3228a8c8bd6849845f31",
+    "C": "c44d2f3b240631d9c175898bc233bf4bdb4cc9b5164851a3d8a15ce0370eeae5",
+    "D": "7c874fc5e26e8211c9ce56cb1c51ac1de38ad4b4092c0c2201de73b79ea487bc"
+  },
+  "order": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "A",
+    "B",
+    "C",
+    "D",
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "note": "Crop bounds were not moved. Q10 label, minus, three rows, and bar are inside the box."
+}

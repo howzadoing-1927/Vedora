@@ -1,4 +1,4 @@
-import { formatTrialEndDate, useStudentAccess } from '../../lib/student-access';
+import { formatTrialCountdown, useStudentAccess } from '../../lib/student-access';
 import './student-access.css';
 
 export function StudentAccessBanner() {
@@ -7,7 +7,7 @@ export function StudentAccessBanner() {
   if (showTrialDate && trialEndsAt) {
     return (
       <p className="student-access-note" role="status">
-        {`Free access ends on ${formatTrialEndDate(trialEndsAt)}.`}
+        {formatTrialCountdown(trialEndsAt)}
       </p>
     );
   }

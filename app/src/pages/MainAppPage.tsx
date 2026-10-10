@@ -21,6 +21,7 @@ import JoinClassPage from './JoinClassPage';
 import { HubLayout } from '../components/student/HubLayout';
 import { StudentSettingsScreen } from '../components/student/StudentSettingsScreen';
 import { StudentClassRoutes, StudentHomeEntry } from './student/StudentAppRoutes';
+import StudyRoutes from './student/StudyArea';
 import { StudentAwareScreen, StudentOnlyRedirect } from './student/StudentRouteGuards';
 import '../styles/student-shell.css';
 
@@ -48,6 +49,7 @@ export default function MainAppPage() {
           <div className="mathema-stage">
             <Routes>
               <Route index element={<StudentHomeEntry />} />
+              <Route path="study/*" element={<StudyRoutes />} />
               <Route path="classes" element={<Navigate to="/app" replace />} />
               <Route path="classes/:classId/*" element={<StudentClassRoutes />} />
               <Route path="learn/*" element={<Navigate to="/app" replace />} />

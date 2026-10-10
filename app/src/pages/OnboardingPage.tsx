@@ -23,6 +23,7 @@ import { track } from '../lib/analytics';
 import type { Lang } from '../lib/i18n';
 import { captureSchoolOnboardingFromSearch, clearSchoolOnboardingMode } from '../lib/onboarding-mode';
 import {
+  individualStudyPath,
   needsSeniorStream,
   ONBOARDING_GRADE_LABELS,
   ONBOARDING_GRADE_LEVELS,
@@ -316,7 +317,10 @@ export default function OnboardingPage() {
     if (access && refresh) {
       await establishSession(access, refresh);
     }
-    navigate(nextRole === 'TEACHER' ? '/app/teacher' : '/app', { replace: true });
+    navigate(
+      nextRole === 'TEACHER' ? '/app/teacher' : individualStudyPath(gradeLevel),
+      { replace: true },
+    );
   }
 
   const stepHero =

@@ -23,6 +23,7 @@
     "prisma:migrate": "cross-env PRISMA_SKIP_ENGINE_CHECK=1 prisma migrate dev",
     "prisma:studio": "cross-env PRISMA_SKIP_ENGINE_CHECK=1 prisma studio",
     "db:seed": "ts-node prisma/seed.ts",
+    "pyq:solve": "ts-node scripts/solve-pyq-papers.ts",
     "db:seed-teacher-demo": "cross-env PRISMA_SKIP_ENGINE_CHECK=1 ts-node prisma/seed-teacher-demo.ts",
     "db:seed-student-dev": "cross-env PRISMA_SKIP_ENGINE_CHECK=1 ts-node prisma/seed-student-dev.ts",
     "db:seed-local": "cross-env PRISMA_SKIP_ENGINE_CHECK=1 ts-node prisma/seed-local-setup.ts",

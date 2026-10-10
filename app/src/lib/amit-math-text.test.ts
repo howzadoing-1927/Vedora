@@ -11,6 +11,7 @@ import {
   splitMathSegments,
   unwrapNestedMathWrappers,
 } from './amit-math-text.ts'
+import { layoutCorrectorMath } from './corrector-math-layout.ts'
 import { validateAndRepairPreparedText } from './amit-math-validation.ts'
 import { stripSolutionLeak } from './strip-solution-leak.ts'
 
@@ -259,6 +260,36 @@ describe('normalizeMathDelimiters — row breaks', () => {
   it('still turns a prose line break into a newline', () => {
     const out = normalizeMathDelimiters(String.raw`line one\\line two`)
     assert.equal(out, 'line one\nline two')
+  })
+})
+
+describe('prepareMathText — assertion-reason choices', () => {
+  const optionA = 'Both (A) and (R) are true and (R) is the correct explanation of (A).'
+  const optionB = 'Both (A) and (R) are true, but (R) is not the correct explanation of (A).'
+
+  for (const sentence of [optionA, optionB]) {
+    it(`keeps spaces in ${sentence.slice(0, 42)}`, () => {
+      const parts = layoutCorrectorMath(sentence, 'inline')
+      const drawn = parts.map((part) => part.text).join('')
+      assert.equal(drawn.includes('\\qquad'), false, drawn)
+      assert.match(drawn, /and \(R\) are true/)
+      assert.match(drawn, /explanation of \(A\)/)
+    })
+  }
+
+  it('keeps Attempt either (a) or (b) as a sentence', () => {
+    const parts = layoutCorrectorMath('Attempt either (a) or (b).', 'block')
+    const drawn = parts.map((part) => part.text).join('')
+    assert.equal(drawn.includes('\\qquad'), false, drawn)
+    assert.match(drawn, /Attempt either/)
+    assert.match(drawn, /\(a\) or \(b\)/)
+  })
+
+  it('still splits a row of different choice letters', () => {
+    const out = prepareMathText('(a) 2 (b) 4', 'inline')
+    assert.match(out, /\\qquad/)
+    assert.match(out, /\(a\)/)
+    assert.match(out, /\(b\)/)
   })
 })
 

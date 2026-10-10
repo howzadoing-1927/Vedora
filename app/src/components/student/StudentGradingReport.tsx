@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, X } from 'lucide-react';
 import AuthBlobImage from '../AuthBlobImage';
 import CorrectorMathText from '../CorrectorMathText';
@@ -140,6 +141,7 @@ function ModelSolutionSection({
   const [doubtPending, setDoubtPending] = useState(false);
   const [doubtError, setDoubtError] = useState<string | null>(null);
   const cardRef = useRef<HTMLElement | null>(null);
+  const solutionBodyRef = useRef<HTMLDivElement | null>(null);
   const buttonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const { readOnly } = useStudentAccess();
   const activeThread = activeConcept ? threads[activeConcept] : undefined;
@@ -147,6 +149,7 @@ function ModelSolutionSection({
 
   useEffect(() => {
     if (!open) return undefined;
+    solutionBodyRef.current?.scrollTo({ top: 0 });
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
     };
@@ -262,7 +265,9 @@ function ModelSolutionSection({
         Solution
       </button>
 
-      {open ? (
+      {open ? createPortal(
+        <div className="edvera-main-app">
+        <div className="corrector-report">
         <div
           aria-labelledby={titleId}
           aria-modal="true"
@@ -286,7 +291,7 @@ function ModelSolutionSection({
               </button>
             </div>
 
-            <div className="model-solution-modal__body">
+            <div className="model-solution-modal__body" ref={solutionBodyRef}>
               <SolutionWithConcepts
                 activeConcept={showConceptCard ? activeConcept : null}
                 buttonRefs={buttonRefs}
@@ -389,6 +394,9 @@ function ModelSolutionSection({
             </div>
           </div>
         </div>
+        </div>
+        </div>,
+        document.body,
       ) : null}
     </section>
   );

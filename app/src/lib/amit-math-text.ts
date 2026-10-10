@@ -264,7 +264,6 @@ const BARE_TRIG_RE =
   /(?<!\\)\b(sin|cos|tan|cot|sec|cosec|csc)(?![a-zA-Z])\s*(\(|([a-zA-Z])(?![a-zA-Z]))/gi
 const STRAY_TEXT_BRACE_RE = /\\text\{([^{}]*)\}\s*\}/g
 const MCQ_TEXT_LABEL_RE = /\\text\{[a-dA-D]\}/
-const MCQ_PAREN_LABEL_RE = /\([a-dA-D]\)/gi
 const DOLLAR_INLINE_RE = /(?<!\$)\$(?!\$)([^$\n]+?)\$(?!\$)/g
 const TRIG_N_RE = /(?<!\\)\b(sin|cos|tan|cot|sec|cosec|csc)\s+n\b/gi
 const TRIG_PI_WORD_RE = /(?<!\\)\b(sin|cos|tan|cot|sec|cosec|csc)\s+pi\b/gi
@@ -523,9 +522,12 @@ export function repairStrayTextBraces(line: string): string {
 }
 
 function looksLikeMcqRow(content: string): boolean {
+  if (/\battempt\s+either\b/i.test(content)) return false
   if (MCQ_TEXT_LABEL_RE.test(content)) return true
-  const parenLabels = content.match(MCQ_PAREN_LABEL_RE) ?? []
-  return parenLabels.length >= 2
+  const letters = new Set(
+    [...content.matchAll(/\(([a-dA-D])\)/g)].map((match) => match[1].toLowerCase()),
+  )
+  return letters.size >= 2
 }
 
 function splitMcqParts(content: string): string[] | null {

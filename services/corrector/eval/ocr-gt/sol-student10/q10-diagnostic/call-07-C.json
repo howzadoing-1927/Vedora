@@ -1,0 +1,207 @@
+{
+  "started_at": "2026-10-06T13:46:21Z",
+  "settings": {
+    "deployment": "gpt-6.1-sol",
+    "reasoning_effort": "medium",
+    "max_output_tokens": 16384,
+    "temperature": null,
+    "image_detail": null,
+    "image_order": "text_then_image",
+    "output_format": "json_object"
+  },
+  "latency_s": 12.775,
+  "http_status": 200,
+  "raw_response": {
+    "id": "resp_0b0eeedba541b045006ac4fbaeb9ec819497076cdf4b989c84",
+    "object": "response",
+    "created_at": 1791294382,
+    "status": "completed",
+    "background": false,
+    "completed_at": 1791294394,
+    "content_filters": [
+      {
+        "blocked": false,
+        "source_type": "prompt",
+        "content_filter_raw": [],
+        "content_filter_results": {
+          "hate": {
+            "filtered": false,
+            "severity": "safe"
+          },
+          "sexual": {
+            "filtered": false,
+            "severity": "safe"
+          },
+          "violence": {
+            "filtered": false,
+            "severity": "safe"
+          },
+          "self_harm": {
+            "filtered": false,
+            "severity": "safe"
+          },
+          "jailbreak": {
+            "detected": false,
+            "filtered": false
+          }
+        },
+        "content_filter_offsets": {
+          "start_offset": 0,
+          "end_offset": 8996,
+          "check_offset": 0
+        }
+      },
+      {
+        "blocked": false,
+        "source_type": "completion",
+        "content_filter_raw": [],
+        "content_filter_results": {
+          "protected_material_code": {
+            "detected": false,
+            "filtered": false
+          },
+          "protected_material_text": {
+            "detected": false,
+            "filtered": false
+          },
+          "hate": {
+            "filtered": false,
+            "severity": "safe"
+          },
+          "sexual": {
+            "filtered": false,
+            "severity": "safe"
+          },
+          "violence": {
+            "filtered": false,
+            "severity": "safe"
+          },
+          "self_harm": {
+            "filtered": false,
+            "severity": "safe"
+          }
+        },
+        "content_filter_offsets": {
+          "start_offset": 0,
+          "end_offset": 1588,
+          "check_offset": 0
+        }
+      }
+    ],
+    "error": null,
+    "frequency_penalty": 0.0,
+    "incomplete_details": null,
+    "instructions": null,
+    "max_output_tokens": 16384,
+    "max_tool_calls": null,
+    "model": "gpt-6.1-sol",
+    "moderation": null,
+    "output": [
+      {
+        "id": "rs_0b0eeedba541b045006ac4fbb12b688194b5959b5aaa7b60e4",
+        "type": "reasoning",
+        "content": [],
+        "encrypted_content": "gAAAAABqxPu6oDK9RuctWwZmdR2XSZi5ZfiW266_sdlsx9vODTC12pvQ-na-NfA5nsDXsUwnTjvivnX97iK8gpVMlQuNFMlbZFWnK0KCdJNSiUW7BbbwCq7BeezAnYEuZxXN104yq03e5AFW-2QEfP8BWbns7d-LnJLsjicEXLsFXuwNAX1ynkGsqcHO5TO5LZ5w6ku1cvfD-Dw0WKrHA7zBDx3H8OqFXpi8bRHYI8DjuSF0aXkQf6hlMzz1WhQ7b6tvQaHdNeFEUBicEGnDsxK8bR-PUUc_adRRO2u47rIvVrDcFzxBxxyyiMvB3xnbspwgmJczHduqc1O84ld-meqmJcz9baeAK0TlN7fQ5rTsV4Du9kdKRLCtALUFksYao51w6MbQN1kK3Hg772fwz0JgCte10CG6QXgjdABlh9WNCPBtoi41YVEat9TmpI7MbgyGMjzdKQtZdCuiCjOXaF_PSo9dOp0SuyM8WNK2_VFsdCNIJcs__GCKZnlp441q4B8Q6nhOVNCMAxUR7_KYoNWDOGWmAEuvsZdVwGVAwaYcxTSwfZBnQ7WXM2wpZ39pOIGMquXiu5VoPPcM8ckrb9nrNRdv0mz_aW2k1u9SiobnPbwg90G03mz8qjmGoxFucpcsmMfzhLu1-vYl0YpUAuuLXDYzCpoqyrnIyrvhTVcQRZQMY5vziNoIFHVTPUyfyNXV0kQZJvQZ8v5VLOKIQUia8PO2GbXVK0WegEfVST8-tNIrkBNcBvflQvT237iXOlkK2BBlqMMH-jXmsbhYK6KP3-TpfD_lpp6SAc4OooS87JU3F5wVNpDlYE-I73q7Gu2q-YSmg6RWGRvml_gwesOT0sJ_yt0LNaNnG0kCBUmyoCWvSqX3WsTA7VlYR-iPpMdRV9FjWbVBvS7K9hhbK3DHzEvpUq-5SkwUAo2yqmVyiYlsgMhNax6xPvRRIivVT_PfDAUp0hMvEtWjE3sUWCUQk97uAvtd9ZDmzwvBhtSN5Ok551r804BkYOgMMNBh03ksRfkkRoLVdhEnWiwEbsbH1NxWTrIztMVOEYmKJj4ICxqZ2gd15_DDCXVzq9e1bBoJwSUxCKvP2GyPOWrBfhnY_v5uRv8OSWFC2bSXFzt9sxppNI8ioywy6H2IQ-jA0YPj4ApIzi8o_b4nmRKLgYiLA6SyEwqiawtB0pmynBC5d5RRD7ZE_yo5-4dA4yAeRKakyI93rQK2aiujtJZnILFP7pCRlm_TLgOpu6MgDOSPwCsRuLqUsPN_66gdW2Y3xG5k0Lyrh7ICQuYex7ApCHxIvZGv1rHFfMDKIIVdTeX_ZHrMjICyDBtEEa5YXGR5F5dx1frnNipVPiFfmviFC_v2bkc1aGNUuc86YJkXPP2pU9-GyV1K6NeV_NU8s_wpBkiceLZ09Fh9Svvee0sDZZKRnyqOd5EomNYOYIcEklSJc7iXGn5Gav8om_TYTE8S99mGik_nYV4Iys3aWZgE8MDdwEg7290GFYqYitUxozIgDecKBh3Ix12nLLuX-8pLdOi_YQtQMp--YUUvqnroLUzbojzZ1TEmdKzIM6ju9UXsvSHybt9dxFCML7Ytng5M7tWrVjR1JDxOBpU5faSTuij2odQNpOvCMuygDFXt-MSmKB51NxaTd6u-NARhrUS6EyE-14PfCRm_1tKby32HyYGIoJTGB7lfcvKVSPzuOZIfD6atZAH1zU8DwoeNQNpKIp_DFnT4-dA4OdOHC1RG1ek-BamO8ciJqLNd2Xt8W0jGxIQrbnijqslF_hzX6GjXynhuNYWUQ0dHeQ4JOWVld2hHw-BCHCtAGEmbNVyGecjaubDhcFsiYVlr-0MAXWl1QcivcZo6u-0CX9Iykdiwq8Fx67QvKxR8Ge1hV834YHD07N43it0RJl7UoKfvtdNxjZHtQrjcnSFc_rU4mGFGk7AU4EViAe8MF_IZEQE2XYJ5Oh5yUtTeVkXzHBIHNQIs2v6yeEa13qXjD6MyUPX0mJRdZ_wnZ9WeTgyzeqAfrNGwbXKRiHjxfMADPAD1Qf9-2L_M-N6QMmDcckTZJZxPxJd_6FhaoOjIsgHI0rWHc5QC_U5Rgqx2I0hOu0GqUWaTlLxkMsaETxKcmeUwFKjO-f4Xtc0wBJKPjVGz5s33oj9S_VIyQHhJBtDjkW_gRxlVuI_CHGaPtQX_0FcRHqAWZsReycN0eQeOGrSroQ5Nv0gPHknZG55KpFIJ9vluc-_D-IsKayd_9B58ok6oFvBsqOLQKKHLHBwIg1cKZ8n6IO4FXpmwi-6fHGet--f0fnBIMtc8xNOzBCptFKntpoIgi30TS4Ezr31x1p9GKxm1S5v2D2U6RO-sutYzrI7plgGLAKseYXkgNJdF94jvmUTBiBgZTT6-0JqH7UmVZV91p0xUkVVEgmxnOL84kUlHwJmVkB0heYLv8kUaMNCPmGLBdgqCZwAiZb0RQxw7knVZispvxeEO9xc-tbsU6nk8Pa8KwExfkcVg4QMpNAehC02TpwcrZqNta1Zgm2B9c9WX3b90NLyRQ8lk2YxriB1vikW_St3ARKMkptZd2HQtgMKwhdSXzeMh_XrJ449pPhrnS4k-REemaUduOJ2iOICIF3LPtudquBln4E1si92e2WGT9wSeaN6Y15O89X_bOcTm_IPKqLEZQeLrtvT2Hpld3wkGTBRzbcunbNaO20wmSsen7MMCaob55ybcMdrfYqNq6m76qZN0M6sr-q8QFGdQBDn8DRPf7DA8AfgJmAwR9ofaDA1SUXvOvnjsH3NlrCaVqRtZLxeVgI7gaqwg4rSA0Kgbwf1QAfO9GEx1BssAkVUWkETXVVtljRAYQYX1fRGqrKHdgTFJ6tKvhKCJo_PEQVEskav5QWHRY4AK",
+        "summary": []
+      },
+      {
+        "id": "msg_0b0eeedba541b045006ac4fbb95d04819496bb3ba691c43fbe",
+        "type": "message",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "annotations": [],
+            "logprobs": [],
+            "text": "{\n  \"text\": \"[TEXT q=10]\\nAns10\\n  8579\\n- 9357\\n──────\\n  4122\\n[/TEXT]\\n[TEXT q=11]\\nAns11\\n[/TEXT]\",\n  \"latex\": \"[TEXT q=10]\\nAns10\\n\\\\[\\\\begin{array}{r}\\n8579 \\\\\\\\\\n-\\\\,9357 \\\\\\\\\\n\\\\hline\\n4122\\n\\\\end{array}\\\\]\\n[/TEXT]\\n[TEXT q=11]\\nAns11\\n[/TEXT]\",\n  \"confidence\": 0.84\n}"
+          }
+        ],
+        "phase": "final_answer",
+        "role": "assistant"
+      }
+    ],
+    "parallel_tool_calls": true,
+    "presence_penalty": 0.0,
+    "previous_response_id": null,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "reasoning": {
+      "context": "all_turns",
+      "effort": "medium",
+      "mode": "standard",
+      "summary": null
+    },
+    "safety_identifier": null,
+    "service_tier": "default",
+    "store": true,
+    "temperature": 1.0,
+    "text": {
+      "format": {
+        "type": "json_object"
+      },
+      "verbosity": "medium"
+    },
+    "tool_choice": "auto",
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "output_tokens": 0,
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "total_tokens": 0
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "tools": [],
+    "top_logprobs": 0,
+    "top_p": 0.98,
+    "truncation": "disabled",
+    "usage": {
+      "input_tokens": 2149,
+      "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 2146
+      },
+      "output_tokens": 517,
+      "output_tokens_details": {
+        "reasoning_tokens": 379
+      },
+      "total_tokens": 2666
+    },
+    "user": null,
+    "metadata": {}
+  },
+  "usage": {
+    "input_tokens": 2149,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 2146
+    },
+    "output_tokens": 517,
+    "output_tokens_details": {
+      "reasoning_tokens": 379
+    },
+    "total_tokens": 2666
+  },
+  "completion": "ok",
+  "call": 7,
+  "condition": "C",
+  "repetition": 2,
+  "image": "crop-q10.png",
+  "image_sha256": "26174c57eb0f6b46f534cef2cc27e9aeb22aef49ab0ab3bc3f8b6b36c358cf6d",
+  "prompt_sha256": "c44d2f3b240631d9c175898bc233bf4bdb4cc9b5164851a3d8a15ce0370eeae5",
+  "crop_box": {
+    "left": 20,
+    "top": 1300,
+    "right": 480,
+    "bottom": 1500
+  }
+}

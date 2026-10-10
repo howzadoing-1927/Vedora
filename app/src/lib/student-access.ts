@@ -30,6 +30,23 @@ export function formatTrialEndDate(iso: string) {
   });
 }
 
+function calendarDay(date: Date) {
+  return date.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+}
+
+export function trialDaysRemaining(iso: string, now = new Date()) {
+  const today = Date.parse(`${calendarDay(now)}T00:00:00Z`);
+  const end = Date.parse(`${calendarDay(new Date(iso))}T00:00:00Z`);
+  return Math.round((end - today) / 86_400_000);
+}
+
+export function formatTrialCountdown(iso: string, now = new Date()) {
+  const days = trialDaysRemaining(iso, now);
+  if (days <= 0) return 'Free access ends today';
+  if (days === 1) return 'Free access ends in 1 day';
+  return `Free access ends in ${days} days`;
+}
+
 export function useStudentAccess() {
   const { user } = useAuth();
   return studentAccessFromMe(user);

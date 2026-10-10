@@ -1,4 +1,5 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, X } from 'lucide-react';
 import AuthBlobImage from '../AuthBlobImage';
 import CorrectorMathText from '../CorrectorMathText';
@@ -85,10 +86,12 @@ function modelSolutionBody(solution: NonNullable<ReportItem['modelSolution']>): 
 function ModelSolutionSection({ item }: { item: ReportItem }) {
   const [open, setOpen] = useState(false);
   const titleId = useId();
+  const solutionBodyRef = useRef<HTMLDivElement | null>(null);
   const solution = item.modelSolution;
 
   useEffect(() => {
     if (!open) return undefined;
+    solutionBodyRef.current?.scrollTo({ top: 0 });
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
     };
@@ -113,7 +116,9 @@ function ModelSolutionSection({ item }: { item: ReportItem }) {
         हल
       </button>
 
-      {open ? (
+      {open ? createPortal(
+        <div className="edvera-main-app">
+        <div className="corrector-report">
         <div
           aria-labelledby={titleId}
           aria-modal="true"
@@ -137,7 +142,7 @@ function ModelSolutionSection({ item }: { item: ReportItem }) {
               </button>
             </div>
 
-            <div className="model-solution-modal__body">
+            <div className="model-solution-modal__body" ref={solutionBodyRef}>
               <div className="model-solution__prose">
                 <CorrectorMathText mode="block" text={body} />
               </div>
@@ -168,6 +173,9 @@ function ModelSolutionSection({ item }: { item: ReportItem }) {
             </div>
           </div>
         </div>
+        </div>
+        </div>,
+        document.body,
       ) : null}
     </section>
   );

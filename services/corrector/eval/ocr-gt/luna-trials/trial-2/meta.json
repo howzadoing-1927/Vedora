@@ -1,0 +1,25 @@
+{
+  "deployment": "gpt-6-luna",
+  "prompt": "eval/ocr-gt/luna-trials/prompt-trial-2.txt",
+  "sheets": {
+    "Student10": {
+      "pages": 1,
+      "confidence": [
+        0.29
+      ]
+    },
+    "DifferentialSolutionBetter": {
+      "pages": 8,
+      "confidence": [
+        0.28,
+        0.18,
+        0.18,
+        0.46,
+        0.2,
+        0.12,
+        0.22,
+        0.32
+      ]
+    }
+  }
+}

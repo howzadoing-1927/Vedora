@@ -257,14 +257,24 @@ export class AssignmentGradingService {
     );
     const setup: CorrectorGradingSetup = {
       ...assembled,
-      questions: assembled.questions.map((item, index) => {
-        const metadata = (unsolved[index]?.metadata ?? {}) as Record<string, unknown>;
-        const caption = collectReadyDiagramCaption(metadata);
-        return {
-          ...item,
-          question: appendDiagramCaptionToStem(item.question, caption),
-        };
-      }),
+      questions: await Promise.all(
+        assembled.questions.map(async (item, index) => {
+          const metadata = (unsolved[index]?.metadata ?? {}) as Record<string, unknown>;
+          const referenceImages = await this.loadReferenceImages(
+            collectDiagramImageUrls(metadata),
+          );
+          // A drawing is the geometry. Skip the caption so a wrong description
+          // cannot override what the solver sees in the image.
+          const caption = referenceImages.length
+            ? ''
+            : collectReadyDiagramCaption(metadata);
+          return {
+            ...item,
+            ...(referenceImages.length ? { referenceImages } : {}),
+            question: appendDiagramCaptionToStem(item.question, caption),
+          };
+        }),
+      ),
     };
 
     this.logger.log(

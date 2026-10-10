@@ -1,0 +1,25 @@
+{
+  "deployment": "gpt-6-luna",
+  "prompt": "eval/ocr-gt/best-sol-pack/PROMPT.txt",
+  "sheets": {
+    "Student10": {
+      "pages": 1,
+      "confidence": [
+        0.42
+      ]
+    },
+    "DifferentialSolutionBetter": {
+      "pages": 8,
+      "confidence": [
+        0.29,
+        0.57,
+        0.27,
+        0.18,
+        0.18,
+        0.05,
+        0.22,
+        0.58
+      ]
+    }
+  }
+}

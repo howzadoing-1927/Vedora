@@ -2946,3 +2946,42 @@ model StudentWorkingMemory {
 
   @@map("student_working_memory")
 }
+
+/// A student's uploaded past-paper answer sheet. Grading is report-only.
+model PyqAttempt {
+  id            String    @id @default(uuid())
+  studentId     String    @map("student_id")
+  source        String
+  paperId       String?   @map("paper_id")
+  questionIds   Json      @map("question_ids")
+  title         String
+  mode          String
+  classLevel    String    @map("class_level")
+  gradingStatus   String    @default("QUEUED") @map("grading_status")
+  gradingStage    String?   @map("grading_stage")
+  gradingProgress Json?     @map("grading_progress")
+  gradingError    String?   @map("grading_error") @db.Text
+  studentReport Json?     @map("student_report")
+  submittedAt   DateTime  @default(now()) @map("submitted_at")
+  gradedAt      DateTime? @map("graded_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  files         PyqAttemptFile[]
+
+  @@index([studentId, submittedAt])
+  @@map("pyq_attempts")
+}
+
+model PyqAttemptFile {
+  id         String     @id @default(uuid())
+  attemptId  String     @map("attempt_id")
+  fileName   String     @map("file_name")
+  mimeType   String     @map("mime_type")
+  blobKey    String     @map("blob_key")
+  sizeBytes  Int        @map("size_bytes")
+  pageNumber Int        @map("page_number")
+  attempt    PyqAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@index([attemptId])
+  @@map("pyq_attempt_files")
+}

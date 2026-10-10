@@ -578,6 +578,47 @@ function cleanLatexCell(cell: string): string {
   return s;
 }
 
+/** A Markdown pipe table at or after `from`, with character offsets into `text`. */
+export function locatePipeTable(
+  text: string,
+  from: number,
+): { start: number; end: number; rows: string[][]; headerRow: boolean } | null {
+  let offset = 0;
+  const lines: Array<{ start: number; end: number; line: string }> = [];
+  for (const line of text.split('\n')) {
+    lines.push({ start: offset, end: offset + line.length, line });
+    offset += line.length + 1;
+  }
+  for (let i = 0; i < lines.length; i += 1) {
+    if (lines[i].end <= from) continue;
+    const found = consumePipeLines(lines, i);
+    if (!found || found.start < from) continue;
+    return found;
+  }
+  return null;
+}
+
+function consumePipeLines(
+  lines: Array<{ start: number; end: number; line: string }>,
+  i: number,
+): { start: number; end: number; rows: string[][]; headerRow: boolean } | null {
+  if (!lines[i].line.trim().startsWith('|')) return null;
+  const first = parsePipeRow(lines[i].line);
+  if (!first || first.length < 2) return null;
+  const rows = [first];
+  let j = i + 1;
+  if (j < lines.length && isMarkdownSeparator(lines[j].line)) j += 1;
+  while (j < lines.length) {
+    if (!lines[j].line.trim().startsWith('|')) break;
+    const next = parsePipeRow(lines[j].line);
+    if (!next || next.length !== first.length) break;
+    rows.push(next);
+    j += 1;
+  }
+  if (rows.length < 2) return null;
+  return { start: lines[i].start, end: lines[j - 1].end, rows, headerRow: true };
+}
+
 function tryConsumeMarkdown(
   lines: string[],
   i: number,

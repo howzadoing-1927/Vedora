@@ -23,7 +23,8 @@ logger = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
 
-REASONING_MODEL_PREFIXES = ("gpt-5", "o1", "o3", "o4")
+# gpt-6 chat models reject temperature=0 and only accept the default.
+REASONING_MODEL_PREFIXES = ("gpt-5", "gpt-6", "o1", "o3", "o4")
 # Azure TPM limits often need tens of seconds to recover — short 2s/4s waits
 # burned the attempt budget and surfaced as "Failed to get structured output".
 # Per HTTP request: keep total wall time short so Nest/fetch does not abort.
@@ -166,7 +167,7 @@ class Settings(BaseSettings):
     )
     # Publish-time question solver (one call per question). Stronger than marking.
     solver_deployment: str = Field(
-        default="gpt-5.4-mini",
+        default="gpt-6-luna",
         validation_alias=AliasChoices("SOLVER_DEPLOYMENT", "AZURE_OPENAI_SOLVER_DEPLOYMENT"),
     )
     solver_api_version: str = Field(
@@ -277,11 +278,11 @@ def diagram_describe_deployment() -> tuple[str, str]:
 def solver_deployment() -> tuple[str, str]:
     """(deployment, api_version) for publish-time question solving.
 
-    SOLVER_DEPLOYMENT / AZURE_OPENAI_SOLVER_DEPLOYMENT win; default gpt-5.4-mini
-    (stronger than marking gpt-5-mini). Uses the chat API version unless
-    SOLVER_API_VERSION is set — solver goes through structured() chat completions.
+    SOLVER_DEPLOYMENT / AZURE_OPENAI_SOLVER_DEPLOYMENT win; default gpt-6-luna.
+    Uses the chat API version unless SOLVER_API_VERSION is set — solver goes
+    through structured() chat completions.
     """
-    deployment = settings.solver_deployment.strip() or "gpt-5.4-mini"
+    deployment = settings.solver_deployment.strip() or "gpt-6-luna"
     version = settings.solver_api_version.strip() or settings.azure_openai_api_version
     return deployment, version
 

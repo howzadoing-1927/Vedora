@@ -1231,7 +1231,7 @@ export class AuthService {
   }
 
   private async issueEmailOtp(userId: string, email: string) {
-    const raw = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    const raw = this.localVerificationCode() ?? String(randomInt(0, 1_000_000)).padStart(6, '0');
     const tokenHash = createHash('sha256').update(raw).digest('hex');
     const expiresAt = new Date(Date.now() + OTP_TTL_MIN * 60 * 1000);
 
@@ -1299,7 +1299,7 @@ export class AuthService {
   }
 
   private async issueChannelOtp(redisKey: string, identifier: ResolvedIdentifier) {
-    const raw = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    const raw = this.localVerificationCode() ?? String(randomInt(0, 1_000_000)).padStart(6, '0');
     const tokenHash = createHash('sha256').update(raw).digest('hex');
     await this.redis.set(redisKey, tokenHash, OTP_TTL_MIN * 60);
     await this.redis.del(`${OTP_FAIL_NAMESPACE}${identifier.key}`);
@@ -1423,6 +1423,12 @@ export class AuthService {
 
   private allowDevRefreshRecovery() {
     return process.env.NODE_ENV !== 'production' && process.env.REDIS_MOCK === 'true';
+  }
+
+  /** Local signup only. The form accepts 6 digits, so the fixed code is 000000. */
+  private localVerificationCode(): string | null {
+    if (process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'test') return null;
+    return '000000';
   }
 
   private normalizeEmail(email: string) {

@@ -1,0 +1,6 @@
+{
+  "deployment": "gpt-5.4-mini",
+  "confidence": 0.63,
+  "text": "File 1: Student10_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns 1) B - 242\n[/TEXT]\n[TEXT q=2]\nAns 2) D - 22\n[TEXT q=3]\nAns 3) C - 6,000\n[TEXT q=4]\nAns 4) B - it is greater than its neighbouring number\n[TEXT q=5]\nAns 5) B- [STRIKE]2,000[ENDSTRIKE] 200\n[TEXT q=6]\nAns 6) 82-9)\n[TEXT q=7]\nAns 7) a) 18\nb) [STRIKE]5+4=9[ENDSTRIKE] 1+8 = 9\n[TEXT q=8]\nAns 8) 4000, 6000\n[STRIKE]b)[ENDSTRIKE] 1000\n[TEXT q=9]\nAns 9) a) find write any two 3-digit palindromes\n[TEXT q=10]\nAns10\n3579\n- 9357\n4122\n[TEXT q=?]\nAns11\n|",
+  "latex": "File 1: Student10_CorrectorTest-page-1-preprocessed.png\n[TEXT q=1]\nAns 1) B - 242\n[/TEXT]\n[TEXT q=2]\nAns 2) D - 22\n[/TEXT]\n[TEXT q=3]\nAns 3) C - 6,000\n[/TEXT]\n[TEXT q=4]\nAns 4) B - it is greater than its neighbouring number\n[/TEXT]\n[TEXT q=5]\nAns 5) B- [STRIKE]2,000[ENDSTRIKE] 200\n[/TEXT]\n[TEXT q=6]\nAns 6) 82-9)\n[/TEXT]\n[TEXT q=7]\nAns 7) a) 18\nb) [STRIKE]5+4=9[ENDSTRIKE] 1+8 = 9\n[/TEXT]\n[TEXT q=8]\nAns 8) 4000, 6000\n[STRIKE]b)[ENDSTRIKE] 1000\n[/TEXT]\n[TEXT q=9]\nAns 9) a) find write any two 3-digit palindromes\n[/TEXT]\n[TEXT q=10]\nAns10\n3579\n- 9357\n4122\n[/TEXT]\n[TEXT q=?]\nAns11\n|\n[/TEXT]"
+}

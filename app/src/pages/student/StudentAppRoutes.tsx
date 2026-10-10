@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { fetchMe } from '../../lib/queries';
+import { fetchMe, fetchStudentClasses } from '../../lib/queries';
+import { individualStudyPath } from '../../lib/student-onboarding';
 import { HomeScreen } from '../../components/main/HomeScreen';
 import ClassHubPage from './ClassHubPage';
 import ClassDashboardPage from './ClassDashboardPage';
@@ -12,9 +13,22 @@ import { ClassLibraryPage } from './ClassToolPages';
 
 function StudentHomeEntry() {
   const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
-  if (me.isLoading) return <div className="student-class-page">Loading…</div>;
+  const isStudent = me.data?.role === 'STUDENT' && !me.data.adminConsoleAccess;
+  const classes = useQuery({
+    queryKey: ['student-classes'],
+    queryFn: fetchStudentClasses,
+    enabled: isStudent,
+  });
+  if (me.isLoading || (isStudent && classes.isLoading)) {
+    return <div className="student-class-page">Loading…</div>;
+  }
   if (me.data?.adminConsoleAccess) return <Navigate to="/app/admin/review" replace />;
-  if (me.data?.role === 'STUDENT') return <ClassHubPage />;
+  if (me.data?.role === 'STUDENT') {
+    if (!classes.data?.length) {
+      return <Navigate to={individualStudyPath(me.data.gradeLevel)} replace />;
+    }
+    return <ClassHubPage />;
+  }
   return <HomeScreen />;
 }
 

@@ -1,0 +1,69 @@
+{
+  "deployment": "gpt-6.1-sol",
+  "reasoning_effort": "medium",
+  "prompt": "/Users/prakharagarwal/matheomycopy/services/corrector/eval/ocr-gt/best-sol-pack/DifferentialSolutionWorse/prompt.txt",
+  "prompt_sha256": "6371187bdada4a9b308a4472aead535af53a0421a49585f219571ea8603ebacf",
+  "page": "/Users/prakharagarwal/matheomycopy/services/corrector/eval/ocr-gt/best-sol-pack/DifferentialSolutionWorse/pages/page-03-DifferentialSolutionWorse-page-3-preprocessed.png",
+  "page_sha256": "b26ba435a62980d860779bae3908fe6a2d50a43a67973b204eba686032bd2c98",
+  "calls": 3,
+  "retries": false,
+  "summary": [
+    {
+      "call": 1,
+      "completion": "ok",
+      "http_status": 200,
+      "confidence": 0.74,
+      "latency_s": 26.409,
+      "text_signs": {
+        "a_plus_bx": 3,
+        "a_minus_bx": 0,
+        "derivative_line": "dy/dx = x \u00b7 d[log x \u2212 log(a+bx)]/dx",
+        "derivative_sign": "a+bx"
+      },
+      "latex_signs": {
+        "a_plus_bx": 3,
+        "a_minus_bx": 4,
+        "derivative_line": "\\[\\frac{dy}{dx}=x\\cdot\\frac{d[\\log x-\\log(a+bx)]}{dx}\\]",
+        "derivative_sign": "a+bx"
+      }
+    },
+    {
+      "call": 2,
+      "completion": "ok",
+      "http_status": 200,
+      "confidence": 0.76,
+      "latency_s": 21.386,
+      "text_signs": {
+        "a_plus_bx": 3,
+        "a_minus_bx": 0,
+        "derivative_line": "dy/dx = x \u00b7 d/dx [log x \u2212 log(a+bx)]",
+        "derivative_sign": "a+bx"
+      },
+      "latex_signs": {
+        "a_plus_bx": 3,
+        "a_minus_bx": 4,
+        "derivative_line": "\\[\\frac{dy}{dx}=x\\cdot\\frac{d}{dx}[\\log x-\\log(a+bx)]\\]",
+        "derivative_sign": "a+bx"
+      }
+    },
+    {
+      "call": 3,
+      "completion": "ok",
+      "http_status": 200,
+      "confidence": 0.77,
+      "latency_s": 29.346,
+      "text_signs": {
+        "a_plus_bx": 3,
+        "a_minus_bx": 0,
+        "derivative_line": "dy/dx = x \u00b7 d/dx [log x \u2212 log(a+bx)]",
+        "derivative_sign": "a+bx"
+      },
+      "latex_signs": {
+        "a_plus_bx": 3,
+        "a_minus_bx": 4,
+        "derivative_line": "\\[\\frac{dy}{dx}=x\\cdot\\frac{d}{dx}[\\log x-\\log(a+bx)]\\]",
+        "derivative_sign": "a+bx"
+      }
+    }
+  ]
+}

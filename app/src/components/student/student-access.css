@@ -1,8 +1,13 @@
 .student-access-note {
-  color: var(--app-text-muted, #5c6478);
-  font-size: 13px;
-  line-height: 1.5;
-  margin: 0 0 4px;
+  background: #fff4e8;
+  border: 1px solid rgba(180, 110, 40, 0.35);
+  border-radius: 14px;
+  color: #7c3d12;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 0 0 8px;
+  padding: 14px 16px;
 }
 
 .student-access-banner {

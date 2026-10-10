@@ -17,6 +17,7 @@ import storageConfig from './config/storage.config';
 import mathHelperConfig from './config/math-helper.config';
 import mathOcrConfig from './config/math-ocr.config';
 import kbDatabaseConfig from './config/kb-database.config';
+import pyqDatabaseConfig from './config/pyq-database.config';
 import correctorConfig from './config/corrector.config';
 import smsConfig from './config/sms.config';
 
@@ -53,6 +54,7 @@ import { PrivacyModule } from './modules/privacy/privacy.module';
 import { LlmAnalysisModule } from './modules/llm-analysis/llm-analysis.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
 import { StudentsModule } from './modules/students/students.module';
+import { PyqModule } from './modules/pyq/pyq.module';
 import { DiagnosticModule } from './modules/diagnostic/diagnostic.module';
 import { ContentIngestModule } from './modules/content-ingest/content-ingest.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
@@ -78,7 +80,7 @@ const llmAnalysisImports = process.env.LLM_ANALYSIS_ENABLED === 'false' ? [] : [
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [appConfig, dbConfig, redisConfig, jwtConfig, aiApiConfig, sarvamConfig, storageConfig, mathHelperConfig, mathOcrConfig, kbDatabaseConfig, correctorConfig, smsConfig],
+      load: [appConfig, dbConfig, redisConfig, jwtConfig, aiApiConfig, sarvamConfig, storageConfig, mathHelperConfig, mathOcrConfig, kbDatabaseConfig, pyqDatabaseConfig, correctorConfig, smsConfig],
     }),
     EventEmitterModule.forRoot(),
     ScheduleModule.forRoot(),
@@ -133,6 +135,7 @@ const llmAnalysisImports = process.env.LLM_ANALYSIS_ENABLED === 'false' ? [] : [
     ...llmAnalysisImports,
     FeedbackModule,
     StudentsModule,
+    PyqModule,
     DiagnosticModule,
     ContentIngestModule,
     UploadsModule,

@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Matheo — error feedback examples</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
+  <script>
+    function typeset(root) {
+      renderMathInElement(root, {
+        delimiters: [
+          { left: '\\(', right: '\\)', display: false },
+          { left: '\\[', right: '\\]', display: true },
+        ],
+      });
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+      typeset(document.body);
+      document.querySelectorAll('[data-open]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          document.getElementById(button.getAttribute('data-open')).showModal();
+        });
+      });
+      document.querySelectorAll('[data-close]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          button.closest('dialog').close();
+        });
+      });
+    });
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --blue: #2563eb;
+      --navy: #1e3a8a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #eef2f7;
+      color: var(--ink);
+      font-family: "Segoe UI", "Source Sans 3", system-ui, sans-serif;
+    }
+    .page {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 40px 20px 64px;
+    }
+    .note {
+      margin: 0 0 28px;
+      color: #334155;
+      font-size: 15px;
+      line-height: 1.55;
+    }
+    .note strong { color: var(--ink); }
+    .stack { display: grid; gap: 18px; }
+    .result-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 18px 18px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .result-card header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .result-card h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 750;
+    }
+    .marks {
+      color: var(--blue);
+      font-size: 15px;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+    .warning, .banner, .strength, .weakness {
+      border-radius: 10px;
+      line-height: 1.55;
+    }
+    .warning {
+      margin: 14px 0 0;
+      padding: 10px 12px;
+      background: #fffbeb;
+      color: #b45309;
+      font-size: 14px;
+    }
+    .banner {
+      margin: 10px 0 0;
+      padding: 12px 14px;
+      background: #eff6ff;
+      color: var(--navy);
+      font-size: 15px;
+    }
+    section { margin-top: 16px; }
+    h4 {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .problem {
+      margin: 0;
+      font-size: 15.5px;
+      line-height: 1.6;
+    }
+    .problem p { margin: 0 0 10px; }
+    .problem p:last-child { margin-bottom: 0; }
+    details.fold { margin-top: 16px; }
+    details.fold summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      list-style: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    details.fold summary::-webkit-details-marker { display: none; }
+    details.fold .panel {
+      margin-top: 8px;
+      font-size: 15px;
+      line-height: 1.65;
+    }
+    details.fold .panel p { margin: 0 0 10px; }
+    details.fold .panel p:last-child { margin-bottom: 0; }
+    .chevron {
+      width: 8px;
+      height: 8px;
+      border-right: 1.5px solid #94a3b8;
+      border-bottom: 1.5px solid #94a3b8;
+      transform: rotate(45deg);
+      margin-right: 4px;
+    }
+    details.fold[open] .chevron { transform: rotate(225deg); margin-top: 4px; }
+    s { text-decoration: line-through; }
+    .list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .strength {
+      padding: 12px 14px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #14532d;
+      font-size: 15px;
+    }
+    .weakness {
+      padding: 12px 14px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      font-size: 15px;
+    }
+    .weakness-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .badge {
+      border-radius: 999px;
+      background: #fef9c3;
+      color: #a16207;
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      text-transform: uppercase;
+    }
+    .badge.moderate { background: #ffedd5; color: #c2410c; }
+    .solution-btn, .close-btn {
+      margin-top: 16px;
+      border: 0;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1e3a8a;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 750;
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+    .close-btn { margin-top: 0; }
+    dialog {
+      width: min(640px, calc(100vw - 32px));
+      max-height: min(80vh, 760px);
+      border: 0;
+      border-radius: 16px;
+      padding: 0;
+      color: var(--ink);
+    }
+    dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+    .dialog-head, .dialog-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+    }
+    .dialog-head { border-bottom: 1px solid #e2e8f0; }
+    .dialog-head h3 { margin: 0; font-size: 16px; }
+    .dialog-body {
+      padding: 16px;
+      overflow: auto;
+      font-size: 15.5px;
+      line-height: 1.65;
+    }
+    .dialog-body p { margin: 0 0 12px; }
+    .dialog-actions { border-top: 1px solid #e2e8f0; justify-content: flex-end; }
+    .final {
+      margin-top: 4px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .aside {
+      margin: 10px 0 0;
+      color: #475569;
+      font-size: 15px;
+      line-height: 1.7;
+    }
+    .aside em { font-style: italic; }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <p class="note">
+      Four live student-report cards. The mistake is named even when most of the
+      marks are kept: what was right, the line from the working, and what to
+      practise. <strong>Solution</strong> opens the written solution. Open this
+      file in a browser. The math is drawn as type, not a picture.
+    </p>
+    <div class="stack">
+      <article class="result-card">
+        <header>
+          <h3>Question 22</h3>
+          <span class="marks">2/2 marks</span>
+        </header>
+        <p class="warning">Low extraction confidence (75%). Review the extracted answer before trusting marks.</p>
+        <p class="banner">Good work. You used counting correctly and found both probabilities. Be a bit neater with arithmetic and simplify fractions.</p>
+        <section>
+          <h4>Problem</h4>
+          <div class="problem">
+            <p>22. A bag contains cards which are numbered from 5 to 100 such that each card bears a different number. A card is drawn at random. Find the probability that number on the card is</p>
+            <p>(i) a perfect square</p>
+            <p>(ii) a 2-digit number</p>
+          </div>
+        </section>
+        <details class="fold">
+          <summary>Student work <span class="chevron"></span></summary>
+          <div class="panel">
+            <p>Probability \(P(E)\) of event E,</p>
+            <p>\[P(E)=\frac{\text{No. of favourable outcomes}}{\text{No. of all possible outcomes}}\]</p>
+            <p>No. of all possible outcomes \(=100-5+1=96\).</p>
+            <p>(i) Event = perfect square<br>favourable outcomes \(=9,16,25,36,49,64,81,100\)<br>No. of favourable outcomes \(=8\)</p>
+            <p>\[P(\text{perfect square})=\frac{8}{96}=\frac{1}{12}\]</p>
+            <p><s>Event</s> = a 2digit<br><s>(ii) No. of favourable outcomes \(=100-10+1=91-1=90\)</s></p>
+            <p>(ii) Event = a 2digit no.<br>No. of favourable outcomes \(=100-10+1-1=90\)</p>
+            <p>\[P(\text{a 2-digit no.})=\frac{90}{96}=\frac{45}{48}\]</p>
+          </div>
+        </details>
+        <section>
+          <h4>Strengths</h4>
+          <ul class="list">
+            <li class="strength">Correct recognition of using favourable outcomes/total outcomes.</li>
+            <li class="strength">Listed all perfect squares in the range and computed \(\dfrac{8}{96}=\dfrac{1}{12}\) correctly.</li>
+          </ul>
+        </section>
+        <details class="fold">
+          <summary>Marking rationale <span class="chevron"></span></summary>
+          <div class="panel">
+            <p>The student used the favourable/total counting method. They correctly computed total outcomes = 96 and found both favourable counts and probabilities: perfect squares \(\dfrac{8}{96}=\dfrac{1}{12}\) and two-digit \(\dfrac{90}{96}\) (written as \(\dfrac{45}{48}\)) \(=\dfrac{15}{16}\). Both criteria satisfied, so full marks awarded.</p>
+          </div>
+        </details>
+        <section>
+          <h4>What to improve</h4>
+          <ul class="list">
+            <li class="weakness">
+              <div class="weakness-head">
+                <strong>Arithmetic presentation / simplification</strong>
+                <span class="badge">Minor</span>
+              </div>
+              <div>Fraction was not fully simplified and some intermediate arithmetic is written untidily.</div>
+              <p class="aside"><em>From your work:</em> \(P(\text{a 2-digit no.})=\dfrac{90}{96}=\dfrac{45}{48}\)</p>
+              <p class="aside"><em>Try this:</em> Practice simplifying fractions and write each arithmetic step clearly.</p>
+            </li>
+          </ul>
+        </section>
+        <button class="solution-btn" type="button" data-open="sol-22">Solution</button>
+        <dialog id="sol-22">
+          <div class="dialog-head">
+            <h3>Solution — Question 22</h3>
+            <button class="close-btn" type="button" data-close>Close</button>
+          </div>
+          <div class="dialog-body">
+            <p>For equally likely outcomes, the probability of an event is the number of favourable outcomes divided by the total number of outcomes.</p>
+            <p>\[P(E)=\frac{\text{number of favourable outcomes}}{\text{total number of outcomes}}\]</p>
+            <p>The cards are numbered from \(5\) to \(100\), so the total number of cards is \(100-5+1=96\).</p>
+            <p>The perfect squares in this range are \(9,16,25,36,49,64,81,100\). There are \(8\) such cards, so the probability of drawing a perfect square is \(\dfrac{8}{96}=\dfrac{1}{12}\).</p>
+            <p>The two-digit numbers in the range are from \(10\) to \(99\). Counting the integers in this inclusive range gives \(99-10+1=90\). Thus, the probability of drawing a two-digit number is \(\dfrac{90}{96}=\dfrac{15}{16}\).</p>
+            <p>So, the required probabilities are (i) \(\dfrac{1}{12}\) and (ii) \(\dfrac{15}{16}\).</p>
+            <p class="final"><strong>Final answer:</strong> (i) \(\dfrac{1}{12}\); (ii) \(\dfrac{15}{16}\)</p>
+            <p><strong>Key idea:</strong> Find each probability by dividing the number of suitable cards by the total number of cards.</p>
+          </div>
+        </dialog>
+      </article>
+
+      <article class="result-card">
+        <header>
+          <h3>Question 31</h3>
+          <span class="marks">3/3 marks</span>
+        </header>
+        <p class="banner">Good use of the midpoint property. p and q are correct and the conclusion is correct. Be careful with notation when squaring negatives.</p>
+        <section>
+          <h4>Problem</h4>
+          <p class="problem">31. If the points A(6, 1), B(p, 2), C(9, 4) and D(7, q) are the vertices of a parallelogram ABCD, then find the values of p and q. Hence, check whether ABCD is a rectangle or not.</p>
+        </section>
+        <details class="fold">
+          <summary>Student work <span class="chevron"></span></summary>
+          <div class="panel">
+            <p>given points \(\Rightarrow A(6,1)\ B(p,2)\ C(9,4)\ D(7,q)\)</p>
+            <p>A sketch of parallelogram \(ABCD\) with diagonals crossing at \(O(x,y)\).</p>
+            <p>comparing \(y\) coordinates, \(\dfrac{5}{2}=\dfrac{q+2}{2}\), so \(q=3\).</p>
+            <p><s>\(A=(6,1)\quad B=(\,?\,3,2)\quad C=\)</s><br>\(A=(6,1)\quad B(8,2)\quad C=(9,4)\quad D=(7,3)\)</p>
+            <p>\[AC=\sqrt{(9-6)^2+(4-1)^2}=3\sqrt{2}\ \text{units}\]</p>
+            <p>\[BD=\sqrt{(8-7)^2+(2-3)^2}=\sqrt{(1)^2+(-1)}=\sqrt{2}\ \text{units}\]</p>
+            <p>As \(AC\ne BD\), diagonals are not equal, hence parallelogram \(ABCD\) is not a rectangle.</p>
+            <p>Diagonals of a parallelogram bisect each other, so \(O\) is the midpoint of \(AC\) and \(BD\).</p>
+            <p>considering \(AC\), \(\left(\dfrac{15}{2},\dfrac{5}{2}\right)\). considering \(BD\), \(\left(\dfrac{7+p}{2},\dfrac{q+2}{2}\right)\).</p>
+            <p>comparing \(x\) coordinates, \(\dfrac{15}{2}=\dfrac{7+p}{2}\), so \(p=8\).</p>
+          </div>
+        </details>
+        <section>
+          <h4>Strengths</h4>
+          <ul class="list">
+            <li class="strength">Used the midpoint property of diagonals for a parallelogram.</li>
+            <li class="strength">Solved the resulting equations correctly to get \(p = 8\) and \(q = 3\).</li>
+            <li class="strength">Computed diagonal lengths and used them correctly to conclude not a rectangle.</li>
+          </ul>
+        </section>
+        <details class="fold">
+          <summary>Marking rationale <span class="chevron"></span></summary>
+          <div class="panel">
+            <p>All three method steps were shown and correctly executed: midpoint of \(AC\) found, midpoints equated to get \(p\) and \(q\), and diagonals compared to test for a rectangle. The small notation slip in \(BD\) did not affect the numeric result.</p>
+          </div>
+        </details>
+        <section>
+          <h4>What to improve</h4>
+          <ul class="list">
+            <li class="weakness">
+              <div class="weakness-head">
+                <strong>Algebra / notation</strong>
+                <span class="badge">Minor</span>
+              </div>
+              <div>Wrote \((-1)\) instead of \((-1)^2\) when evaluating BD, a notation slip when squaring a negative number.</div>
+              <p class="aside"><em>From your work:</em> \(BD=\sqrt{(8-7)^2+(2-3)^2}=\sqrt{(1)^2+(-1)}=\sqrt{2}\ \text{units}\)</p>
+              <p class="aside"><em>Try this:</em> Practice writing and evaluating squares of negative numbers carefully; check each squared term is written as squared.</p>
+            </li>
+          </ul>
+        </section>
+        <button class="solution-btn" type="button" data-open="sol-31">Solution</button>
+        <dialog id="sol-31">
+          <div class="dialog-head">
+            <h3>Solution — Question 31</h3>
+            <button class="close-btn" type="button" data-close>Close</button>
+          </div>
+          <div class="dialog-body">
+            <p>For a parallelogram, the diagonals bisect each other, so the midpoint of diagonal \(AC\) equals the midpoint of diagonal \(BD\):</p>
+            <p>\[\left(\frac{6+9}{2},\frac{1+4}{2}\right)=\left(\frac{p+7}{2},\frac{2+q}{2}\right).\]</p>
+            <p>Equating the corresponding coordinates gives \(\dfrac{15}{2}=\dfrac{p+7}{2}\), so \(p=8\), and \(\dfrac{5}{2}=\dfrac{2+q}{2}\), so \(q=3\).</p>
+            <p>A rectangle has adjacent sides perpendicular, so the product of their slopes must be \(-1\). For \(A(6,1)\), \(B(8,2)\), and \(C(9,4)\),</p>
+            <p>\[m_{AB}=\frac{2-1}{8-6}=\frac{1}{2},\qquad m_{BC}=\frac{4-2}{9-8}=2,\qquad m_{AB}m_{BC}=1\ne -1.\]</p>
+            <p>So, \(p=8\) and \(q=3\), and \(ABCD\) is not a rectangle.</p>
+            <p class="final"><strong>Final answer:</strong> \(p=8,\ q=3\); \(ABCD\) is not a rectangle.</p>
+            <p><strong>Key idea:</strong> Use equal diagonal midpoints to find the missing coordinates, then test whether adjacent sides are perpendicular.</p>
+          </div>
+        </dialog>
+      </article>
+
+      <article class="result-card">
+        <header>
+          <h3>Question 1</h3>
+          <span class="marks">1/5 marks</span>
+        </header>
+        <p class="banner">You used parametric differentiation which is the right idea. You made a sign error when differentiating \(x = a\cos^{3}t\) and that led to a wrong final choice. Fix the sign and the answer becomes D (1).</p>
+        <section>
+          <h4>Problem</h4>
+          <div class="problem">
+            <p>If \(x = a\cos^{3}t\), \(y = a\sin^{3}t\) then \(\dfrac{dy}{dx}\) at \(t = \dfrac{3\pi}{4}\) is</p>
+            <p>(A) \(-1\)</p>
+            <p>(B) \(-\dfrac{1}{\sqrt{3}}\)</p>
+            <p>(C) \(-\sqrt{3}\)</p>
+            <p>(D) \(1\)</p>
+          </div>
+        </section>
+        <section>
+          <h4>Student answer</h4>
+          <p class="problem">A</p>
+        </section>
+        <details class="fold">
+          <summary>Student work <span class="chevron"></span></summary>
+          <div class="panel">
+            <p>\(x=a\cos^{3}t\qquad y=a\sin^{3}t\)</p>
+            <p>\(\dfrac{dx}{dt}=3a\cos^{2}t\sin t\qquad \dfrac{dy}{dt}=3a\sin^{2}t\cos t\)</p>
+            <p>\[\frac{dy}{dx}=\frac{3a\sin^{2}t\cos t}{3a\cos^{2}t\sin t}=\tan t\]</p>
+            <p>at \(t=\dfrac{3\pi}{4}\), \(\dfrac{dy}{dx}=\tan\dfrac{3\pi}{4}=-1\)</p>
+            <p>option (a) is correct</p>
+          </div>
+        </details>
+        <section>
+          <h4>Strengths</h4>
+          <ul class="list">
+            <li class="strength">Used parametric differentiation \(\left(\dfrac{dy}{dx}=\dfrac{dy/dt}{dx/dt}\right)\).</li>
+            <li class="strength">Computed \(\dfrac{dy}{dt}=3a\sin^{2}t\cos t\) correctly.</li>
+            <li class="strength">Evaluated \(\tan\left(\dfrac{3\pi}{4}\right)\) correctly (though it came from the wrong intermediate).</li>
+          </ul>
+        </section>
+        <details class="fold">
+          <summary>Marking rationale <span class="chevron"></span></summary>
+          <div class="panel">
+            <p>The student used the correct parametric method. They computed \(\dfrac{dy}{dt}\) correctly but missed the negative sign in \(\dfrac{dx}{dt}\). Because the error occurs early, the formation of \(\dfrac{dy}{dx}\) and the final evaluation depend on that wrong value and earn no credit. Partial credit was given for the correct \(\dfrac{dy}{dt}\).</p>
+          </div>
+        </details>
+        <section>
+          <h4>What to improve</h4>
+          <ul class="list">
+            <li class="weakness">
+              <div class="weakness-head">
+                <strong>Differentiation of trigonometric functions</strong>
+                <span class="badge moderate">Moderate</span>
+              </div>
+              <div>Missed the negative sign when differentiating \(\cos^{3}t\) (forgot \(\dfrac{d}{dt}[\cos t]=-\sin t\)).</div>
+              <p class="aside"><em>From your work:</em> \(\dfrac{dx}{dt}=3a\cos^{2}t\sin t\)</p>
+              <p class="aside"><em>Try this:</em> Review the chain rule and derivatives of sin and cos. Practice differentiating \((\cos t)^{n}\) and \((\sin t)^{n}\) and check signs carefully.</p>
+            </li>
+          </ul>
+        </section>
+        <button class="solution-btn" type="button" data-open="sol-1">Solution</button>
+        <dialog id="sol-1">
+          <div class="dialog-head">
+            <h3>Solution — Question 1</h3>
+            <button class="close-btn" type="button" data-close>Close</button>
+          </div>
+          <div class="dialog-body">
+            <p>By the parametric differentiation formula,</p>
+            <p>\[\frac{dy}{dx}=\frac{dy/dt}{dx/dt}.\]</p>
+            <p>Differentiating with respect to \(t\), \(\dfrac{dy}{dt}=3a\sin^{2}t\cos t\) and \(\dfrac{dx}{dt}=-3a\cos^{2}t\sin t\). Hence, \(\dfrac{dy}{dx}=-\tan t\).</p>
+            <p>Using \(\tan\dfrac{3\pi}{4}=-1\), we get \(\left.\dfrac{dy}{dx}\right|_{t=\frac{3\pi}{4}}=1\).</p>
+            <p>So, the correct option is (D) \(1\).</p>
+            <p class="final"><strong>Final answer:</strong> (D) \(1\)</p>
+            <p><strong>Key idea:</strong> For a parametric curve, find the slope by dividing the derivative of \(y\) by the derivative of \(x\) with respect to the parameter.</p>
+          </div>
+        </dialog>
+      </article>
+
+      <article class="result-card">
+        <header>
+          <h3>Question 6</h3>
+          <span class="marks">4/5 marks</span>
+        </header>
+        <p class="banner">Good implicit differentiation and second derivative work. Algebraic simplification is mostly correct. You missed the sign/branch detail: the expression equals \(-c\) for \(y&gt;b\) and \(+c\) for \(y&lt;b\).</p>
+        <section>
+          <h4>Problem</h4>
+          <p class="problem">If \((x-a)^{2}+(y-b)^{2}=c^{2}\) then prove that</p>
+          <p>\[\frac{\left[1+\left(\dfrac{dy}{dx}\right)^{2}\right]^{3/2}}{\dfrac{d^{2}y}{dx^{2}}}\]</p>
+          <p class="problem">is constant and independent of \(a\) and \(b\).</p>
+        </section>
+        <details class="fold">
+          <summary>Student work <span class="chevron"></span></summary>
+          <div class="panel">
+            <p>\((x-a)^{2}+(y-b)^{2}=c^{2}\) — ①</p>
+            <p>\[2(x-a)+2(y-b)\frac{dy}{dx}=0\]</p>
+            <p>\[(x-a)+(y-b)\frac{dy}{dx}=0\]</p>
+            <p>\[(y-b)\frac{dy}{dx}=-(x-a)\]</p>
+            <p>\(\dfrac{dy}{dx}=-\dfrac{x-a}{y-b}\) — ②</p>
+            <p>\[\frac{d^{2}y}{dx^{2}}=-\left[\frac{(y-b)-(x-a)\dfrac{dy}{dx}}{(y-b)^{2}}\right]\]</p>
+            <p>\[\frac{d^{2}y}{dx^{2}}=-\frac{\left[(y-b)+\dfrac{(x-a)^{2}}{y-b}\right]}{(y-b)^{2}}\]</p>
+            <p>using ②</p>
+            <p>\[\frac{d^{2}y}{dx^{2}}=-\left[\frac{(y-b)^{2}+(x-a)^{2}}{(y-b)^{3}}\right]\]</p>
+            <p>\(\dfrac{d^{2}y}{dx^{2}}=-\dfrac{c^{2}}{(y-b)^{3}}\) — ③, using ①</p>
+            <p>\[\frac{\left[1+\left(\dfrac{dy}{dx}\right)^{2}\right]^{3/2}}{\dfrac{d^{2}y}{dx^{2}}}=\frac{\left[1+\dfrac{(x-a)^{2}}{(y-b)^{2}}\right]^{3/2}}{-\dfrac{c^{2}}{(y-b)^{3}}}\]</p>
+            <p>using ② and ③</p>
+            <p>\[=\frac{\left[\dfrac{(y-b)^{2}+(x-a)^{2}}{(y-b)^{2}}\right]^{3/2}}{-\dfrac{c^{2}}{(y-b)^{3}}}\]</p>
+            <p>\[=\frac{\dfrac{c^{3}}{(y-b)^{3}}}{-\dfrac{c^{2}}{(y-b)^{3}}}=-c\]</p>
+          </div>
+        </details>
+        <section>
+          <h4>Strengths</h4>
+          <ul class="list">
+            <li class="strength">Correct implicit differentiation to find \(\dfrac{dy}{dx}\).</li>
+            <li class="strength">Careful second differentiation and substitution to express \(\dfrac{d^{2}y}{dx^{2}}\) in terms of \(c\) and \((y-b)\).</li>
+            <li class="strength">Algebraic manipulation to simplify the expression was carried out clearly.</li>
+          </ul>
+        </section>
+        <details class="fold">
+          <summary>Marking rationale <span class="chevron"></span></summary>
+          <div class="panel">
+            <p>The student used implicit differentiation correctly and computed the second derivative correctly. They substituted and simplified the main expression correctly, but did not handle the sign that gives \(+c\) when \(y&lt;b\). The two-branch result was not stated, so one mark was deducted.</p>
+          </div>
+        </details>
+        <section>
+          <h4>What to improve</h4>
+          <ul class="list">
+            <li class="weakness">
+              <div class="weakness-head">
+                <strong>Sign handling / absolute value</strong>
+                <span class="badge moderate">Moderate</span>
+              </div>
+              <div>When taking a \(\left(\dfrac{3}{2}\right)\) power of a squared term, the absolute value/sign must be considered; the student dropped the absolute-value/sign leading to only one branch (\(-c\)) instead of both (\(-c\) and \(+c\)).</div>
+              <p class="aside"><em>From your work:</em> Simplified \(\left[\dfrac{c^{2}}{(y-b)^{2}}\right]^{3/2}\) to \(\dfrac{c^{3}}{(y-b)^{3}}\) and obtained \(-c\).</p>
+              <p class="aside"><em>Try this:</em> Review how fractional powers of even powers behave (use \(|\ |\) for square roots) and practise examples where the sign of \(y-b\) matters.</p>
+            </li>
+          </ul>
+        </section>
+        <button class="solution-btn" type="button" data-open="sol-6">Solution</button>
+        <dialog id="sol-6">
+          <div class="dialog-head">
+            <h3>Solution — Question 6</h3>
+            <button class="close-btn" type="button" data-close>Close</button>
+          </div>
+          <div class="dialog-body">
+            <p>Differentiating the circle equation implicitly gives</p>
+            <p>\[2(x-a)+2(y-b)\frac{dy}{dx}=0,\qquad \frac{dy}{dx}=-\frac{x-a}{y-b},\]</p>
+            <p>where \(y\ne b\). Differentiating once more gives</p>
+            <p>\[\frac{d^{2}y}{dx^{2}}=-\frac{1+\left(\dfrac{dy}{dx}\right)^{2}}{y-b}.\]</p>
+            <p>Therefore the given expression equals \(-(y-b)\sqrt{1+\left(\dfrac{dy}{dx}\right)^{2}}\).</p>
+            <p>Using the circle equation,</p>
+            <p>\[1+\left(\frac{dy}{dx}\right)^{2}=\frac{c^{2}}{(y-b)^{2}}.\]</p>
+            <p>Hence the expression is \(-c\) when \(y&gt;b\), and \(c\) when \(y&lt;b\). On either branch the value is constant and does not involve \(a\) or \(b\).</p>
+            <p class="final"><strong>Final answer:</strong> \(-c\) when \(y&gt;b\), and \(c\) when \(y&lt;b\); each value is constant and independent of \(a\) and \(b\).</p>
+            <p><strong>Key idea:</strong> Implicit differentiation reduces the expression to the circle’s radius, with its sign depending on the semicircle branch.</p>
+          </div>
+        </dialog>
+      </article>
+    </div>
+  </main>
+</body>
+</html>

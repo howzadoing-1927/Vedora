@@ -437,13 +437,23 @@ def _append_solver_addenda(
     return prompt, labels, choices
 
 
+def _stem_with_choice_text(question, stem: str) -> str:
+    """Include OR-branch wording the stored stem left off."""
+    branches = question.orBranches or []
+    bodies = [(branch.text or "").strip() for branch in branches]
+    bodies = [body for body in bodies if body]
+    if not bodies or all(body[:40] in stem for body in bodies):
+        return stem
+    return f"{stem}\n\n" + "\n\nOR\n\n".join(bodies)
+
+
 def _build_hindi_maths_prompt(
     setup: QuestionOnlySetup, index: int
 ) -> tuple[str, str, list[str], list[tuple[str, str]]]:
     from app.prompts_hindi import INTERNAL_CHOICE_ADDENDUM
 
     question = setup.questions[index]
-    stem = format_question_text(question.passage, question.question)
+    stem = _stem_with_choice_text(question, format_question_text(question.passage, question.question))
     prompt = format_prompt_template(
         prompts_for(setup.subject, language="hi").solver,
         class_audience=render_class_audience(setup.classLevel),
@@ -463,7 +473,7 @@ def _build_prompt(
     if is_hindi_maths(setup.language, setup.subject):
         return _build_hindi_maths_prompt(setup, index)
     question = setup.questions[index]
-    stem = format_question_text(question.passage, question.question)
+    stem = _stem_with_choice_text(question, format_question_text(question.passage, question.question))
     prompt = format_prompt_template(
         prompts_for(setup.subject).solver,
         class_audience=render_class_audience(setup.classLevel),
@@ -477,7 +487,29 @@ def _build_prompt(
     return prompt, question.questionNumber, labels, choices
 
 
-async def _call_solver(prompt: str, question_number: str) -> SolverOutput | None:
+def _solver_reference_images(question) -> list[dict[str, str]] | None:
+    """Figure bytes for the solver. Empty when the question has no drawing."""
+    images: list[dict[str, str]] = []
+    for image in question.referenceImages or []:
+        data = (image.dataBase64 or "").strip()
+        if not data:
+            continue
+        payload = {
+            "mimeType": (image.mimeType or "image/png").strip() or "image/png",
+            "dataBase64": data,
+        }
+        label = (image.label or "").strip()
+        if label:
+            payload["label"] = label
+        images.append(payload)
+    return images or None
+
+
+async def _call_solver(
+    prompt: str,
+    question_number: str,
+    images: list[dict[str, str]] | None = None,
+) -> SolverOutput | None:
     deployment, api_version = solver_deployment()
     try:
         with trace_label(f"solve_q{question_number}"):
@@ -486,6 +518,7 @@ async def _call_solver(prompt: str, question_number: str) -> SolverOutput | None
                 SolverOutput,
                 deployment=deployment,
                 api_version=api_version,
+                images=images,
             )
     except Exception:
         logger.exception("solver failed for question %s", question_number)
@@ -498,8 +531,9 @@ async def _solve_one(
     semaphore: asyncio.Semaphore,
 ) -> ModelSolution | None:
     prompt, question_number, labels, choices = _build_prompt(setup, index)
+    images = _solver_reference_images(setup.questions[index])
     async with semaphore:
-        output = await _call_solver(prompt, question_number)
+        output = await _call_solver(prompt, question_number, images)
         if output is None:
             return None
 
@@ -509,7 +543,7 @@ async def _solve_one(
                 "solver returned empty solution for question %s; retrying once",
                 question_number,
             )
-            retry = await _call_solver(prompt + _RETRY_ADDENDUM, question_number)
+            retry = await _call_solver(prompt + _RETRY_ADDENDUM, question_number, images)
             if retry is None:
                 return None
             coerced = solver_output_to_question_solution(retry)
@@ -529,7 +563,7 @@ async def _solve_one(
                 _SUBPART_RETRY_ADDENDUM,
                 labels=_format_label_list(labels),
             )
-            retry = await _call_solver(retry_prompt, question_number)
+            retry = await _call_solver(retry_prompt, question_number, images)
             if retry is not None:
                 relabeled = solver_output_to_question_solution(retry)
                 if relabeled is not None:
@@ -543,7 +577,7 @@ async def _solve_one(
                 _MCQ_RETRY_ADDENDUM,
                 options=_format_mcq_options(choices),
             )
-            retry = await _call_solver(retry_prompt, question_number)
+            retry = await _call_solver(retry_prompt, question_number, images)
             if retry is not None:
                 relisted = solver_output_to_question_solution(retry)
                 if relisted is not None:

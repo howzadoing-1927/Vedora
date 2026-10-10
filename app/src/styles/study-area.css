@@ -1,0 +1,629 @@
+.edvera-main-app .study-area {
+  display: grid;
+  gap: 18px;
+  max-width: 720px;
+  min-width: 0;
+  width: 100%;
+}
+
+.edvera-main-app .study-area__eyebrow {
+  color: var(--stitch-accent, #2563eb);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.edvera-main-app .study-area h1 {
+  font-size: 28px;
+  margin: 6px 0 0;
+}
+
+.edvera-main-app .study-area h2 {
+  font-size: 18px;
+  margin: 8px 0 0;
+}
+
+.edvera-main-app .study-instructions {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.edvera-main-app .study-instructions li {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.edvera-main-app .study-area__nav {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.edvera-main-app .study-brand-mark {
+  border-radius: 8px;
+  height: 28px;
+  object-fit: cover;
+  width: 28px;
+}
+
+.edvera-main-app .study-area__back {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #dbe3ef;
+  border-radius: 999px;
+  color: #0f172a;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  text-align: left;
+}
+
+.edvera-main-app .study-home {
+  background:
+    radial-gradient(circle at top right, rgba(15, 99, 83, 0.12), transparent 34%),
+    linear-gradient(180deg, #fdfbf7 0%, var(--app-bg, #f7f4ee) 58%, #f3efe5 100%);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.edvera-main-app .study-home .app-screen {
+  background: transparent;
+  flex: 1;
+  min-height: 0;
+}
+
+.edvera-main-app .study-identity {
+  align-items: center;
+  display: grid;
+  gap: 10px 16px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 14px 18px 0;
+}
+
+.edvera-main-app .study-identity__leading,
+.edvera-main-app .study-identity__welcome {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  min-width: 0;
+}
+
+.edvera-main-app .study-identity__brand {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: var(--app-text, #0f172a);
+  cursor: pointer;
+  display: inline-flex;
+  font-family: var(--app-font-display, inherit);
+  font-size: 28px;
+  font-weight: 600;
+  gap: 10px;
+  padding: 0;
+}
+
+.edvera-main-app .study-identity__brand .app-brand-logo {
+  border-radius: 8px;
+  height: 34px;
+  object-fit: cover;
+  width: 34px;
+}
+
+.edvera-main-app .study-identity__welcome-text {
+  color: var(--app-text, #0f172a);
+  font-family: var(--app-font-display, inherit);
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.edvera-main-app .study-identity__streak {
+  align-items: center;
+  background: rgba(15, 23, 42, 0.92);
+  border-radius: 999px;
+  color: #fff;
+  display: inline-flex;
+  font-size: 16px;
+  font-weight: 700;
+  gap: 6px;
+  padding: 6px 12px;
+}
+
+.edvera-main-app .study-identity__avatar {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(70, 72, 212, 0.12);
+  border-radius: 999px;
+  color: var(--app-text, #0f172a);
+  cursor: pointer;
+  display: inline-flex;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+}
+
+.edvera-main-app .study-identity__avatar span {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.edvera-main-app .study-home__lede {
+  color: #334155;
+  font-size: 16px;
+  margin: 0;
+}
+
+.edvera-main-app .study-area__cards {
+  display: grid;
+  gap: 12px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.edvera-main-app .study-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  color: inherit;
+  display: block;
+  padding: 16px 18px;
+  text-decoration: none;
+}
+
+.edvera-main-app button.study-card {
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  width: 100%;
+}
+
+.edvera-main-app .study-card h2,
+.edvera-main-app .study-card p {
+  margin: 0;
+}
+
+.edvera-main-app .study-card--launch {
+  align-items: center;
+  display: flex;
+  gap: 14px;
+  transition: box-shadow 160ms ease, transform 160ms ease;
+}
+
+.edvera-main-app .study-card--launch:hover {
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+  transform: translateY(-2px);
+}
+
+.edvera-main-app .study-card__icon {
+  align-items: center;
+  background: #fff7ed;
+  border-radius: 12px;
+  color: #9a3412;
+  display: inline-flex;
+  flex: none;
+  height: 44px;
+  justify-content: center;
+  width: 44px;
+}
+
+.edvera-main-app .study-card__icon--practice {
+  background: #ecfdf3;
+  color: #166534;
+}
+
+.edvera-main-app .study-card__copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.edvera-main-app .study-card__nudge {
+  color: #9a3412;
+  font-size: 14px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+.edvera-main-app .study-card__icon--practice + .study-card__copy .study-card__nudge {
+  color: #166534;
+}
+
+.edvera-main-app .study-card__arrow {
+  color: #64748b;
+  flex: none;
+  margin-left: auto;
+}
+
+.edvera-main-app .study-card > a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.edvera-main-app .study-card__attempt {
+  align-items: center;
+  color: #166534;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 14px;
+  font-weight: 700;
+  gap: 8px 12px;
+  margin-top: 8px;
+}
+
+.edvera-main-app .study-card__attempt a {
+  color: #1e3a8a;
+}
+
+.study-grading {
+  background: rgba(15, 23, 42, 0.45);
+  display: grid;
+  inset: 0;
+  padding: 16px;
+  place-items: center;
+  position: fixed;
+  z-index: 80;
+}
+
+.study-grading__panel {
+  background: #fff;
+  border-radius: 16px;
+  display: grid;
+  gap: 12px;
+  max-width: 420px;
+  padding: 20px;
+  width: 100%;
+}
+
+.study-grading__panel h2,
+.study-grading__panel p {
+  margin: 0;
+}
+
+.study-grading__panel p {
+  color: #334155;
+  line-height: 1.45;
+}
+
+.study-grading__track {
+  background: #dcfce7;
+  border-radius: 999px;
+  height: 10px;
+  overflow: hidden;
+}
+
+.study-grading__bar {
+  background: #16a34a;
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+  transition: width 0.4s linear;
+}
+
+.edvera-main-app .study-card h2 {
+  font-size: 18px;
+}
+
+.edvera-main-app .study-card p {
+  color: #64748b;
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+.edvera-main-app .study-card p.study-card__nudge {
+  color: #9a3412;
+  font-weight: 700;
+}
+
+.edvera-main-app .study-card__icon--practice + .study-card__copy p.study-card__nudge {
+  color: #166534;
+}
+
+.edvera-main-app .study-card--soon {
+  background: #f8fafc;
+  color: #64748b;
+}
+
+.edvera-main-app .study-card--soon h2 {
+  font-size: 16px;
+}
+
+.edvera-main-app .study-area__empty {
+  color: #64748b;
+  margin: 0;
+}
+
+.edvera-main-app .study-toggle {
+  display: inline-flex;
+  border: 1px solid #dbe3ef;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.edvera-main-app .study-toggle button {
+  background: #fff;
+  border: 0;
+  color: #475569;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 14px;
+}
+
+.edvera-main-app .study-toggle button.is-active {
+  background: #eff6ff;
+  color: #1e3a8a;
+}
+
+.edvera-main-app .study-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.edvera-main-app .study-actions button,
+.edvera-main-app .study-actions a {
+  background: #1e3a8a;
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 10px 14px;
+  text-decoration: none;
+}
+
+.edvera-main-app .study-actions button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.edvera-main-app .study-actions .study-actions__quiet {
+  background: #eff6ff;
+  color: #1e3a8a;
+}
+
+.edvera-main-app .study-note {
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  color: #64748b;
+  margin: 0;
+  padding: 12px 14px;
+}
+
+.edvera-main-app .study-timer {
+  background: #eff6ff;
+  border-radius: 12px;
+  color: #1e3a8a;
+  font-weight: 700;
+  margin: 0;
+  padding: 12px 14px;
+}
+
+.edvera-main-app .study-question {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 14px 16px;
+}
+
+.edvera-main-app .study-question .math-content {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.edvera-main-app .study-question .katex-display {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.edvera-main-app .study-question header {
+  align-items: baseline;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.edvera-main-app .study-question header strong {
+  font-size: 16px;
+}
+
+.edvera-main-app .study-question__title {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+
+.edvera-main-app .study-source {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.edvera-main-app .study-solution-open {
+  background: #eff6ff;
+  border: 0;
+  border-radius: 999px;
+  color: #1e3a8a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+}
+
+.edvera-main-app .study-solution {
+  background: rgba(15, 23, 42, 0.45);
+  display: grid;
+  inset: 0;
+  padding: 16px;
+  place-items: center;
+  position: fixed;
+  z-index: 30;
+}
+
+.edvera-main-app .study-solution__panel {
+  background: #fff;
+  border-radius: 16px;
+  display: grid;
+  gap: 12px;
+  max-height: min(90vh, 820px);
+  max-width: 720px;
+  overflow: auto;
+  padding: 16px;
+  width: 100%;
+}
+
+.edvera-main-app .study-solution__panel header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.edvera-main-app .study-solution__panel header button {
+  background: none;
+  border: 0;
+  color: #475569;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.edvera-main-app .study-solution__panel label {
+  color: #334155;
+  display: grid;
+  font-size: 13px;
+  font-weight: 700;
+  gap: 6px;
+}
+
+.edvera-main-app .study-solution__panel textarea {
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 400;
+  min-height: 140px;
+  padding: 10px;
+  width: 100%;
+}
+
+.edvera-main-app .study-question header span {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.edvera-main-app .study-question ol,
+.edvera-main-app .study-options {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.edvera-main-app .study-figure {
+  display: block;
+  margin-top: 10px;
+  max-width: 100%;
+}
+
+.edvera-main-app .study-pick {
+  align-items: flex-start;
+  display: flex;
+  gap: 10px;
+}
+
+.edvera-main-app .study-bands,
+.edvera-main-app .study-band {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.edvera-main-app .study-bands {
+  display: grid;
+  gap: 22px;
+}
+
+.edvera-main-app .study-band h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+}
+
+.edvera-main-app .study-pick__body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.edvera-main-app .study-submit {
+  display: grid;
+  gap: 12px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.edvera-main-app .study-submit h2 {
+  font-size: 18px;
+  margin: 0;
+}
+
+.edvera-main-app .study-submit__pages {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.edvera-main-app .study-submit__pages li {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.edvera-main-app .study-submit__pages img {
+  border-radius: 8px;
+  height: 72px;
+  object-fit: cover;
+  width: 54px;
+}
+
+.edvera-main-app .study-submit__pages button {
+  background: none;
+  border: 0;
+  color: #475569;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.edvera-main-app .study-submit .student-grading-report {
+  max-width: 100%;
+  min-width: 0;
+}

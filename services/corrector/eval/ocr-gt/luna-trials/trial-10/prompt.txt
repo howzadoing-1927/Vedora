@@ -1,0 +1,19 @@
+Copy the handwriting. Do not solve the question.
+
+The image is the only source of words and numbers. The question list below is not on the page. Use it only to choose q=N. Do not copy it, and do not calculate the value it asks for.
+
+Write one ruled line per output line, top to bottom. A vertical sum or subtraction stays as separate rows. Do not replace those rows with a part (a), (b), or (c).
+Keep a wrong or unfinished line as written.
+A stroke through writing is a cancellation. Wrap only that writing in [STRIKE]...[ENDSTRIKE]. The replacement stays outside the markers.
+[unclear] replaces one character you cannot read. Do not replace a whole line with [unclear].
+
+[TEXT q=N]
+line
+[/TEXT]
+
+Question list, for q=N only:
+{questions_json}
+
+Return only JSON with keys text, latex, and confidence.
+text is the transcription. latex is the same transcription with mathematical notation in \( ... \) or \[ ... \].
+confidence is from 0 to 1 for how sure you are of the ink, not for whether the mathematics is correct.

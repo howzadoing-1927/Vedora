@@ -1,7 +1,8 @@
 import katex from 'katex'
 import { prepareMathText } from './amit-math-text.ts'
 import { validateAndRepairPreparedText } from './amit-math-validation.ts'
-import { parseLatexTableBlock } from './display-tables.ts'
+import { locatePipeTable, parseLatexTableBlock } from './display-tables.ts'
+import { wrapBareDisplayEnvironments } from './format-math-text.ts'
 import {
   katexTrustsStrikeMarkup,
   legalizeOcrMarkers,
@@ -29,7 +30,7 @@ export type CorrectorLayoutPart = {
  */
 export function layoutCorrectorMath(text: string, mode: CorrectorMathMode = 'auto'): CorrectorLayoutPart[] {
   if (!text) return []
-  const legal = legalizeOcrMarkers(text)
+  const legal = shieldDisplayMath(legalizeOcrMarkers(text))
   const parts: CorrectorLayoutPart[] = []
   for (const segment of splitTableSegments(legal)) {
     if (segment.kind === 'table') {
@@ -144,12 +145,52 @@ function splitTableSegments(text: string): Array<TextSegment | { kind: 'table'; 
   return segments
 }
 
+const MATH_ENV_RE = /\\begin\{(?:bmatrix|pmatrix|vmatrix|Vmatrix|matrix|cases)\}/
+
+/**
+ * Keep matrices and piecewise functions as one formula.
+ * A `$` that lands inside `\begin{bmatrix}` would close the span before KaTeX
+ * sees the environment, so that dollar is removed before spans are measured.
+ */
+function shieldDisplayMath(text: string): string {
+  const repaired = text.replace(/\\begin\{([A-Za-z]*)\$([A-Za-z]*)\}/g, '\\begin{$1$2}')
+  const wrapped = wrapBareDisplayEnvironments(repaired)
+  return wrapped.replace(
+    /([A-Za-z](?:_\{[^{}]+\}|_[A-Za-z0-9]+)?(?:\([^()\n]*\))?\s*=\s*)\\\[/g,
+    '\\[$1',
+  )
+}
+
 function findNextTable(text: string, from: number): TableSegment | null {
   const env = findNextEnvTable(text, from)
   const orphan = findNextOrphan(text, from)
-  if (env && orphan && orphan.start < env.start && env.start < orphan.end) return env
-  if (env && (!orphan || env.start <= orphan.start)) return env
-  return orphan
+  const pipe = findNextPipe(text, from)
+  if (env && orphan && orphan.start < env.start && env.start < orphan.end) {
+    return earlierTable(env, pipe)
+  }
+  const latex = env && (!orphan || env.start <= orphan.start) ? env : orphan
+  return earlierTable(latex, pipe)
+}
+
+function earlierTable(left: TableSegment | null, right: TableSegment | null): TableSegment | null {
+  if (!left) return right
+  if (!right) return left
+  return left.start <= right.start ? left : right
+}
+
+function findNextPipe(text: string, from: number): TableSegment | null {
+  const hidden = nonTableMathSpans(text)
+  let cursor = from
+  while (cursor < text.length) {
+    const found = locatePipeTable(text, cursor)
+    if (!found) return null
+    const insideMath = hidden.some((span) => span.start <= found.start && found.start < span.end)
+    if (!insideMath) {
+      return { kind: 'table', rows: found.rows, headerRow: found.headerRow, start: found.start, end: found.end }
+    }
+    cursor = Math.max(found.end, cursor + 1)
+  }
+  return null
 }
 
 function findNextEnvTable(text: string, from: number): TableSegment | null {
@@ -181,7 +222,15 @@ function findNextOrphan(text: string, from: number): TableSegment | null {
   for (let i = 0; i < lines.length; i += 1) {
     if (lines[i].start < from) continue
     if (hidden.some((span) => span.start <= lines[i].start && lines[i].start < span.end)) continue
+    if (MATH_ENV_RE.test(lines[i].line)) continue
     if (!isTableRow(lines[i].line)) continue
+    const amp = lines[i].line.indexOf('&')
+    if (
+      amp >= 0 &&
+      hidden.some((span) => span.start <= lines[i].start + amp && lines[i].start + amp < span.end)
+    ) {
+      continue
+    }
     let j = i + 1
     while (j < lines.length) {
       if (hidden.some((span) => span.start <= lines[j].start && lines[j].start < span.end)) break
@@ -194,6 +243,7 @@ function findNextOrphan(text: string, from: number): TableSegment | null {
     }
     const start = lines[i].start
     const end = lines[j - 1].end
+    if (MATH_ENV_RE.test(text.slice(start, end))) continue
     const parsed = parseLatexTableBlock(text.slice(start, end))
     if (!parsed) continue
     return { kind: 'table', rows: parsed.rows, headerRow: parsed.headerRow, start, end }

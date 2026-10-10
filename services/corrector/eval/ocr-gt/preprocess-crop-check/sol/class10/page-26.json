@@ -1,0 +1,8 @@
+{
+  "sheet": "class10",
+  "page": 26,
+  "confidence": 0.73,
+  "deployment": "gpt-6.1-sol",
+  "oldMode": "page_warp",
+  "newMode": "paper_bbox_crop"
+}

@@ -1,0 +1,8 @@
+{
+  "sheet": "student10",
+  "page": 1,
+  "confidence": 0.76,
+  "deployment": "gpt-6.1-sol",
+  "oldMode": "paper_bbox_crop",
+  "newMode": "crop_skipped"
+}

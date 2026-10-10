@@ -1,0 +1,608 @@
+import { Injectable } from '@nestjs/common';
+import { PyqDbProvider } from './pyq-db.provider';
+import { writePyqAnswerFile, type PyqAnswerLine } from './pyq-answer-file';
+
+export type PyqPaperRow = {
+  id: string;
+  examYear: number;
+  examType: string;
+  paperCode: string;
+  setLabel: string | null;
+  title: string;
+};
+
+export type PyqOption = { label: string; contentMd: string };
+
+export type PyqAsset = {
+  id: string;
+  role: 'diagram' | 'option_image';
+  optionLabel: string | null;
+  url: string;
+};
+
+export type PyqQuestionNode = {
+  id: string;
+  questionKey: string;
+  nodeKind: string;
+  questionType: string;
+  choiceMode: string;
+  maxMarks: number | null;
+  contentMd: string;
+  options: PyqOption[];
+  displayOrder: number;
+  sourceLabel: string | null;
+  solution: PyqStoredSolution | null;
+  assets: PyqAsset[];
+  children: PyqQuestionNode[];
+};
+
+export type PyqStoredSolution = {
+  solution: string;
+  finalAnswer: string | null;
+  keyIdea: string | null;
+  edited: boolean;
+};
+
+type QuestionRow = {
+  id: string;
+  question_key: string;
+  node_kind: string;
+  question_type: string;
+  choice_mode: string;
+  max_marks: string | null;
+  content_md: string | null;
+  options: unknown;
+  parent_question_id: string | null;
+  display_order: number;
+  paper_id: string;
+};
+
+const PAPER_SCOPE = `
+  p.ingestion_status = 'approved'
+  AND p.class_level::text = $1
+  AND (
+    LOWER(p.subject_name) IN ('mathematics', 'maths', 'math')
+    OR LOWER(p.subject_code) IN ('041', 'math', 'maths', 'mathematics')
+  )
+`;
+
+@Injectable()
+export class PyqRepository {
+  constructor(private readonly db: PyqDbProvider) {}
+
+  async listPapers(classLevel: string): Promise<PyqPaperRow[]> {
+    if (!classLevel || !this.db.isEnabled()) return [];
+    const rows = await this.db.query<{
+      id: string;
+      exam_year: number;
+      exam_type: string;
+      paper_code: string;
+      set_label: string | null;
+    }>(
+      `
+      SELECT id, exam_year, exam_type, paper_code, set_label
+      FROM pyq_papers p
+      WHERE ${PAPER_SCOPE}
+        AND (
+          $1 = '10'
+          OR regexp_replace(p.paper_code, '.*/', '') = '1'
+        )
+      ORDER BY p.exam_year DESC, p.paper_code
+      `,
+      [classLevel],
+    );
+    return rows.map(toPaper);
+  }
+
+  async getPaper(classLevel: string, paperId: string) {
+    if (!classLevel || !this.db.isEnabled()) return null;
+    const papers = await this.db.query<{
+      id: string;
+      exam_year: number;
+      exam_type: string;
+      paper_code: string;
+      set_label: string | null;
+    }>(
+      `
+      SELECT id, exam_year, exam_type, paper_code, set_label
+      FROM pyq_papers p
+      WHERE p.id = $2 AND ${PAPER_SCOPE}
+      `,
+      [classLevel, paperId],
+    );
+    const paper = papers[0];
+    if (!paper) return null;
+    const rows = await this.questionRows(
+      `q.paper_id = $1 AND q.review_status = 'approved'`,
+      [paper.id],
+    );
+    const assets = await this.assetsFor(rows.map((row) => row.id));
+    const questions = tree(rows, assets);
+    await this.attachSolutions(questions);
+    return {
+      id: paper.id,
+      title: paperTitle(paper),
+      examYear: paper.exam_year,
+      paperCode: paper.paper_code,
+      questions,
+    };
+  }
+
+  async listChapters(classLevel: string) {
+    if (!classLevel || !this.db.isEnabled()) return [];
+    return this.db.query<{ id: string; chapterNumber: number; title: string }>(
+      `
+      SELECT c.id, c.chapter_number AS "chapterNumber", c.chapter_name AS title
+      FROM pyq_chapters c
+      WHERE c.class_level::text = $1
+        AND EXISTS (
+          SELECT 1
+          FROM pyq_question_chapters qc
+          JOIN pyq_questions q ON q.id = qc.question_id
+          JOIN pyq_papers p ON p.id = q.paper_id
+          WHERE qc.chapter_id = c.id
+            AND q.review_status = 'approved'
+            AND q.parent_question_id IS NULL
+            AND ${PAPER_SCOPE}
+        )
+      ORDER BY c.chapter_number NULLS LAST, c.chapter_name
+      `,
+      [classLevel],
+    );
+  }
+
+  async questionsForChapter(classLevel: string, chapterId: string): Promise<PyqQuestionNode[]> {
+    if (!classLevel || !this.db.isEnabled()) return [];
+    const roots = await this.questionRows(
+      `
+      q.review_status = 'approved'
+      AND q.parent_question_id IS NULL
+      AND q.id IN (
+        SELECT DISTINCT ON (COALESCE(root.duplicate_group_id, root.id)) root.id
+        FROM pyq_questions node
+        JOIN pyq_question_chapters qc ON qc.question_id = node.id
+        JOIN pyq_questions root ON root.id = CASE
+          WHEN node.parent_question_id IS NULL THEN node.id
+          ELSE COALESCE(
+            (SELECT parent.parent_question_id FROM pyq_questions parent WHERE parent.id = node.parent_question_id),
+            node.parent_question_id
+          )
+        END
+        WHERE qc.chapter_id = $1
+          AND node.review_status = 'approved'
+          AND root.review_status = 'approved'
+          AND root.parent_question_id IS NULL
+        ORDER BY COALESCE(root.duplicate_group_id, root.id), root.display_order
+      )
+      AND EXISTS (
+        SELECT 1 FROM pyq_papers p
+        WHERE p.id = q.paper_id AND ${PAPER_SCOPE.replaceAll('$1', '$2')}
+      )
+      `,
+      [chapterId, classLevel],
+    );
+    return this.withChildren(roots);
+  }
+
+  async questionsByIds(classLevel: string, ids: string[]): Promise<PyqQuestionNode[]> {
+    if (!classLevel || !ids.length || !this.db.isEnabled()) return [];
+    const unique = [...new Set(ids)].filter((id) =>
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id),
+    );
+    if (!unique.length) return [];
+    const roots = await this.questionRows(
+      `
+      q.id = ANY($1::uuid[])
+      AND q.review_status = 'approved'
+      AND EXISTS (
+        SELECT 1 FROM pyq_papers p
+        WHERE p.id = q.paper_id AND ${PAPER_SCOPE.replaceAll('$1', '$2')}
+      )
+      `,
+      [unique, classLevel],
+    );
+    const nodes = await this.withChildren(roots);
+    const byId = new Map(nodes.map((item) => [item.id, item]));
+    return unique.map((id) => byId.get(id)).filter((item): item is PyqQuestionNode => Boolean(item));
+  }
+
+  /** Roots for one grading job, with the saved solution attached as the answer key. */
+  async questionsForGrading(
+    classLevel: string,
+    source: 'paper' | 'custom',
+    paperId: string | null,
+    ids: string[],
+  ): Promise<{ title: string; questions: PyqQuestionNode[] } | null> {
+    if (source === 'paper') {
+      if (!paperId) return null;
+      const paper = await this.getPaper(classLevel, paperId);
+      if (!paper?.questions.length) return null;
+      return { title: paper.title, questions: paper.questions };
+    }
+    const questions = await this.questionsByIds(classLevel, ids);
+    if (!questions.length) return null;
+    await this.attachSolutions(questions);
+    await this.fillAncestorSolutions(questions);
+    return { title: 'Your question paper', questions };
+  }
+
+  private async questionRows(where: string, params: unknown[]): Promise<QuestionRow[]> {
+    return this.db.query<QuestionRow>(
+      `
+      SELECT q.id, q.question_key, q.node_kind, q.question_type, q.choice_mode,
+             q.max_marks, q.content_md, q.options, q.parent_question_id, q.display_order,
+             q.paper_id
+      FROM pyq_questions q
+      WHERE ${where}
+      ORDER BY q.display_order
+      `,
+      params,
+    );
+  }
+
+  private async withChildren(roots: QuestionRow[]): Promise<PyqQuestionNode[]> {
+    if (!roots.length) return [];
+    const rootIds = roots.map((row) => row.id);
+    const children = await this.questionRows(
+      `q.parent_question_id = ANY($1::uuid[]) AND q.review_status = 'approved'`,
+      [rootIds],
+    );
+    const childIds = children.map((row) => row.id);
+    const grandchildren = childIds.length
+      ? await this.questionRows(
+          `q.parent_question_id = ANY($1::uuid[]) AND q.review_status = 'approved'`,
+          [childIds],
+        )
+      : [];
+    const assets = await this.assetsFor([
+      ...rootIds,
+      ...childIds,
+      ...grandchildren.map((row) => row.id),
+    ]);
+    const grandchildNodes = grandchildren.map((row) => toNode(row, assets.get(row.id) ?? []));
+    const childNodes = children.map((row) => {
+      const node = toNode(row, assets.get(row.id) ?? []);
+      node.children = grandchildNodes
+        .filter((child) => grandchildren.find((source) => source.id === child.id)?.parent_question_id === row.id)
+        .sort((a, b) => a.displayOrder - b.displayOrder);
+      return node;
+    });
+    const nodes = roots.map((row) => {
+      const node = toNode(row, assets.get(row.id) ?? []);
+      node.children = childNodes
+        .filter((child) => children.find((source) => source.id === child.id)?.parent_question_id === row.id)
+        .sort((a, b) => a.displayOrder - b.displayOrder);
+      return node;
+    });
+    await this.attachSourceLabels(nodes, [...roots, ...children, ...grandchildren]);
+    return nodes;
+  }
+
+  private async attachSourceLabels(nodes: PyqQuestionNode[], rows: QuestionRow[]) {
+    const paperIds = [...new Set(rows.map((row) => row.paper_id).filter(Boolean))];
+    if (!paperIds.length) return;
+    const papers = await this.db.query<{
+      id: string;
+      exam_year: number;
+      exam_type: string;
+      paper_code: string;
+      set_label: string | null;
+    }>(
+      `
+      SELECT id, exam_year, exam_type, paper_code, set_label
+      FROM pyq_papers
+      WHERE id = ANY($1::uuid[])
+      `,
+      [paperIds],
+    );
+    const labelByPaper = new Map(papers.map((paper) => [paper.id, paperTitle(paper)]));
+    const labelByQuestion = new Map(rows.map((row) => [row.id, labelByPaper.get(row.paper_id) ?? null]));
+    const apply = (node: PyqQuestionNode) => {
+      node.sourceLabel = labelByQuestion.get(node.id) ?? null;
+      node.children.forEach(apply);
+    };
+    nodes.forEach(apply);
+  }
+
+  async ensureSolutionTable() {
+    if (!this.db.isEnabled()) return;
+    await this.db.query(`
+      CREATE TABLE IF NOT EXISTS pyq_question_solutions (
+        question_id uuid PRIMARY KEY REFERENCES pyq_questions(id) ON DELETE CASCADE,
+        solution_md text NOT NULL DEFAULT '',
+        final_answer text,
+        key_idea text,
+        edited boolean NOT NULL DEFAULT false,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        updated_at timestamptz NOT NULL DEFAULT now()
+      )
+    `);
+  }
+
+  /** Roots that do not yet have a saved solution, with their part tree. */
+  async unsolvedPaperQuestions(classLevel: string, paperId: string): Promise<PyqQuestionNode[]> {
+    const paper = await this.getPaper(classLevel, paperId);
+    if (!paper) return [];
+    return paper.questions.filter((question) => !question.solution);
+  }
+
+  async saveGeneratedSolution(questionId: string, solution: PyqStoredSolution) {
+    await this.ensureSolutionTable();
+    await this.db.query(
+      `
+      INSERT INTO pyq_question_solutions (question_id, solution_md, final_answer, key_idea, edited)
+      VALUES ($1, $2, $3, $4, false)
+      ON CONFLICT (question_id) DO NOTHING
+      `,
+      [questionId, pgText(solution.solution), pgText(solution.finalAnswer), pgText(solution.keyIdea)],
+    );
+  }
+
+  async saveEditedSolution(
+    classLevel: string,
+    questionId: string,
+    input: { solution: string; finalAnswer: string; keyIdea?: string | null },
+  ): Promise<{ paperId: string; solution: PyqStoredSolution } | null> {
+    await this.ensureSolutionTable();
+    const rows = await this.db.query<{ paper_id: string }>(
+      `
+      SELECT q.paper_id
+      FROM pyq_questions q
+      JOIN pyq_papers p ON p.id = q.paper_id
+      WHERE q.id = $1
+        AND q.review_status = 'approved'
+        AND q.parent_question_id IS NULL
+        AND ${PAPER_SCOPE.replaceAll('$1', '$2')}
+      `,
+      [questionId, classLevel],
+    );
+    const paperId = rows[0]?.paper_id;
+    if (!paperId) return null;
+    const solution: PyqStoredSolution = {
+      solution: pgText(input.solution.trim()) ?? '',
+      finalAnswer: pgText(input.finalAnswer.trim()) || null,
+      keyIdea: pgText(input.keyIdea?.trim()) || null,
+      edited: true,
+    };
+    await this.db.query(
+      `
+      INSERT INTO pyq_question_solutions (question_id, solution_md, final_answer, key_idea, edited, updated_at)
+      VALUES ($1, $2, $3, $4, true, now())
+      ON CONFLICT (question_id) DO UPDATE
+        SET solution_md = EXCLUDED.solution_md,
+            final_answer = EXCLUDED.final_answer,
+            key_idea = EXCLUDED.key_idea,
+            edited = true,
+            updated_at = now()
+      `,
+      [questionId, solution.solution, solution.finalAnswer, solution.keyIdea],
+    );
+    await this.writePaperAnswerFile(classLevel, paperId);
+    return { paperId, solution };
+  }
+
+  async writePaperAnswerFile(classLevel: string, paperId: string): Promise<string | null> {
+    const paper = await this.getPaper(classLevel, paperId);
+    if (!paper) return null;
+    const lines: PyqAnswerLine[] = paper.questions.map((question) => ({
+      questionKey: question.questionKey,
+      finalAnswer: question.solution?.finalAnswer ?? null,
+    }));
+    return writePyqAnswerFile(paper.examYear, paper.paperCode, lines);
+  }
+
+  /** A selected OR branch keeps its own stem, and borrows the root solution when that is where it was saved. */
+  private async fillAncestorSolutions(questions: PyqQuestionNode[]) {
+    const missing = questions.filter((question) => !question.solution);
+    if (!missing.length) return;
+    const rows = await this.db.query<{ id: string; parent_question_id: string | null }>(
+      `SELECT id, parent_question_id FROM pyq_questions WHERE id = ANY($1::uuid[])`,
+      [missing.map((question) => question.id)],
+    );
+    const parentById = new Map(rows.map((row) => [row.id, row.parent_question_id]));
+    const parentIds = [...new Set([...parentById.values()].filter((id): id is string => Boolean(id)))];
+    if (!parentIds.length) return;
+    const parents = await this.db.query<{ id: string; parent_question_id: string | null }>(
+      `SELECT id, parent_question_id FROM pyq_questions WHERE id = ANY($1::uuid[])`,
+      [parentIds],
+    );
+    const grandparentById = new Map(parents.map((row) => [row.id, row.parent_question_id]));
+    const ancestorIds = [
+      ...new Set(
+        missing.flatMap((question) => {
+          const parentId = parentById.get(question.id);
+          const grandparentId = parentId ? grandparentById.get(parentId) : null;
+          return [parentId, grandparentId].filter((id): id is string => Boolean(id));
+        }),
+      ),
+    ];
+    if (!ancestorIds.length) return;
+    const solutions = await this.db.query<{
+      question_id: string;
+      solution_md: string;
+      final_answer: string | null;
+      key_idea: string | null;
+      edited: boolean;
+    }>(
+      `
+      SELECT question_id, solution_md, final_answer, key_idea, edited
+      FROM pyq_question_solutions
+      WHERE question_id = ANY($1::uuid[])
+      `,
+      [ancestorIds],
+    );
+    const byId = new Map(solutions.map((row) => [row.question_id, row]));
+    for (const question of missing) {
+      const parentId = parentById.get(question.id);
+      const row = (parentId ? byId.get(parentId) : undefined)
+        ?? (parentId ? byId.get(grandparentById.get(parentId) ?? '') : undefined);
+      if (!row) continue;
+      question.solution = {
+        solution: row.solution_md,
+        finalAnswer: row.final_answer,
+        keyIdea: row.key_idea,
+        edited: row.edited,
+      };
+    }
+  }
+
+  private async attachSolutions(questions: PyqQuestionNode[]) {
+    await this.ensureSolutionTable();
+    const ids = questions.map((question) => question.id);
+    if (!ids.length) return;
+    const rows = await this.db.query<{
+      question_id: string;
+      solution_md: string;
+      final_answer: string | null;
+      key_idea: string | null;
+      edited: boolean;
+    }>(
+      `
+      SELECT question_id, solution_md, final_answer, key_idea, edited
+      FROM pyq_question_solutions
+      WHERE question_id = ANY($1::uuid[])
+      `,
+      [ids],
+    );
+    const byId = new Map(rows.map((row) => [row.question_id, row]));
+    for (const question of questions) {
+      const row = byId.get(question.id);
+      question.solution = row
+        ? {
+            solution: row.solution_md,
+            finalAnswer: row.final_answer,
+            keyIdea: row.key_idea,
+            edited: row.edited,
+          }
+        : null;
+    }
+  }
+
+  private async assetsFor(questionIds: string[]) {
+    const map = new Map<string, PyqAsset[]>();
+    if (!questionIds.length) return map;
+    const rows = await this.db.query<{
+      id: string;
+      question_id: string;
+      asset_role: string;
+      option_label: string | null;
+      storage_uri: string | null;
+      display_order: number;
+    }>(
+      `
+      SELECT id, question_id, asset_role, option_label, storage_uri, display_order
+      FROM pyq_question_assets
+      WHERE question_id = ANY($1::uuid[])
+        AND asset_role IN ('diagram', 'option_image')
+        AND storage_uri IS NOT NULL
+      ORDER BY display_order
+      `,
+      [questionIds],
+    );
+    for (const row of rows) {
+      if (!row.storage_uri) continue;
+      const role = row.asset_role === 'option_image' ? 'option_image' : 'diagram';
+      const asset: PyqAsset = {
+        id: row.id,
+        role,
+        optionLabel: row.option_label,
+        url: row.storage_uri,
+      };
+      const list = map.get(row.question_id) ?? [];
+      list.push(asset);
+      map.set(row.question_id, list);
+    }
+    return map;
+  }
+}
+
+function tree(rows: QuestionRow[], assets: Map<string, PyqAsset[]>): PyqQuestionNode[] {
+  const nodes = new Map(rows.map((row) => [row.id, toNode(row, assets.get(row.id) ?? [])]));
+  const roots: PyqQuestionNode[] = [];
+  for (const row of rows) {
+    const node = nodes.get(row.id);
+    if (!node) continue;
+    const parent = row.parent_question_id ? nodes.get(row.parent_question_id) : undefined;
+    if (parent) parent.children.push(node);
+    else roots.push(node);
+  }
+  const sortNodes = (list: PyqQuestionNode[]) => {
+    list.sort((a, b) => a.displayOrder - b.displayOrder);
+    list.forEach((item) => sortNodes(item.children));
+  };
+  sortNodes(roots);
+  return roots;
+}
+
+function pgText(value: string | null | undefined): string | null {
+  if (value == null) return null;
+  return value.replace(/\u0000/g, '');
+}
+
+function toPaper(row: {
+  id: string;
+  exam_year: number;
+  exam_type: string;
+  paper_code: string;
+  set_label: string | null;
+}): PyqPaperRow {
+  return {
+    id: row.id,
+    examYear: row.exam_year,
+    examType: row.exam_type,
+    paperCode: row.paper_code.replace(/\/[^/]+$/, ''),
+    setLabel: row.set_label,
+    title: paperTitle(row),
+  };
+}
+
+function paperTitle(row: {
+  exam_year: number;
+  exam_type: string;
+  paper_code: string;
+  set_label: string | null;
+}) {
+  if (/sample/i.test(row.exam_type)) return `${row.exam_year} sample paper`;
+  const family = row.paper_code.replace(/\/[^/]+$/, '');
+  const setNumber = family.split('/')[1] ?? '';
+  if (/^s$/i.test(setNumber)) return `${row.exam_year} Supplementary`;
+  if (/^\d+$/.test(setNumber)) return `${row.exam_year} Set ${Number(setNumber)}`;
+  return `${row.exam_year} ${family}`.trim();
+}
+
+function toNode(row: QuestionRow, assets: PyqAsset[] = []): PyqQuestionNode {
+  return {
+    id: row.id,
+    questionKey: row.question_key,
+    nodeKind: row.node_kind,
+    questionType: row.question_type,
+    choiceMode: row.choice_mode,
+    maxMarks: row.max_marks == null ? null : Number(row.max_marks),
+    contentMd: row.content_md ?? '',
+    options: parseOptions(row.options),
+    displayOrder: row.display_order,
+    sourceLabel: null,
+    solution: null,
+    assets,
+    children: [],
+  };
+}
+
+function parseOptions(value: unknown): PyqOption[] {
+  const raw = typeof value === 'string' ? safeJson(value) : value;
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item) => {
+    const option = (item ?? {}) as { label?: string; content_md?: string };
+    const label = (option.label || '').trim();
+    const contentMd = (option.content_md || '').trim();
+    return label && contentMd ? [{ label, contentMd }] : [];
+  });
+}
+
+function safeJson(value: string): unknown {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}

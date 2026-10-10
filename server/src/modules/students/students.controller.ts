@@ -1,4 +1,6 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, UploadedFiles, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { StudentsService } from './students.service';
@@ -17,6 +19,96 @@ export class StudentsController {
     private readonly service: StudentsService,
     private readonly adaptive: AdaptiveNextProblemService,
   ) {}
+
+  /** Chapters for the signed-in student's class. Used by the individual study area. */
+  @Get('study/chapters')
+  studyChapters(@CurrentUser('id') userId: string, @Query('class') classLevel?: string) {
+    return this.service.listStudyChapters(userId, classLevel);
+  }
+
+  @Get('study/pyqs')
+  studyPyqs(@CurrentUser('id') userId: string, @Query('class') classLevel?: string) {
+    return this.service.listStudyPyqs(userId, classLevel);
+  }
+
+  @Get('study/pyqs/chapters')
+  studyPyqChapters(@CurrentUser('id') userId: string, @Query('class') classLevel?: string) {
+    return this.service.listStudyPyqChapters(userId, classLevel);
+  }
+
+  @Get('study/pyqs/chapters/:chapterId/questions')
+  studyPyqChapterQuestions(
+    @CurrentUser('id') userId: string,
+    @Param('chapterId') chapterId: string,
+    @Query('class') classLevel?: string,
+  ) {
+    return this.service.listStudyPyqChapterQuestions(userId, chapterId, classLevel);
+  }
+
+  @Post('study/pyqs/questions')
+  studyPyqQuestions(@CurrentUser('id') userId: string, @Body() body: { ids?: string[]; class?: string }) {
+    return this.service.listStudyPyqQuestions(userId, body.ids ?? [], body.class);
+  }
+
+  @Patch('study/pyqs/questions/:questionId/solution')
+  saveStudyPyqSolution(
+    @CurrentUser('id') userId: string,
+    @Param('questionId') questionId: string,
+    @Body() body: { solution?: string; finalAnswer?: string; keyIdea?: string | null; class?: string },
+  ) {
+    return this.service.saveStudyPyqSolution(userId, questionId, {
+      solution: body.solution ?? '',
+      finalAnswer: body.finalAnswer ?? '',
+      keyIdea: body.keyIdea,
+      classLevel: body.class,
+    });
+  }
+
+  @Post('study/pyqs/attempts')
+  @UseInterceptors(FilesInterceptor('files', 20, { storage: memoryStorage(), limits: { fileSize: 16 * 1024 * 1024 } }))
+  submitStudyPyqAttempt(
+    @CurrentUser('id') userId: string,
+    @UploadedFiles() files?: Express.Multer.File[],
+    @Body('source') source?: string,
+    @Body('paperId') paperId?: string,
+    @Body('questionIds') questionIdsRaw?: string,
+    @Body('mode') mode?: string,
+    @Body('pageNumbers') pageNumbersRaw?: string,
+    @Body('classLevel') classLevel?: string,
+  ) {
+    return this.service.submitStudyPyqAttempt(userId, {
+      source: source ?? '',
+      paperId,
+      questionIds: parseJsonStringArray(questionIdsRaw),
+      mode: mode ?? 'casual',
+      pageNumbers: parseJsonNumbers(pageNumbersRaw),
+      files: files ?? [],
+      classLevel,
+    });
+  }
+
+  @Get('study/pyqs/attempts/:attemptId')
+  studyPyqAttempt(@CurrentUser('id') userId: string, @Param('attemptId') attemptId: string) {
+    return this.service.getStudyPyqAttempt(userId, attemptId);
+  }
+
+  @Get('study/pyqs/:paperId/latest-attempt')
+  latestStudyPyqAttempt(
+    @CurrentUser('id') userId: string,
+    @Param('paperId') paperId: string,
+    @Query('class') classLevel?: string,
+  ) {
+    return this.service.latestStudyPyqAttempt(userId, paperId, classLevel);
+  }
+
+  @Get('study/pyqs/:paperId')
+  studyPyq(
+    @CurrentUser('id') userId: string,
+    @Param('paperId') paperId: string,
+    @Query('class') classLevel?: string,
+  ) {
+    return this.service.getStudyPyq(userId, paperId, classLevel);
+  }
 
   /** 명세서 §5 — GET /api/students/:studentId/next-problem. 본인만 호출 가능 (다음 문제 추천). */
   @Get(':studentId/next-problem')
@@ -88,5 +180,27 @@ export class StudentsController {
   @Get(':studentId/teacher-overrides')
   teacherOverrides(@CurrentUser('id') userId: string, @Param('studentId') sid: string) {
     return this.service.getTeacherOverrides(userId, sid);
+  }
+}
+
+function parseJsonStringArray(raw?: string): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function parseJsonNumbers(raw?: string): number[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.map((item) => Number(item)).filter((item) => Number.isFinite(item))
+      : [];
+  } catch {
+    return [];
   }
 }

@@ -10,6 +10,7 @@ from app.schemas import (
     OrBranch,
     QuestionMarks,
     QuestionOnlySetup,
+    QuestionReferenceImage,
     QuestionSolution,
     SolutionConcept,
     SolutionStep,
@@ -567,4 +568,26 @@ def test_solve_questions_routes_structured_to_solver_deployment():
     kwargs = mock_structured.await_args.kwargs
     assert kwargs["deployment"] == "gpt-5.4-mini"
     assert kwargs["api_version"] == "2024-08-01-preview"
+    assert kwargs["images"] is None
     assert mock_structured.await_args.args[1] is SolverOutput
+
+
+def test_solve_questions_passes_figure_images_and_not_a_caption():
+    setup = _minimal_setup()
+    setup.questions[0].referenceImages = [
+        QuestionReferenceImage(mimeType="image/png", dataBase64="abc123", label="FIG_1"),
+    ]
+    with patch(
+        "app.solver.solver_deployment",
+        return_value=("gpt-5.4-mini", "2024-08-01-preview"),
+    ), patch(
+        "app.solver.structured",
+        new_callable=AsyncMock,
+        return_value=SolverOutput(solution="AQ + CY = 3 cm.", finalAnswer="(C) 3 cm", keyIdea=None),
+    ) as mock_structured:
+        asyncio.run(solve_questions(setup))
+
+    images = mock_structured.await_args.kwargs["images"]
+    assert images == [
+        {"mimeType": "image/png", "dataBase64": "abc123", "label": "FIG_1"},
+    ]
