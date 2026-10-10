@@ -38,6 +38,7 @@ export function GoogleContinue({
         theme: 'outline',
         size: 'large',
         width: getGoogleButtonWidth(gsiRef.current, GOOGLE_BUTTON_MAX_WIDTH),
+        logo_alignment: 'center',
         text,
       });
     };

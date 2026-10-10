@@ -271,26 +271,33 @@ export function AuthLanding({
           </div>
         ) : null}
 
-        <GoogleContinue disabled={busy} onCredential={onGoogle} onError={setErr} />
+        <GoogleContinue
+          disabled={busy}
+          onCredential={onGoogle}
+          onError={setErr}
+          text={tab === 'signup' ? 'signup_with' : 'continue_with'}
+        />
 
-        <VedoraFootnote>
-          {tab === 'signin' ? (
-            <>
-              New to Vedora?{' '}
-              <VedoraTextLink onClick={() => onTabChange('signup')}>Create an account</VedoraTextLink>
-            </>
-          ) : (
-            <>
-              Already have an account?{' '}
-              <VedoraTextLink onClick={() => onTabChange('signin')}>Sign in</VedoraTextLink>
-            </>
-          )}
-        </VedoraFootnote>
-        {!schoolMode ? (
-          <div className="vedora-gate__alt">
-            <VedoraTextLink to="/onboarding?mode=school">Teachers & schools</VedoraTextLink>
-          </div>
-        ) : null}
+        <div className="vedora-gate__footer">
+          <VedoraFootnote>
+            {tab === 'signin' ? (
+              <>
+                New to Vedora?{' '}
+                <VedoraTextLink onClick={() => onTabChange('signup')}>Create an account</VedoraTextLink>
+              </>
+            ) : (
+              <>
+                Already have an account?{' '}
+                <VedoraTextLink onClick={() => onTabChange('signin')}>Sign in</VedoraTextLink>
+              </>
+            )}
+          </VedoraFootnote>
+          {!schoolMode ? (
+            <div className="vedora-gate__schools">
+              <VedoraTextLink to="/onboarding?mode=school">Teachers & schools</VedoraTextLink>
+            </div>
+          ) : null}
+        </div>
       </VedoraForm>
     </VedoraAuthPage>
   );
