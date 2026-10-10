@@ -1,3 +1,5 @@
+import type { OnboardingGradeLevel, StudentStream } from '../../lib/student-onboarding';
+
 const PENDING_ONBOARDING_KEY = 'mathema.onboarding.pending';
 
 export type IdentifierChannel = 'email' | 'phone';
@@ -13,6 +15,10 @@ export type PendingOnboardingDraft = {
   language?: string;
   entryPoint?: string;
   awaitingVerification?: boolean;
+  gradeLevel?: OnboardingGradeLevel;
+  schoolName?: string;
+  stream?: StudentStream;
+  promoCode?: string;
 };
 
 export function loadPendingDraft(): PendingOnboardingDraft {

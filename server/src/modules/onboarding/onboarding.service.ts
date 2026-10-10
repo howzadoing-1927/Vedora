@@ -1,8 +1,25 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma, SchoolLevel } from '@prisma/client';
+import { GradeLevel } from '../../common/enums/unit.enum';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
-import { CompleteOnboardingDto } from './dto/complete-onboarding.dto';
+import {
+  INACTIVE_PROMO_MESSAGE,
+  resolveSignupPromo,
+  trialEndsFromCreatedAt,
+} from '../access/student-access';
+import { CompleteOnboardingDto, StudentStream } from './dto/complete-onboarding.dto';
 import { UpdateOnboardingSessionDto } from './dto/update-onboarding-session.dto';
+
+function schoolLevelFromGrade(gradeLevel: GradeLevel): SchoolLevel {
+  if (gradeLevel === 'CLASS_6' || gradeLevel === 'CLASS_7' || gradeLevel === 'CLASS_8') {
+    return SchoolLevel.MIDDLE;
+  }
+  return SchoolLevel.HIGH;
+}
+
+function needsStream(gradeLevel: GradeLevel) {
+  return gradeLevel === 'CLASS_11' || gradeLevel === 'CLASS_12';
+}
 
 @Injectable()
 export class OnboardingService {
@@ -45,6 +62,43 @@ export class OnboardingService {
       throw new BadRequestException('name cannot be empty');
     }
 
+    const isStudent = dto.role === 'STUDENT';
+    const schoolName = dto.schoolName?.trim() || null;
+    const gradeLevel = isStudent ? dto.gradeLevel : undefined;
+    const promo = isStudent ? resolveSignupPromo(dto.promoCode) : { kind: 'none' as const };
+
+    if (promo.kind === 'invalid') {
+      throw new BadRequestException(INACTIVE_PROMO_MESSAGE);
+    }
+
+    if (isStudent) {
+      if (!gradeLevel) {
+        throw new BadRequestException('gradeLevel is required');
+      }
+      if (!schoolName) {
+        throw new BadRequestException('schoolName is required');
+      }
+      if (needsStream(gradeLevel) && !dto.stream) {
+        throw new BadRequestException('stream is required for Class 11 and 12');
+      }
+    }
+
+    const existing = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { createdAt: true },
+    });
+    if (!existing) {
+      throw new NotFoundException('User not found');
+    }
+
+    const studentGrade = isStudent && gradeLevel ? gradeLevel : null;
+    const stream: StudentStream | null =
+      studentGrade && needsStream(studentGrade) ? (dto.stream ?? null) : null;
+    const complimentaryAccess = promo.kind === 'complimentary';
+    const promoCode = promo.kind === 'complimentary' ? promo.code : null;
+    const trialEndsAt =
+      isStudent && !complimentaryAccess ? trialEndsFromCreatedAt(existing.createdAt) : null;
+
     const completedAt = new Date();
 
     await this.prisma.$transaction(async (tx) => {
@@ -53,9 +107,27 @@ export class OnboardingService {
         data: {
           name,
           role: dto.role,
-          ...(dto.role === 'STUDENT' && dto.gradeLevel ? { gradeLevel: dto.gradeLevel } : {}),
-          ...(dto.role === 'STUDENT' && dto.examDate ? { examDate: new Date(dto.examDate) } : {}),
-          ...(dto.role !== 'STUDENT' ? { studyGoal: null, gradeLevel: null } : {}),
+          ...(isStudent && studentGrade
+            ? {
+                gradeLevel: studentGrade,
+                schoolName,
+                stream,
+                promoCode,
+                complimentaryAccess,
+                trialEndsAt,
+                schoolLevel: schoolLevelFromGrade(studentGrade),
+              }
+            : {
+                studyGoal: null,
+                gradeLevel: null,
+                schoolName: null,
+                stream: null,
+                promoCode: null,
+                complimentaryAccess: false,
+                trialEndsAt: null,
+                schoolLevel: null,
+              }),
+          ...(isStudent && dto.examDate ? { examDate: new Date(dto.examDate) } : {}),
         },
       });
 
@@ -69,7 +141,10 @@ export class OnboardingService {
       const draft = this.mergeDraft(session?.draft, {
         name,
         role: dto.role,
-        gradeLevel: dto.gradeLevel ?? null,
+        gradeLevel: gradeLevel ?? null,
+        schoolName,
+        stream,
+        promoCode,
         examDate: dto.examDate ?? null,
         language: dto.language ?? null,
       });

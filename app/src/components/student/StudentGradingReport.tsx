@@ -4,6 +4,7 @@ import AuthBlobImage from '../AuthBlobImage';
 import CorrectorMathText from '../CorrectorMathText';
 import { sortByQuestionNumber } from '../../lib/grading/compare-question-numbers';
 import { stripSolutionLeak } from '../../lib/strip-solution-leak';
+import { useStudentAccess } from '../../lib/student-access';
 import { askSolutionDoubt, explainSolutionConcept, type StudentGradingResult } from '../../lib/queries';
 
 type Report = NonNullable<StudentGradingResult['report']>;
@@ -140,6 +141,7 @@ function ModelSolutionSection({
   const [doubtError, setDoubtError] = useState<string | null>(null);
   const cardRef = useRef<HTMLElement | null>(null);
   const buttonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const { readOnly } = useStudentAccess();
   const activeThread = activeConcept ? threads[activeConcept] : undefined;
   const showConceptCard = Boolean(activeConcept && activeThread && !activeThread.hidden);
 
@@ -163,7 +165,7 @@ function ModelSolutionSection({
   }
 
   async function ask(concept: string, history: ChatTurn[]) {
-    if (!conceptChat) return;
+    if (readOnly || !conceptChat) return;
     setConceptPending(true);
     setConceptError(null);
     setActiveConcept(concept);
@@ -200,6 +202,7 @@ function ModelSolutionSection({
       }));
       return;
     }
+    if (readOnly) return;
     void ask(name, []);
   }
 
@@ -223,7 +226,7 @@ function ModelSolutionSection({
 
   async function sendDoubt() {
     const text = doubtDraft.trim();
-    if (!text || !conceptChat || doubtPending) return;
+    if (readOnly || !text || !conceptChat || doubtPending) return;
     const history = [...doubtMessages, { role: 'user' as const, text }];
     setDoubtMessages(history);
     setDoubtDraft('');
@@ -329,12 +332,12 @@ function ModelSolutionSection({
                   >
                     <input
                       aria-label="Ask a doubt about this question"
-                      disabled={doubtPending}
+                      disabled={readOnly || doubtPending}
                       onChange={(event) => setDoubtDraft(event.target.value)}
                       placeholder="Ask a doubt about this question"
                       value={doubtDraft}
                     />
-                    <button disabled={doubtPending || !doubtDraft.trim()} type="submit">Send</button>
+                    <button disabled={readOnly || doubtPending || !doubtDraft.trim()} type="submit">Send</button>
                   </form>
                 </section>
               ) : null}
@@ -365,12 +368,12 @@ function ModelSolutionSection({
                 >
                   <input
                     aria-label="Ask about this concept"
-                    disabled={conceptPending}
+                    disabled={readOnly || conceptPending}
                     onChange={(event) => setConceptDraft(event.target.value)}
                     placeholder="What do you want clarified?"
                     value={conceptDraft}
                   />
-                  <button disabled={conceptPending || !conceptDraft.trim()} type="submit">Send</button>
+                  <button disabled={readOnly || conceptPending || !conceptDraft.trim()} type="submit">Send</button>
                 </form>
               </section>
             ) : null}

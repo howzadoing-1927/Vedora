@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ClassLayout } from '../../components/student/ClassLayout';
 import { EmptyState } from '../../components/main/AppScaffold';
 import MathText from '../../components/MathText';
+import { useStudentAccess } from '../../lib/student-access';
 import { fetchStudentClassPortal } from '../../lib/queries';
 import { buildTeacherClassName, formatSubjectLabel } from '../../lib/teacherClassroom';
 import { openFileUrl } from '../../lib/utils';
@@ -41,6 +42,7 @@ function resolveHomeworkBadge(assignment: {
 
 export default function ClassHomeworkPage() {
   const navigate = useNavigate();
+  const { readOnly } = useStudentAccess();
   const { classId = '' } = useParams();
   const portal = useQuery({
     queryKey: ['student-class-portal', classId],
@@ -165,6 +167,7 @@ export default function ClassHomeworkPage() {
                     ) : null}
                     {canAttempt ? (
                       <Button
+                        disabled={readOnly}
                         onClick={() => navigate(`/app/classes/${classId}/homework/${assignment.id}/attempt`)}
                         type="button"
                       >

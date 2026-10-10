@@ -222,16 +222,23 @@ export function VedoraCta({
   busy = false,
   disabled = false,
   type = 'submit',
+  className,
   onClick,
 }: {
   children: ReactNode;
   busy?: boolean;
   disabled?: boolean;
   type?: 'submit' | 'button';
+  className?: string;
   onClick?: () => void;
 }) {
   return (
-    <button className="vedora-gate__cta" disabled={busy || disabled} onClick={onClick} type={type}>
+    <button
+      className={['vedora-gate__cta', className].filter(Boolean).join(' ')}
+      disabled={busy || disabled}
+      onClick={onClick}
+      type={type}
+    >
       {children}
     </button>
   );

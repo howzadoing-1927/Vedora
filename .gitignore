@@ -50,6 +50,8 @@ artifacts/
 *.pdf
 # Allow committed classroom load-test fixture papers
 !scripts/loadtest/fixtures/*.pdf
+# Marketing homepage source PDFs served from the static site
+!app/public/assets/*.pdf
 services/corrector/tmp_e2e/
 
 # Graphify — commit graph.json + GRAPH_REPORT.md; keep bulky/local artifacts out

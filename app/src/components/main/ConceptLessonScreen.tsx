@@ -14,6 +14,8 @@ import { post } from '../../lib/api';
 import { track } from '../../lib/analytics';
 import { Glyph } from '../onboarding/Glyph';
 import { TabBar } from './TabBar';
+import { StudentAccessBanner } from '../student/StudentAccessBanner';
+import { useStudentAccess } from '../../lib/student-access';
 import MathText from '../MathText';
 
 const STEP_TONE: Record<string, { eyebrow: string; tint: string }> = {
@@ -29,6 +31,7 @@ const STEP_TONE: Record<string, { eyebrow: string; tint: string }> = {
 };
 
 export function ConceptLessonScreen() {
+  const { readOnly } = useStudentAccess();
   const { code } = useParams<{ code: string }>();
   const [sp] = useSearchParams();
   // Deep-link target: when arriving from /app/notes (wrong-note card) or any
@@ -149,6 +152,7 @@ export function ConceptLessonScreen() {
           steps={conceptSteps}
           bigIdea={lesson.data.bigIdea}
           onContinue={goFromConcept}
+          readOnly={readOnly}
           ctaLabel={hasProblems ? `Continue to ${totalProblems} practice problem${totalProblems > 1 ? 's' : ''}` : 'Finish chapter'}
         />
       )}
@@ -162,6 +166,7 @@ export function ConceptLessonScreen() {
           problemIdx={practiceProblemIdx + 1}
           problemTotal={totalProblems}
           onNext={goAfterStep}
+          readOnly={readOnly}
         />
       )}
       {phase === 'practice' && (!problem.data || problem.isLoading) && (
@@ -179,6 +184,7 @@ function Shell({ children, back, title, subtitle, pill }: {
 }) {
   return (
     <div className="screen lesson-screen">
+      <StudentAccessBanner />
       <div className="prob-head">
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
           <button onClick={back} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }} aria-label="Back">
@@ -208,8 +214,8 @@ function SegmentIndicator({ total, active }: { total: number; active: number }) 
 }
 
 // ───────── Phase 0: all concept steps stacked ─────────
-function ConceptPhase({ steps, bigIdea, onContinue, ctaLabel }: {
-  steps: ConceptStep[]; bigIdea: string; onContinue: () => void; ctaLabel: string;
+function ConceptPhase({ steps, bigIdea, onContinue, ctaLabel, readOnly }: {
+  steps: ConceptStep[]; bigIdea: string; onContinue: () => void; ctaLabel: string; readOnly?: boolean;
 }) {
   return (
     <>
@@ -225,7 +231,7 @@ function ConceptPhase({ steps, bigIdea, onContinue, ctaLabel }: {
         </div>
       </div>
       <div className="screen-foot lesson-screen__foot">
-        <button className="btn" onClick={onContinue}>
+        <button className="btn" disabled={readOnly} onClick={onContinue}>
           {ctaLabel}
           <Glyph.ChevronR />
         </button>
@@ -367,9 +373,9 @@ type StepResult = {
   correctChoice: { id: string; text: string } | null;
 };
 
-function PracticePhase({ problem, step, stepIdx, stepTotal, problemIdx, problemTotal, onNext }: {
+function PracticePhase({ problem, step, stepIdx, stepTotal, problemIdx, problemTotal, onNext, readOnly }: {
   problem: Problem; step: ProblemStepData; stepIdx: number; stepTotal: number;
-  problemIdx: number; problemTotal: number; onNext: () => void;
+  problemIdx: number; problemTotal: number; onNext: () => void; readOnly?: boolean;
 }) {
   const qc = useQueryClient();
   const [pickedId, setPickedId] = useState<string | null>(null);
@@ -409,7 +415,7 @@ function PracticePhase({ problem, step, stepIdx, stepTotal, problemIdx, problemT
 
   const letters = ['A', 'B', 'C', 'D', 'E'];
   // 정답 맞추기 전까지 lock 안 함 — 오답이면 retry 허용. 정답이면 lock.
-  const locked = submit.isPending || result?.isCorrect === true;
+  const locked = readOnly || submit.isPending || result?.isCorrect === true;
   const choices = step.choices ?? [];
 
   // 새로운 답을 선택하면 직전 result 클리어 (retry 모드).
@@ -463,7 +469,7 @@ function PracticePhase({ problem, step, stepIdx, stepTotal, problemIdx, problemT
       </div>
       <div className="screen-foot lesson-screen__foot">
         {!result ? (
-          <button className="btn" disabled={!pickedId || submit.isPending} onClick={() => submit.mutate()}>
+          <button className="btn" disabled={readOnly || !pickedId || submit.isPending} onClick={() => submit.mutate()}>
             {submit.isPending ? 'Checking…' : 'Check answer'}
             <Glyph.ChevronR />
           </button>

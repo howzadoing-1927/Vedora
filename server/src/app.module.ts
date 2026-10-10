@@ -70,6 +70,7 @@ import { CognitiveModule } from './modules/cognitive/cognitive.module';
 import { PrincipalModule } from './modules/principal/principal.module';
 import { APP_GUARD } from '@nestjs/core';
 import { ImpersonationBlockGuard } from './common/guards/impersonation-block.guard';
+import { StudentTrialGuard } from './common/guards/student-trial.guard';
 
 const llmAnalysisImports = process.env.LLM_ANALYSIS_ENABLED === 'false' ? [] : [LlmAnalysisModule];
 
@@ -145,6 +146,7 @@ const llmAnalysisImports = process.env.LLM_ANALYSIS_ENABLED === 'false' ? [] : [
   ],
   providers: [
     { provide: APP_GUARD, useClass: ImpersonationBlockGuard },
+    { provide: APP_GUARD, useClass: StudentTrialGuard },
   ],
 })
 export class AppModule {}

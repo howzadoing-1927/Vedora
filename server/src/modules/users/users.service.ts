@@ -4,6 +4,7 @@ import { UserRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { UsersRepository } from './users.repository';
 import { daysUntil } from '../../common/utils/date.util';
+import { describeStudentAccess } from '../access/student-access';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 
@@ -69,7 +70,7 @@ export class UsersService {
       include: { tenant: { select: { id: true, name: true, joinToken: true } } },
     });
     if (!u) return null;
-    const { passwordHash, tenant, ...rest } = u;
+    const { passwordHash, tenant, complimentaryAccess, trialEndsAt, ...rest } = u;
     const canSeeJoinToken = rest.role === UserRole.TEACHER || rest.role === UserRole.PRINCIPAL;
     let impersonatedBy: { id: string; name: string } | null = null;
     if (impersonatorId) {
@@ -92,6 +93,7 @@ export class UsersService {
       dDay: daysUntil(u.examDate),
       adminConsoleAccess: this.isAdminAllowlisted(rest.email),
       phone: rest.phone,
+      access: describeStudentAccess({ role: rest.role, complimentaryAccess, trialEndsAt }),
     };
   }
 

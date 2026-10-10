@@ -100,6 +100,9 @@ export type Me = {
   emailVerifiedAt?: string | null;
   phoneVerifiedAt?: string | null;
   gradeLevel?: GradeLevel | null;
+  schoolName?: string | null;
+  stream?: 'PCM' | 'PCB' | 'COMMERCE' | 'ARTS' | null;
+  promoCode?: string | null;
   studyGoal?: StudyGoal | null;
   role?: UserRole;
   tenantId?: string | null;
@@ -107,6 +110,10 @@ export type Me = {
   impersonatedBy?: { id: string; name: string } | null;
   /** True when email is in ADMIN_EMAILS (admin console / HITL review). */
   adminConsoleAccess?: boolean;
+  access?: {
+    status: 'open' | 'trial' | 'complimentary' | 'read_only';
+    trialEndsAt: string | null;
+  };
 };
 
 // fetchers

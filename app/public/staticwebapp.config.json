@@ -5,12 +5,35 @@
     "exclude": [
       "/api/*",
       "/assets/*",
-      "*.{css,js,mjs,svg,png,gif,jpg,jpeg,webp,ico,woff,woff2,ttf,otf,map,json,txt,xml}"
+      "/fonts/*",
+      "/vendor/*",
+      "/schools/*",
+      "/reports/*",
+      "*.{css,js,mjs,svg,png,gif,jpg,jpeg,webp,ico,woff,woff2,ttf,otf,map,json,txt,xml,pdf,html}"
     ]
   },
   "routes": [
     {
+      "route": "/",
+      "rewrite": "/marketing.html"
+    },
+    {
+      "route": "/schools",
+      "redirect": "/schools/",
+      "statusCode": 301
+    },
+    {
+      "route": "/schools/",
+      "rewrite": "/schools/index.html"
+    },
+    {
       "route": "/index.html",
+      "headers": {
+        "Cache-Control": "no-cache, no-store, must-revalidate"
+      }
+    },
+    {
+      "route": "/marketing.html",
       "headers": {
         "Cache-Control": "no-cache, no-store, must-revalidate"
       }

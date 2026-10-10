@@ -11,6 +11,7 @@ import { Separator } from '@/components/ui/separator';
 import { vedoraLogoUrl } from '@/lib/brandAssets';
 import { getInitials } from '@/lib/user-name';
 import { cn } from '@/lib/utils';
+import { StudentAccessBanner } from '../student/StudentAccessBanner';
 
 type AppScaffoldProps = {
   children: ReactNode;
@@ -63,7 +64,10 @@ export function AppScaffold({ children, footer, className }: AppScaffoldProps) {
   return (
     <div className={cn('app-screen app-shell', className)}>
       <ScrollArea ref={scrollAreaRef} className="app-screen__scroll" scrollbars="vertical">
-        <div className="app-screen__content">{children}</div>
+        <div className="app-screen__content">
+          <StudentAccessBanner />
+          {children}
+        </div>
       </ScrollArea>
       {footer}
     </div>
