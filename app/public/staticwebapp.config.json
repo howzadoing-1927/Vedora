@@ -19,11 +19,6 @@
     },
     {
       "route": "/schools",
-      "redirect": "/schools/",
-      "statusCode": 301
-    },
-    {
-      "route": "/schools/",
       "rewrite": "/schools/index.html"
     },
     {
