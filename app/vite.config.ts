@@ -1,5 +1,6 @@
 import fs from 'fs';
-import { defineConfig, loadEnv } from 'vite';
+import type { IncomingMessage, ServerResponse } from 'http';
+import { defineConfig, loadEnv, type Plugin, type PreviewServer, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -7,6 +8,41 @@ import { VitePWA } from 'vite-plugin-pwa';
 const appPackage = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf8')) as {
   version?: string;
 };
+
+function marketingHomepage(): Plugin {
+  const attach = (server: ViteDevServer | PreviewServer) => {
+    server.middlewares.use((req: IncomingMessage, res: ServerResponse, next: () => void) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        next();
+        return;
+      }
+
+      const raw = req.url ?? '/';
+      const q = raw.indexOf('?');
+      const pathname = q === -1 ? raw : raw.slice(0, q);
+      const search = q === -1 ? '' : raw.slice(q);
+
+      if (pathname === '/schools') {
+        res.statusCode = 301;
+        res.setHeader('Location', `/schools/${search}`);
+        res.end();
+        return;
+      }
+      if (pathname === '/' || pathname === '') {
+        req.url = `/marketing.html${search}`;
+      } else if (pathname === '/schools/') {
+        req.url = `/schools/index.html${search}`;
+      }
+      next();
+    });
+  };
+
+  return {
+    name: 'vedora-marketing-homepage',
+    configureServer: attach,
+    configurePreviewServer: attach,
+  };
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, __dirname, '');
@@ -16,6 +52,7 @@ export default defineConfig(({ mode }) => {
     __APP_VERSION__: JSON.stringify(appPackage.version ?? '0.0.0'),
   },
   plugins: [
+    marketingHomepage(),
     react(),
     VitePWA({
       registerType: 'autoUpdate',
@@ -28,10 +65,34 @@ export default defineConfig(({ mode }) => {
         cleanupOutdatedCaches: true,
         // Always fetch fresh HTML so new deploys are not hidden behind precache.
         globPatterns: ['**/*.{js,css,ico,svg,woff,woff2,ttf,webmanifest}'],
-        globIgnores: ['**/matheo-logo.png', '**/auth-study-photo.png'],
+        globIgnores: [
+          '**/matheo-logo.png',
+          '**/auth-study-photo.png',
+          'vendor/**',
+          'fonts/**',
+          'schools/**',
+          'reports/**',
+          'app.js',
+          'board-practice.js',
+          'board-practice-data.js',
+          'board-practice.css',
+          'fonts.css',
+          'grading-preview-data.js',
+          'journey-walkthrough.css',
+          'mobile.css',
+          'product-grading-preview.css',
+          'real-answer-demo.css',
+          'schools-entry.css',
+          'schools-invitation.css',
+          'schools.css',
+          'schools.js',
+          'styles.css',
+          'vedora-motion.css',
+          'vedora-motion.js',
+        ],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api(?:\/|$)/],
+        navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/schools(?:\/|$)/, /^\/reports(?:\/|$)/],
         navigationPreload: true,
         runtimeCaching: [
           {

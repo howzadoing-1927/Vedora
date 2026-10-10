@@ -14,6 +14,7 @@ import { AiStageNotice } from '../AiStageNotice';
 import { AppScaffold } from './AppScaffold';
 import { OfflineMathHelperPanel } from './OfflineMathHelperPanel';
 import { TabBar } from './TabBar';
+import { useStudentAccess } from '../../lib/student-access';
 
 type Props = { open: boolean; onClose: () => void };
 
@@ -66,6 +67,7 @@ export function UploadProblemScreen() {
 }
 
 export function UploadProblemExperience({ mode, open, onClose }: Props & { mode: CorrectorMode }) {
+  const { readOnly } = useStudentAccess();
   const [tab, setTab] = useState<Tab>('ai');
   const [phase, setPhase] = useState<Phase>('pick');
   const [uploads, setUploads] = useState<QueuedUpload[]>([]);
@@ -103,6 +105,7 @@ export function UploadProblemExperience({ mode, open, onClose }: Props & { mode:
   });
 
   const addFiles = (selected: File[]) => {
+    if (readOnly) return;
     const accepted = selected.filter(isAcceptedUpload);
     if (!accepted.length) return;
     setError(null);
@@ -125,6 +128,7 @@ export function UploadProblemExperience({ mode, open, onClose }: Props & { mode:
   };
 
   const addManualFile = (selected: File[]) => {
+    if (readOnly) return;
     const file = selected.find((item) => item.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(item.name));
     if (!file) return;
     if (manualUpload?.previewUrl) URL.revokeObjectURL(manualUpload.previewUrl);
@@ -218,7 +222,7 @@ export function UploadProblemExperience({ mode, open, onClose }: Props & { mode:
   }
 
   const analyze = async () => {
-    if (!uploads.length) return;
+    if (readOnly || !uploads.length) return;
     if (offlineMode) {
       setError(null);
       setAiStage(null);
@@ -276,7 +280,7 @@ export function UploadProblemExperience({ mode, open, onClose }: Props & { mode:
 
   const addManual = async () => {
     const question = manualQuestion.trim();
-    if ((!manualUpload && !question) || manualBusy) return;
+    if (readOnly || (!manualUpload && !question) || manualBusy) return;
     setManualBusy(true);
     setManualError(null);
     setResult(null);
@@ -329,7 +333,13 @@ export function UploadProblemExperience({ mode, open, onClose }: Props & { mode:
         )}
       </div>
 
-      {phase === 'pick' && (
+      {phase === 'pick' && readOnly ? (
+        <p style={{ fontSize: 13, color: 'var(--p-ink-2)', margin: '0 0 14px', lineHeight: 1.5 }}>
+          New uploads are paused.
+        </p>
+      ) : null}
+
+      {phase === 'pick' && !readOnly && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
           <button
             type="button"
@@ -350,7 +360,7 @@ export function UploadProblemExperience({ mode, open, onClose }: Props & { mode:
         </div>
       )}
 
-      {phase === 'pick' && tab === 'ai' && (
+      {phase === 'pick' && !readOnly && tab === 'ai' && (
         <PickPhase
           uploads={uploads}
           onAddFiles={addFiles}
@@ -366,7 +376,7 @@ export function UploadProblemExperience({ mode, open, onClose }: Props & { mode:
         />
       )}
 
-      {phase === 'pick' && tab === 'manual' && (
+      {phase === 'pick' && !readOnly && tab === 'manual' && (
         <ManualPhase
           upload={manualUpload}
           question={manualQuestion}

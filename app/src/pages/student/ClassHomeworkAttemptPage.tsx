@@ -9,6 +9,8 @@ import StudentAssignmentQuestions from '../../components/student/StudentAssignme
 import { StudentGradingReportPanel } from '../../components/student/StudentGradingReportPanel';
 import { StudentGradingProgressModal } from '../../components/student/StudentGradingProgressModal';
 import { DownloadGradingReportButton } from '../../components/grading/DownloadGradingReportButton';
+import { StudentAccessBanner } from '../../components/student/StudentAccessBanner';
+import { useStudentAccess } from '../../lib/student-access';
 import { fetchMe, fetchStudentClassPortal, fetchStudentGradingResult, submitStudentAssignment } from '../../lib/queries';
 import { patchStudentClassPortalSubmission } from '../../lib/student-portal-cache';
 import { openFileUrl } from '../../lib/utils';
@@ -31,6 +33,7 @@ export default function ClassHomeworkAttemptPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const qc = useQueryClient();
+  const { readOnly } = useStudentAccess();
   const { classId = '', assignmentId = '' } = useParams();
   const [answerText, setAnswerText] = useState('');
   const [pdfFile, setPdfFile] = useState<File | null>(null);
@@ -286,7 +289,7 @@ export default function ClassHomeworkAttemptPage() {
     navigate(`/app/classes/${classId}/homework`);
   };
 
-  const canSubmit = Boolean(pdfFile || pages.length) && !fileError && !gradingInProgress;
+  const canSubmit = !readOnly && Boolean(pdfFile || pages.length) && !fileError && !gradingInProgress;
 
   if (portal.isLoading) {
     return (
@@ -345,6 +348,7 @@ export default function ClassHomeworkAttemptPage() {
       </div>
 
       <div className="student-attempt-shell__body">
+        <StudentAccessBanner />
         {!(gradedView && released) ? (
         <section className="student-attempt-panel">
           <header className="student-attempt-panel__header">
@@ -490,6 +494,7 @@ export default function ClassHomeworkAttemptPage() {
 
                   <textarea
                     className="student-assignment-card__textarea"
+                    disabled={readOnly}
                     onChange={(event) => setAnswerText(event.target.value)}
                     placeholder="Optional note for your teacher"
                     value={answerText}
@@ -498,7 +503,7 @@ export default function ClassHomeworkAttemptPage() {
                   <div className="student-attempt-submit__modes">
                     <label className="student-upload-row">
                       <span className="student-upload-chip"><FileUp size={14} /> Upload PDF</span>
-                      <input accept=".pdf,application/pdf" onChange={handlePdfChange} type="file" />
+                      <input accept=".pdf,application/pdf" disabled={readOnly} onChange={handlePdfChange} type="file" />
                     </label>
 
                     <label className="student-upload-row">
@@ -506,6 +511,7 @@ export default function ClassHomeworkAttemptPage() {
                       <input
                         accept="image/*"
                         capture="environment"
+                        disabled={readOnly}
                         onChange={handlePhotoChange}
                         type="file"
                       />
@@ -513,7 +519,7 @@ export default function ClassHomeworkAttemptPage() {
 
                     <label className="student-upload-row">
                       <span className="student-upload-chip"><Images size={14} /> Choose photos</span>
-                      <input accept="image/*" multiple onChange={handlePhotoChange} type="file" />
+                      <input accept="image/*" disabled={readOnly} multiple onChange={handlePhotoChange} type="file" />
                     </label>
                   </div>
 
@@ -572,6 +578,7 @@ export default function ClassHomeworkAttemptPage() {
 
           <textarea
             className="student-assignment-card__textarea"
+            disabled={readOnly}
             onChange={(event) => setAnswerText(event.target.value)}
             placeholder="Optional note for your teacher"
             value={answerText}
@@ -580,7 +587,7 @@ export default function ClassHomeworkAttemptPage() {
           <div className="student-attempt-submit__modes">
             <label className="student-upload-row">
               <span className="student-upload-chip"><FileUp size={14} /> Upload PDF</span>
-              <input accept=".pdf,application/pdf" onChange={handlePdfChange} type="file" />
+              <input accept=".pdf,application/pdf" disabled={readOnly} onChange={handlePdfChange} type="file" />
             </label>
 
             <label className="student-upload-row">
@@ -588,6 +595,7 @@ export default function ClassHomeworkAttemptPage() {
               <input
                 accept="image/*"
                 capture="environment"
+                disabled={readOnly}
                 onChange={handlePhotoChange}
                 type="file"
               />
@@ -595,7 +603,7 @@ export default function ClassHomeworkAttemptPage() {
 
             <label className="student-upload-row">
               <span className="student-upload-chip"><Images size={14} /> Choose photos</span>
-              <input accept="image/*" multiple onChange={handlePhotoChange} type="file" />
+              <input accept="image/*" disabled={readOnly} multiple onChange={handlePhotoChange} type="file" />
             </label>
           </div>
 

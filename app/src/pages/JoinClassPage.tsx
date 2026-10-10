@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { StudentAccessBanner } from '../components/student/StudentAccessBanner';
 import TeacherErrorState from '../components/teacher/TeacherErrorState';
+import { useStudentAccess } from '../lib/student-access';
 import { joinClassByCode, previewClassJoinCode } from '../lib/queries';
 import { buildTeacherClassName, formatClassTeacherName, formatSubjectLabel } from '../lib/teacherClassroom';
 import '../styles/teacher-dashboard.css';
@@ -10,6 +12,7 @@ export default function JoinClassPage() {
   const { joinCode = '' } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const { readOnly } = useStudentAccess();
   const preview = useQuery({ queryKey: ['join-code-preview', joinCode], queryFn: () => previewClassJoinCode(joinCode), enabled: !!joinCode });
   const join = useMutation({
     mutationFn: () => joinClassByCode(joinCode),
@@ -23,6 +26,7 @@ export default function JoinClassPage() {
     <div className="teacher-app teacher-app--standalone">
       <div className="teacher-join-layout">
         <section className="teacher-panel teacher-stack teacher-join-panel">
+          <StudentAccessBanner />
           <div className="teacher-page-head">
             <div>
               <h1>Join class</h1>
@@ -39,7 +43,7 @@ export default function JoinClassPage() {
                 </div>
                 <div className="teacher-muted">Teacher: {formatClassTeacherName(preview.data.teacher)}</div>
               </div>
-              <button className="teacher-button" type="button" onClick={() => join.mutate()} disabled={join.isPending}>
+              <button className="teacher-button" type="button" onClick={() => join.mutate()} disabled={readOnly || join.isPending}>
                 <CheckCircle2 size={16} /> Join class
               </button>
               {join.error ? <TeacherErrorState error={join.error} title="Could not join class" /> : null}

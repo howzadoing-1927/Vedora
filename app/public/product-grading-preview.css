@@ -1,0 +1,33 @@
+.product-grading-preview{--ink:#0f172a;--muted:#64748b;--blue:#2563eb;--navy:#1e3a8a;color:var(--ink);font-family:"Segoe UI","Source Sans 3",system-ui,sans-serif;margin-top:10px}
+.product-grading-preview .result-card{
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 18px 18px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+.product-grading-preview .result-card header{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+.product-grading-preview .result-card h3{
+      margin: 0;
+      font-size: 18px;
+      font-weight: 750;
+    }
+.product-grading-preview .marks{
+      color: var(--blue);
+      font-size: 15px;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+.product-grading-preview .banner{
+      margin: 10px 0 0;
+      padding: 12px 14px;
+      background: #eff6ff;
+      color: var(--navy);
+      font-size: 15px;
+    }
+.product-grading-preview .banner{border-radius:10px;line-height:1.55}.product-grading-preview .result-card h3{font-family:inherit;letter-spacing:normal;line-height:normal}.product-grading-preview .result-card{box-sizing:border-box}

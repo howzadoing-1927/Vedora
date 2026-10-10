@@ -164,6 +164,14 @@ enum StudyGoal {
   CATCHUP
 }
 
+/// Senior-secondary stream, collected at signup for Class 11–12.
+enum StudentStream {
+  PCM
+  PCB
+  COMMERCE
+  ARTS
+}
+
 /// User role — basis for the spec §1 split UI of student / parent / teacher / admin.
 enum UserRole {
   STUDENT
@@ -407,6 +415,16 @@ model User {
   targetGrade     Int // target grade (1~9)
   /// Grade selected at signup — used to recommend / filter units. Nullable for backward compatibility with existing users.
   gradeLevel      GradeLevel?  @default(CLASS_12)
+  /// Free-text school name from student signup. Optional for legacy / teacher accounts.
+  schoolName      String?
+  /// Class 11–12 stream from student signup. Null for Class 6–10 and non-students.
+  stream          StudentStream?
+  /// Promo code typed at signup. Stored as-is; no redemption engine yet.
+  promoCode       String?
+  /// True when a valid signup promo granted complimentary access (no trial clock).
+  complimentaryAccess Boolean @default(false)
+  /// When set, the student becomes read-only after this instant. Null means no trial lock (legacy or complimentary).
+  trialEndsAt     DateTime?
   /// User country — determines curriculum / currency / date format. Defaults to GLOBAL when unspecified.
   country         CountryCode  @default(IN)
   /// School level — corresponds to the spec's Student.schoolLevel. Derivable from gradeLevel, but storing it explicitly simplifies analytics.

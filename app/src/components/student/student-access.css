@@ -1,0 +1,22 @@
+.student-access-note {
+  color: var(--app-text-muted, #5c6478);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0 0 4px;
+}
+
+.student-access-banner {
+  background: #fff4e8;
+  border: 1px solid rgba(180, 110, 40, 0.28);
+  border-radius: 12px;
+  color: #4a2e12;
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 0 0 8px;
+  padding: 12px 14px;
+}
+
+.student-class-hub-card:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}

@@ -763,6 +763,47 @@
   opacity: 0.65;
 }
 
+.vedora-gate__cta--ghost {
+  background: transparent;
+  border: 1.5px solid var(--line);
+  color: var(--ink);
+}
+
+.vedora-gate__cta--ghost:hover:not(:disabled) {
+  background: var(--paper);
+}
+
+.vedora-gate__chips {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 18px;
+}
+
+@media (min-width: 520px) {
+  .vedora-gate__chips {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.vedora-gate__chip {
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  cursor: pointer;
+  font-family: -apple-system, system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 12px 10px;
+  text-align: center;
+}
+
+.vedora-gate__chip.is-selected {
+  background: #FBF6EE;
+  border-color: var(--brown);
+}
+
 .vedora-gate__divider {
   align-items: center;
   color: var(--ink-soft);

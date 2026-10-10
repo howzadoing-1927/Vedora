@@ -26,6 +26,7 @@ import {
 } from './AuthGate';
 import { GoogleContinue } from './GoogleContinue';
 import { savePendingDraft } from './onboarding-draft';
+import { isSchoolOnboardingEnabled } from '../../lib/onboarding-mode';
 
 const LOGIN_429_RETRIES = 2;
 
@@ -63,20 +64,27 @@ export function AuthLanding({
   const [err, setErr] = useState<string | null>(null);
   const [needsVerify, setNeedsVerify] = useState(false);
 
+  const schoolMode = isSchoolOnboardingEnabled();
   const heading = otpMode
     ? otpSent
       ? { title: 'Check your messages', subtitle: 'Enter the 6-digit code to sign in.' }
       : { title: 'Sign in with OTP', subtitle: 'We’ll send a one-time code to this email.' }
     : tab === 'signin'
       ? { title: 'Welcome back', subtitle: 'Sign in to pick up where you left off.' }
-      : { title: 'Create your account', subtitle: 'Set up your workspace in under a minute.' };
+      : schoolMode
+        ? { title: 'Create your account', subtitle: 'Set up your workspace in under a minute.' }
+        : { title: 'Create your student account', subtitle: 'We’ll email you a code to get started.' };
 
   const onGoogle = useCallback(async (idToken: string) => {
     setErr(null);
     setBusy(true);
     try {
       const result = await loginWithGoogle(idToken);
-      navigate(result.onboardingRequired ? '/onboarding?resume=1&from=google' : result.homePath, { replace: true });
+      const schoolQs = isSchoolOnboardingEnabled() ? '&mode=school' : '';
+      navigate(
+        result.onboardingRequired ? `/onboarding?resume=1&from=google${schoolQs}` : result.homePath,
+        { replace: true },
+      );
     } catch (error: unknown) {
       if (isTooManyRequestsError(error) || isRequestTimeoutError(error)) {
         setErr(LOGIN_BUSY_MESSAGE);
@@ -278,6 +286,11 @@ export function AuthLanding({
             </>
           )}
         </VedoraFootnote>
+        {!schoolMode ? (
+          <div className="vedora-gate__alt">
+            <VedoraTextLink to="/onboarding?mode=school">Teachers & schools</VedoraTextLink>
+          </div>
+        ) : null}
       </VedoraForm>
     </VedoraAuthPage>
   );

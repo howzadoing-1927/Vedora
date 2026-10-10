@@ -8,16 +8,19 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { HubLayout } from '../../components/student/HubLayout';
 import { SupportCallStrip } from '../../components/support/SupportCallStrip';
+import { useStudentAccess } from '../../lib/student-access';
 import { fetchStudentClasses } from '../../lib/queries';
 import { buildTeacherClassName, formatClassTeacherName, formatSubjectLabel } from '../../lib/teacherClassroom';
 
 function JoinClassModal({
   joinCode,
+  disabled,
   onClose,
   onJoin,
   onJoinCodeChange,
 }: {
   joinCode: string;
+  disabled?: boolean;
   onClose: () => void;
   onJoin: () => void;
   onJoinCodeChange: (value: string) => void;
@@ -58,6 +61,7 @@ function JoinClassModal({
           <div className="student-join-modal__row">
             <Input
               autoFocus
+              disabled={disabled}
               onChange={(event) => onJoinCodeChange(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') onJoin();
@@ -68,7 +72,7 @@ function JoinClassModal({
             />
             <button
               className="student-join-modal__submit"
-              disabled={!joinCode.trim()}
+              disabled={disabled || !joinCode.trim()}
               onClick={onJoin}
               type="button"
             >
@@ -87,6 +91,7 @@ function JoinClassModal({
 
 export default function ClassHubPage() {
   const navigate = useNavigate();
+  const { readOnly } = useStudentAccess();
   const [joinCode, setJoinCode] = useState('');
   const [joinOpen, setJoinOpen] = useState(false);
   const classes = useQuery({ queryKey: ['student-classes'], queryFn: fetchStudentClasses });
@@ -95,6 +100,7 @@ export default function ClassHubPage() {
   const hasClasses = classRows.length > 0;
 
   const handleJoinCode = () => {
+    if (readOnly) return;
     const trimmed = joinCode.trim().toUpperCase();
     if (!trimmed) return;
     navigate(`/app/join-class/${trimmed}`);
@@ -119,6 +125,7 @@ export default function ClassHubPage() {
               <h2>Join a class to start learning</h2>
               <div className="student-class-hub__join-row">
                 <Input
+                  disabled={readOnly}
                   onChange={(event) => setJoinCode(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') handleJoinCode();
@@ -127,7 +134,7 @@ export default function ClassHubPage() {
                   style={{ textTransform: 'uppercase' }}
                   value={joinCode}
                 />
-                <Button disabled={!joinCode.trim()} onClick={handleJoinCode} type="button">
+                <Button disabled={readOnly || !joinCode.trim()} onClick={handleJoinCode} type="button">
                   Join class
                 </Button>
               </div>
@@ -166,6 +173,7 @@ export default function ClassHubPage() {
 
             <button
               className="student-class-hub-card student-class-hub-card--join"
+              disabled={readOnly}
               onClick={() => setJoinOpen(true)}
               type="button"
             >
@@ -180,6 +188,7 @@ export default function ClassHubPage() {
 
         {joinOpen ? (
           <JoinClassModal
+            disabled={readOnly}
             joinCode={joinCode}
             onClose={() => setJoinOpen(false)}
             onJoin={handleJoinCode}

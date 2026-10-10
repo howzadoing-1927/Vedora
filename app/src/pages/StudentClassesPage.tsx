@@ -17,6 +17,7 @@ import {
   submitStudentAssignment,
   type StudentClassPortal,
 } from '../lib/queries';
+import { useStudentAccess } from '../lib/student-access';
 import { patchStudentClassPortalSubmission } from '../lib/student-portal-cache';
 import { deriveClassIdentity } from '../lib/teacherClassroom';
 import { openFileUrl } from '../lib/utils';
@@ -28,6 +29,7 @@ const ACCEPTED_FILE_EXTENSIONS = ['.pdf', '.png', '.jpg', '.jpeg', '.webp'];
 export default function StudentClassesPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const { readOnly } = useStudentAccess();
   const classes = useQuery({ queryKey: ['student-classes'], queryFn: fetchStudentClasses });
   const [selectedClassId, setSelectedClassId] = useState<string>('');
   const [answerText, setAnswerText] = useState<Record<string, string>>({});
@@ -79,6 +81,7 @@ export default function StudentClassesPage() {
   const selectedIdentity = selectedClass ? deriveClassIdentity(selectedClass) : null;
 
   const handleJoinCode = () => {
+    if (readOnly) return;
     const trimmed = joinCode.trim().toUpperCase();
     if (!trimmed) return;
     navigate(`/app/join-class/${trimmed}`);
@@ -139,12 +142,13 @@ export default function StudentClassesPage() {
           <SectionHeading meta="join" title="Join with code" />
           <div className="student-class-hub__join-row">
             <Input
+              disabled={readOnly}
               onChange={(event) => setJoinCode(event.target.value)}
               placeholder="Enter join code (e.g. MAT-A3K7)"
               style={{ textTransform: 'uppercase' }}
               value={joinCode}
             />
-            <Button disabled={!joinCode.trim()} onClick={handleJoinCode} type="button">
+            <Button disabled={readOnly || !joinCode.trim()} onClick={handleJoinCode} type="button">
               Join class
             </Button>
           </div>
@@ -206,6 +210,7 @@ export default function StudentClassesPage() {
               onFileChange={handleFileChange}
               onTextChange={(assignmentId, value) => setAnswerText((current) => ({ ...current, [assignmentId]: value }))}
               pendingAssignmentId={submit.isPending ? submit.variables?.assignmentId ?? null : null}
+              readOnly={readOnly}
               submitAnswer={(assignmentId) => submit.mutate({ classId: portal.data.classRoom.id, assignmentId })}
               submitError={submit.isError ? 'Submission failed. Try again.' : ''}
               texts={answerText}
@@ -250,6 +255,7 @@ function StudentClassDetail({
   onFileChange,
   onTextChange,
   pendingAssignmentId,
+  readOnly,
   submitAnswer,
   submitError,
   texts,
@@ -261,6 +267,7 @@ function StudentClassDetail({
   onFileChange: (assignmentId: string, event: ChangeEvent<HTMLInputElement>) => void;
   onTextChange: (assignmentId: string, value: string) => void;
   pendingAssignmentId: string | null;
+  readOnly: boolean;
   submitAnswer: (assignmentId: string) => void;
   submitError: string;
   texts: Record<string, string>;
@@ -328,6 +335,7 @@ function StudentClassDetail({
                   <div className="student-assignment-card__composer">
                     <textarea
                       className="student-assignment-card__textarea"
+                      disabled={readOnly}
                       value={texts[assignment.id] ?? ''}
                       onChange={(event) => onTextChange(assignment.id, event.target.value)}
                       placeholder="Answer note"
@@ -335,13 +343,13 @@ function StudentClassDetail({
                     <div className="student-assignment-card__composer-row">
                       <label className="student-upload-row">
                         <span className="student-upload-chip"><FileUp size={14} /> Upload answer copy</span>
-                        <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" onChange={(event) => onFileChange(assignment.id, event)} />
+                        <input disabled={readOnly} type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" onChange={(event) => onFileChange(assignment.id, event)} />
                       </label>
                       {files[assignment.id] ? (
                         <Badge className="student-file-badge" variant="outline">{files[assignment.id]?.name}</Badge>
                       ) : null}
                       <Button
-                        disabled={pendingAssignmentId === assignment.id || (!(texts[assignment.id]?.trim()) && !files[assignment.id]) || !!fileErrors[assignment.id]}
+                        disabled={readOnly || pendingAssignmentId === assignment.id || (!(texts[assignment.id]?.trim()) && !files[assignment.id]) || !!fileErrors[assignment.id]}
                         onClick={() => submitAnswer(assignment.id)}
                       >
                         {pendingAssignmentId === assignment.id ? 'Submitting...' : 'Submit'}
