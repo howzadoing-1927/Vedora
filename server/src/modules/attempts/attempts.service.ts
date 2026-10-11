@@ -19,8 +19,12 @@ export class AttemptsService {
     private readonly attemptCapture: AttemptCaptureService,
   ) {}
 
-  async create(userId: string, dto: any) {
-    const attempt = await this.repo.create(userId, dto);
+  async create(userId: string, dto: any, newlyCreatedPrivateProblem = false) {
+    // Only internal callers that just created the problem may use this flag.
+    // The HTTP controller forwards no flag from the request body.
+    const attempt = newlyCreatedPrivateProblem
+      ? await this.repo.create(userId, dto, true)
+      : await this.repo.create(userId, dto);
     await this.attemptCapture.captureCompleted(attempt);
 
     // 선택된 보기 + 정답 보기 정보 추가 (해설/rationale 노출용).

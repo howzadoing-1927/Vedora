@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { StudentDataAccessGuard } from '../../common/guards/student-data-access.guard';
 import { AiModule } from '../../infrastructure/ai/ai.module';
 import { StorageModule } from '../../infrastructure/storage/storage.module';
 import { EvidenceModule } from '../evidence/evidence.module';
@@ -26,6 +27,7 @@ import { WorkingMemoryJobAService } from './working-memory/working-memory-job-a.
   imports: [LearningEventsModule, EvidenceModule, AiModule, StorageModule, CognitiveModule],
   controllers: [MemoryController],
   providers: [
+    StudentDataAccessGuard,
     LearningCaptureOrchestrator,
     StudentMemoryChunkService,
     AttemptCaptureService,

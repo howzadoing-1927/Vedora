@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { MasteryUpdateSource, TeacherOverrideTargetType } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
+import { StudentDataAccessGuard } from '../../common/guards/student-data-access.guard';
 
 /**
  * TeacherOverrideService — 명세서 §3 TeacherOverride / §10 "강사용 수정 기능 없이 AI 판단만 절대화 X".
@@ -15,10 +16,10 @@ import { PrismaService } from '../../infrastructure/prisma/prisma.service';
  */
 @Injectable()
 export class TeacherOverrideService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly studentAccess: StudentDataAccessGuard) {}
 
   /**
-   * 강사 권한 검증은 controller 의 guard 에서 수행. 여기는 비즈니스 로직만.
+   * Verify both the caller's authority and the actual target's owner before writing.
    */
   async apply(input: {
     teacherId: string;
@@ -28,12 +29,19 @@ export class TeacherOverrideService {
     afterValue: Record<string, unknown>;
     reason: string;
   }) {
+    const requester = await this.prisma.user.findUnique({
+      where: { id: input.teacherId }, select: { role: true, deletedAt: true },
+    });
+    if (!requester || requester.deletedAt || !['TEACHER', 'ADMIN'].includes(requester.role)) {
+      throw new ForbiddenException('Teacher role required');
+    }
+    await this.studentAccess.assertAccess(input.teacherId, input.studentUserId);
     // 1) 현재 값 조회 (beforeValue)
     const before = await this.fetchTarget(input.targetType, input.targetId);
-    if (!before) throw new Error(`Target not found: ${input.targetType}:${input.targetId}`);
+    if (!before || before.userId !== input.studentUserId) throw new NotFoundException('Target not found');
 
     // 2) 대상 row 갱신 (각 모델에 맞게)
-    await this.applyToTarget(input.targetType, input.targetId, input.afterValue);
+    await this.applyToTarget(input.targetType, input.targetId, input.studentUserId, input.afterValue);
 
     // 3) 감사 기록.
     const tenantId =
@@ -56,7 +64,8 @@ export class TeacherOverrideService {
     });
   }
 
-  listForStudent(studentUserId: string) {
+  async listForStudent(requesterId: string, studentUserId: string) {
+    await this.studentAccess.assertAccess(requesterId, studentUserId);
     return this.prisma.teacherOverride.findMany({
       where: { userId: studentUserId },
       orderBy: { createdAt: 'desc' },
@@ -70,25 +79,25 @@ export class TeacherOverrideService {
     return null;
   }
 
-  private async applyToTarget(type: TeacherOverrideTargetType, id: string, after: Record<string, unknown>) {
+  private async applyToTarget(type: TeacherOverrideTargetType, id: string, userId: string, after: Record<string, unknown>) {
     if (type === 'MASTERY') {
       const data: any = { updatedBy: MasteryUpdateSource.TEACHER_OVERRIDE };
       if (typeof after.masteryScore === 'number') data.masteryScore = after.masteryScore;
       if (after.trend) data.trend = after.trend;
-      return this.prisma.masteryTrajectory.update({ where: { id }, data });
+      return this.prisma.masteryTrajectory.update({ where: { id, userId }, data });
     }
     if (type === 'ERROR_PATTERN') {
       const data: any = {};
       if (after.status) data.status = after.status;
       if (after.severity) data.severity = after.severity;
       if (after.llmSummary) data.llmSummary = after.llmSummary;
-      return this.prisma.errorPatternProfile.update({ where: { id }, data });
+      return this.prisma.errorPatternProfile.update({ where: { id, userId }, data });
     }
     if (type === 'RECOMMENDATION') {
       const data: any = {};
       if (after.reason) data.reason = after.reason;
       if (typeof after.expectedDifficulty === 'number') data.expectedDifficulty = after.expectedDifficulty;
-      return this.prisma.recommendationLog.update({ where: { id }, data });
+      return this.prisma.recommendationLog.update({ where: { id, userId }, data });
     }
     throw new Error(`Unknown targetType: ${type}`);
   }

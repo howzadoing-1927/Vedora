@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { visibleProblemWhere } from '../../../common/utils/problem-visibility';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ErrorPatternStatus, RecommendationType } from '@prisma/client';
 import { PrismaService } from '../../../infrastructure/prisma/prisma.service';
 
@@ -127,7 +128,7 @@ export class AdaptiveNextProblemService {
     if (!concept) return null;
 
     const problem = await this.prisma.problem.findFirst({
-      where: { concepts: { some: { conceptId: concept.id } } },
+      where: { ...visibleProblemWhere(userId), concepts: { some: { conceptId: concept.id } } },
       orderBy: { difficultyLevel: 'asc' },
     });
     if (!problem) return null;
@@ -232,6 +233,7 @@ export class AdaptiveNextProblemService {
       const level = Math.max(1, Math.min(5, target + drift));
       const problem = await this.prisma.problem.findFirst({
         where: {
+          ...visibleProblemWhere(userId),
           difficultyLevel: level,
           concepts: { some: { conceptId } },
           id: { notIn: Array.from(excludeIds) },
@@ -264,13 +266,17 @@ export class AdaptiveNextProblemService {
   }
 
   /** 추천 결과 회수 — POST /recommendations/:id/result. */
-  async recordResult(recommendationLogId: string, payload: {
+  async recordResult(userId: string, recommendationLogId: string, payload: {
     accepted?: boolean;
     solved?: boolean;
     result?: 'CORRECT' | 'INCORRECT' | 'SKIPPED';
   }) {
+    const owned = await this.prisma.recommendationLog.findFirst({
+      where: { id: recommendationLogId, userId }, select: { id: true },
+    });
+    if (!owned) throw new NotFoundException('Recommendation not found');
     return this.prisma.recommendationLog.update({
-      where: { id: recommendationLogId },
+      where: { id: recommendationLogId, userId },
       data: {
         accepted: payload.accepted ?? undefined,
         solved: payload.solved ?? undefined,

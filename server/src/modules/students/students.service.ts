@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
+import { StudentDataAccessGuard } from '../../common/guards/student-data-access.guard';
 import { MasteryTrajectoryService } from '../mastery/mastery-trajectory.service';
 import { ErrorPatternService } from '../mastery/error-pattern.service';
 import { KbQuestionRepository } from '../kb/kb-question.repository';
@@ -8,18 +9,7 @@ import { KbQuickCanonicalRepository } from '../kb/kb-quick-canonical.repository'
 import { PyqGradingService } from '../pyq/pyq-grading.service';
 import { PyqRepository } from '../pyq/pyq.repository';
 
-/**
- * StudentsService — 명세서 §5 `/students/:studentId/...` 패턴의 권한 분리.
- *
- *   접근 규칙:
- *     - 자기 자신 (requester.id == studentId)  → 항상 허용
- *     - TEACHER : 같은 tenantId 의 STUDENT 만   → 허용
- *     - PARENT  : childOfUserId == studentId    → 허용
- *     - ADMIN   : 모두 허용
- *     - 그 외   → ForbiddenException
- *
- *   teacher/parent 가 학생 데이터를 보려면 매번 권한 게이트를 거친다.
- */
+/** Student data uses the shared owner / assigned teacher / school principal gate. */
 @Injectable()
 export class StudentsService {
   constructor(
@@ -30,6 +20,7 @@ export class StudentsService {
     private readonly kbRepo: KbQuestionRepository,
     private readonly pyq: PyqRepository,
     private readonly pyqGrading: PyqGradingService,
+    private readonly studentAccess: StudentDataAccessGuard,
   ) {}
 
   async listStudyPyqs(userId: string, requestedClass?: string | null) {
@@ -186,15 +177,16 @@ export class StudentsService {
     if (!teacher || (teacher.role !== UserRole.TEACHER && teacher.role !== UserRole.ADMIN)) {
       throw new ForbiddenException('Teacher role required');
     }
-    if (!teacher.tenantId && teacher.role !== UserRole.ADMIN) {
-      // tenant 없는 teacher → 비어있음 (solo)
-      return [];
-    }
     return this.prisma.user.findMany({
       where: {
         role: UserRole.STUDENT,
         deletedAt: null,
-        ...(teacher.tenantId ? { tenantId: teacher.tenantId } : {}),
+        ...(teacher.role === UserRole.ADMIN ? {} : {
+          enrollments: { some: {
+            status: 'ACTIVE', archivedAt: null,
+            classRoom: { teacherId: teacherUserId, archivedAt: null },
+          } },
+        }),
       },
       select: {
         id: true, name: true, email: true, gradeLevel: true, schoolLevel: true,
@@ -209,32 +201,8 @@ export class StudentsService {
    * @returns student User row (만일 통과).
    */
   async assertAccess(requesterId: string, targetStudentId: string) {
-    if (requesterId === targetStudentId) {
-      return this.prisma.user.findUniqueOrThrow({ where: { id: targetStudentId } });
-    }
-    const requester = await this.prisma.user.findUnique({
-      where: { id: requesterId },
-      select: { id: true, role: true, tenantId: true },
-    });
-    if (!requester) throw new ForbiddenException('Requester not found');
-
-    if (requester.role === UserRole.ADMIN) {
-      return this.prisma.user.findUniqueOrThrow({ where: { id: targetStudentId } });
-    }
-    const target = await this.prisma.user.findUnique({ where: { id: targetStudentId } });
-    if (!target) throw new NotFoundException('Student not found');
-
-    if (requester.role === UserRole.TEACHER) {
-      if (requester.tenantId && requester.tenantId === target.tenantId) return target;
-    }
-    if (requester.role === UserRole.PARENT) {
-      // PARENT 의 childOfUserId 가 target.id 이어야 함 — 즉 부모.childOfUserId = 자녀.id 매핑.
-      const parent = await this.prisma.user.findUnique({
-        where: { id: requesterId }, select: { childOfUserId: true },
-      });
-      if (parent?.childOfUserId === target.id) return target;
-    }
-    throw new ForbiddenException('Cannot access this student');
+    await this.studentAccess.assertAccess(requesterId, targetStudentId);
+    return this.prisma.user.findUniqueOrThrow({ where: { id: targetStudentId } });
   }
 
   // ---- 학생별 자료 조회 (접근 검증 후) ----

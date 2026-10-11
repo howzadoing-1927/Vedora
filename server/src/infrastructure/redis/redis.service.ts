@@ -42,6 +42,11 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     return this.safe(() => this.client.get(key), null);
   }
 
+  /** Readiness must observe failures rather than the cache's safe fallback. */
+  async ping(): Promise<string> {
+    return this.client.ping();
+  }
+
   async set(key: string, value: string, ttlSec?: number): Promise<void> {
     await this.safe(async () => {
       if (ttlSec) await this.client.set(key, value, 'EX', ttlSec);

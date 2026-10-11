@@ -146,14 +146,7 @@ export class AuthService {
       const role = dto.role ?? 'STUDENT';
       let childOfUserId: string | null = null;
       if (role === 'PARENT') {
-        if (!dto.childEmail) {
-          throw new BadRequestException('childEmail required for PARENT role');
-        }
-        const child = await this.users.findByEmail(this.normalizeEmail(dto.childEmail));
-        if (!child) {
-          throw new BadRequestException('child account not found — student must register first');
-        }
-        childOfUserId = child.id;
+        throw new BadRequestException('Parent account linking requires a verified invitation');
       }
 
       let tenantId: string | null = null;

@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { StudentDataAccessGuard } from '../../common/guards/student-data-access.guard';
+import { AdminGuard } from '../../common/guards/admin.guard';
 import { StudentsController } from './students.controller';
 import { StudentsService } from './students.service';
 import { MasteryModule } from '../mastery/mastery.module';
@@ -9,7 +11,7 @@ import { PyqModule } from '../pyq/pyq.module';
 @Module({
   imports: [MasteryModule, RecommendationsModule, KbModule, PyqModule],
   controllers: [StudentsController],
-  providers: [StudentsService],
+  providers: [StudentsService, StudentDataAccessGuard, AdminGuard],
   exports: [StudentsService],
 })
 export class StudentsModule {}

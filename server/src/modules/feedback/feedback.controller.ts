@@ -30,18 +30,19 @@ export class FeedbackController {
 
   @Get('feedback/by-target/:type/:id')
   list(
+    @CurrentUser('id') requesterId: string,
     @Param('type') type: FeedbackTargetType,
     @Param('id') id: string,
   ) {
-    return this.feedback.listForTarget(type, id);
+    return this.feedback.listForTarget(requesterId, type, id);
   }
 
   @Get('feedback/by-target/:type/:id/average')
-  avg(@Param('type') type: FeedbackTargetType, @Param('id') id: string) {
-    return this.feedback.averageByRater(type, id);
+  avg(@CurrentUser('id') requesterId: string, @Param('type') type: FeedbackTargetType, @Param('id') id: string) {
+    return this.feedback.averageByRater(requesterId, type, id);
   }
 
-  /** 명세서 §5 — POST /teacher-overrides. teacher 역할 검증은 다른 Guard 도입 시 추가. */
+  /** Teacher role, student access, and target ownership are checked by the service. */
   @Post('teacher-overrides')
   applyOverride(
     @CurrentUser('id') teacherId: string,
@@ -58,7 +59,7 @@ export class FeedbackController {
 
   /** 명세서 §5 — GET /students/:id/teacher-overrides. */
   @Get('students/:userId/teacher-overrides')
-  listForStudent(@Param('userId') userId: string) {
-    return this.override.listForStudent(userId);
+  listForStudent(@CurrentUser('id') requesterId: string, @Param('userId') userId: string) {
+    return this.override.listForStudent(requesterId, userId);
   }
 }

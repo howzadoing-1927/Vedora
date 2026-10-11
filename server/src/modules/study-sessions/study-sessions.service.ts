@@ -1,3 +1,4 @@
+import { visibleProblemWhere } from '../../common/utils/problem-visibility';
 import { Injectable } from '@nestjs/common';
 import { StudySessionsRepository } from './study-sessions.repository';
 import { AiGuideService } from './services/ai-guide.service';
@@ -39,7 +40,7 @@ export class StudySessionsService {
   /** 특정 문제로 학습 세션 시작 — 그 문제의 단원으로 세션을 만들고 focusProblemId 도 함께 반환. */
   async startFromProblem(userId: string, problemId: string) {
     const p = await this.prisma.problem.findUnique({
-      where: { id: problemId }, select: { unitId: true },
+      where: { ...visibleProblemWhere(userId), id: problemId }, select: { unitId: true },
     });
     if (!p) throw new Error('problem not found');
     const session = await this.repo.create(userId, { unitId: p.unitId } as any);

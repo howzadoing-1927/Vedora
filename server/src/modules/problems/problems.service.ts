@@ -1,3 +1,4 @@
+import { visibleProblemWhere } from '../../common/utils/problem-visibility';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ProblemsRepository, sanitizeForClient } from './problems.repository';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
@@ -13,17 +14,17 @@ export class ProblemsService {
     private readonly repo: ProblemsRepository,
     private readonly prisma: PrismaService,
   ) {}
-  list(q: any, lang: Lang = 'ko') { return this.repo.list(q, lang); }
-  one(id: string, lang: Lang = 'ko') { return this.repo.findById(id, lang); }
-  hint(id: string) { return this.repo.findHint(id); }
+  list(q: any, lang: Lang = 'ko', userId?: string) { return this.repo.list(q, lang, userId); }
+  one(id: string, lang: Lang = 'ko', userId?: string) { return this.repo.findById(id, lang, userId); }
+  hint(id: string, userId?: string) { return this.repo.findHint(id, userId); }
 
   /**
    * 풀이 공개 — 오답노트·복습 등 이미 풀어본 문제에 대해 정답까지 포함한 전체 풀이를 반환.
    * sanitizeForClient 가 숨기는 answer / isCorrect / rationale 도 포함.
    */
-  async solution(id: string, lang: Lang = 'ko') {
-    const p = await this.prisma.problem.findUnique({
-      where: { id },
+  async solution(id: string, lang: Lang = 'ko', userId?: string) {
+    const p = await this.prisma.problem.findFirst({
+      where: { id, ...visibleProblemWhere(userId) },
       include: {
         unit: true, subUnit: true,
         steps: {
@@ -103,11 +104,11 @@ export class ProblemsService {
       steps: { orderBy: { stepIndex: 'asc' as const }, include: { choices: { orderBy: { choiceIndex: 'asc' as const } } } },
     };
     const problems = await this.prisma.problem.findMany({
-      where: { unitId, difficulty: { in: difficulties as any } },
+      where: { ...visibleProblemWhere(userId), unitId, difficulty: { in: difficulties as any } },
       include, orderBy: { createdAt: 'asc' },
     });
     const fallback = problems.length === 0
-      ? await this.prisma.problem.findMany({ where: { unitId }, include, orderBy: { createdAt: 'asc' } })
+      ? await this.prisma.problem.findMany({ where: { unitId, ...visibleProblemWhere(userId) }, include, orderBy: { createdAt: 'asc' } })
       : problems;
     return fallback.map((p: any) => sanitizeForClient(p, lang));
   }

@@ -1,3 +1,4 @@
+import { visibleProblemWhere } from '../../../common/utils/problem-visibility';
 import { Injectable, Logger } from '@nestjs/common';
 import { RecommendationType } from '@prisma/client';
 import { PrismaService } from '../../../infrastructure/prisma/prisma.service';
@@ -70,6 +71,7 @@ export class SimilarProblemService {
     // 후보 검색 — 같은 concept + 난이도 ±2 + 이미 푼 problem 제외.
     const candidates = await this.prisma.problem.findMany({
       where: {
+        ...visibleProblemWhere(userId),
         id: { notIn: Array.from(excludeIds) },
         difficultyLevel: { gte: Math.max(1, targetDiff - 2), lte: Math.min(5, targetDiff + 2) },
         concepts: { some: { conceptId: { in: conceptIds } } },

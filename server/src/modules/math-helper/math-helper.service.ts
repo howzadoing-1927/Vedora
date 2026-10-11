@@ -1201,7 +1201,7 @@ export class MathHelperService implements OnModuleInit {
       context: "PRACTICE",
       isCorrectOverride: isCorrect,
       errorCodesOverride: errorCodes,
-    });
+    }, true);
 
     let savedWrongNote = false;
     if (this.shouldSaveWrongNote(result)) {
@@ -1983,7 +1983,7 @@ export class MathHelperService implements OnModuleInit {
       answer: dto.studentAnswer,
       durationSec: 1,
       context: "PRACTICE",
-    });
+    }, true);
 
     const insight = this.stepMarkingInsight(response);
     const errorCodes = this.errorCodesForResponse(response);

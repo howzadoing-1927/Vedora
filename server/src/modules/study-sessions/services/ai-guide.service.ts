@@ -1,3 +1,4 @@
+import { visibleProblemWhere } from '../../../common/utils/problem-visibility';
 import { Injectable, Logger } from '@nestjs/common';
 import { ErrorPatternStatus } from '@prisma/client';
 import { AiService } from '../../../infrastructure/ai/ai.service';
@@ -51,7 +52,7 @@ export class AiGuideService {
     if (!problemId) {
       // 추천 없으면 unit 의 첫 문제 (난이도 낮은 순).
       const fallbackProblem = await this.prisma.problem.findFirst({
-        where: { unitId: session.unitId },
+        where: { unitId: session.unitId, ...visibleProblemWhere(userId) },
         orderBy: { difficultyLevel: 'asc' },
         select: { id: true },
       });
@@ -63,7 +64,7 @@ export class AiGuideService {
 
     // 2) Problem + Concept lookup.
     const problem = await this.prisma.problem.findUnique({
-      where: { id: problemId },
+      where: { ...visibleProblemWhere(userId), id: problemId },
       include: { concepts: { include: { concept: { select: { id: true, code: true } } } } },
     });
     if (!problem) return this.empty(lang, persp, 'problem not found');

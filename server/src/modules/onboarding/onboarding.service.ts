@@ -85,10 +85,14 @@ export class OnboardingService {
 
     const existing = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { createdAt: true },
+      select: { createdAt: true, role: true, tenantId: true, onboardingSession: { select: { completedAt: true } } },
     });
     if (!existing) {
       throw new NotFoundException('User not found');
+    }
+    if (dto.role !== existing.role && (existing.onboardingSession?.completedAt || existing.tenantId ||
+      existing.role === 'ADMIN' || existing.role === 'PRINCIPAL')) {
+      throw new BadRequestException('Account roles cannot be changed after onboarding or school assignment');
     }
 
     const studentGrade = isStudent && gradeLevel ? gradeLevel : null;
