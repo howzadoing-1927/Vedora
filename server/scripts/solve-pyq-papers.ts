@@ -1,10 +1,11 @@
 /**
  * Solve approved CBSE maths papers with the homework solver.
- * Questions that already have a saved solution are skipped.
+ * Questions that already have a saved solution are skipped unless --replace.
  *
  *   npm -w server run pyq:solve
  *   npm -w server run pyq:solve -- --class 10
  *   npm -w server run pyq:solve -- --paper 65/1/1 --limit 2
+ *   npm -w server run pyq:solve -- --class 10 --question <uuid> --replace
  */
 import fs from 'fs';
 import path from 'path';
@@ -21,6 +22,10 @@ const PARALLEL = 12;
 function arg(name: string): string | undefined {
   const index = process.argv.indexOf(name);
   return index >= 0 ? process.argv[index + 1] : undefined;
+}
+
+function hasFlag(name: string) {
+  return process.argv.includes(name);
 }
 
 async function loadImages(urls: string[]) {
@@ -60,7 +65,9 @@ function chunks<T>(items: T[], size: number): T[][] {
 
 async function main() {
   const paperCode = arg('--paper');
-  const classLevel = arg('--class') === '10' ? '10' : '12';
+  const questionId = arg('--question');
+  const replace = hasFlag('--replace');
+  const classLevel = arg('--class') === '10' ? '10' : questionId ? '10' : '12';
   const classNumber = Number(classLevel);
   const limit = Number(arg('--limit') || 0);
   const app = await NestFactory.createApplicationContext(AppModule, {
@@ -70,6 +77,18 @@ async function main() {
     const pyq = app.get(PyqRepository);
     const corrector = app.get(CorrectorService);
     await pyq.ensureSolutionTable();
+    if (questionId) {
+      const loaded = await pyq.questionsForGrading(classLevel, 'custom', null, [questionId]);
+      const question = loaded?.questions[0];
+      if (!question) throw new Error(`Question ${questionId} was not found for class ${classLevel}`);
+      if (question.solution && !replace) {
+        console.log(`${question.questionKey}: already has a solution (pass --replace to overwrite)`);
+        return;
+      }
+      console.log(`${question.questionKey}: ${replace ? 'replacing' : 'solving'} 1 question`);
+      await solveGroup(pyq, corrector, classNumber, [question], replace);
+      return;
+    }
     let papers = await pyq.listPapers(classLevel);
     if (paperCode) {
       papers = papers.filter(
@@ -89,40 +108,7 @@ async function main() {
       }
       console.log(`${paper.title}: solving ${batchSource.length} (${PARALLEL} at a time)`);
       await mapPool(chunks(batchSource, BATCH).slice(0, remaining), PARALLEL, async (group) => {
-        const setupQuestions = await Promise.all(
-          group.map(async (question) => {
-            const item = buildPyqSolveItem(toSolveNode(question));
-            const images = await loadImages(
-              question.assets.filter((asset) => asset.role === 'diagram').map((asset) => asset.url),
-            );
-            return images.length ? { ...item, referenceImages: images } : item;
-          }),
-        );
-        const solutions = await solveWithRetry(corrector, {
-          classLevel: classNumber,
-          subject: 'math',
-          questions: setupQuestions,
-          marks: group.map((question) => ({
-            questionNumber: question.questionKey,
-            maxMarks: question.maxMarks ?? 1,
-          })),
-        });
-        const byNumber = new Map(solutions.map((item) => [item.questionNumber, item]));
-        for (const question of group) {
-          const solved = byNumber.get(question.questionKey);
-          const text = solved?.solution?.trim() || solved?.steps?.map((step) => step.text).join('\n\n').trim();
-          if (!text) {
-            console.warn(`  missing solution for ${question.questionKey}`);
-            continue;
-          }
-          await pyq.saveGeneratedSolution(question.id, {
-            solution: text,
-            finalAnswer: solved?.finalAnswer ?? null,
-            keyIdea: solved?.keyIdea ?? null,
-            edited: false,
-          });
-          console.log(`  saved ${question.questionKey}`);
-        }
+        await solveGroup(pyq, corrector, classNumber, group, false);
       });
       remaining -= batchSource.length;
       const file = await pyq.writePaperAnswerFile(classLevel, paper.id);
@@ -132,6 +118,86 @@ async function main() {
     }
   } finally {
     await app.close();
+  }
+}
+
+async function solveGroup(
+  pyq: PyqRepository,
+  corrector: CorrectorService,
+  classNumber: number,
+  group: PyqQuestionNode[],
+  replace: boolean,
+) {
+  const setupQuestions = await Promise.all(
+    group.map(async (question) => {
+      const item = buildPyqSolveItem(toSolveNode(question));
+      const images = await loadImages(
+        question.assets.filter((asset) => asset.role === 'diagram').map((asset) => asset.url),
+      );
+      return images.length ? { ...item, referenceImages: images } : item;
+    }),
+  );
+  const solutions = await solveWithRetry(corrector, {
+    classLevel: classNumber,
+    subject: 'math',
+    questions: setupQuestions,
+    marks: group.map((question) => ({
+      questionNumber: question.questionKey,
+      maxMarks: question.maxMarks ?? 1,
+    })),
+  });
+  const byNumber = new Map(solutions.map((item) => [item.questionNumber, item]));
+  if (solutions.length !== group.length) {
+    console.warn(
+      `  solver returned ${solutions.length} item(s) for ${group.length} question(s): ${solutions.map((item) => item.questionNumber).join(', ') || '(none)'}`,
+    );
+  }
+  for (const [index, question] of group.entries()) {
+    const solved = byNumber.get(question.questionKey)
+      || byNumber.get(`Q${question.questionKey}`)
+      || (group.length === 1 && solutions.length === 1 ? solutions[0] : undefined)
+      || (solutions.length === group.length ? solutions[index] : undefined);
+    const text = solved?.solution?.trim() || solved?.steps?.map((step) => step.text).join('\n\n').trim();
+    if (!text) {
+      console.warn(`  missing solution for ${question.questionKey}`);
+      continue;
+    }
+    const stem = buildPyqSolveItem(toSolveNode(question)).question.trim();
+    let concepts = (solved?.concepts ?? [])
+      .map((concept) => ({
+        name: (concept.name ?? '').trim(),
+        whyUsed: (concept.whyUsed ?? '').trim(),
+      }))
+      .filter((concept) => concept.name);
+    let solutionText = text;
+    if (concepts.length < 2) {
+      try {
+        const tagged = await corrector.tagSolutionConcepts({ question: stem, solution: text });
+        solutionText = tagged.solution;
+        concepts = tagged.concepts;
+        console.log(`  tagged ${question.questionKey} (${concepts.length} concepts)`);
+      } catch (error) {
+        console.warn(`  concept tag failed for ${question.questionKey}: ${(error as Error).message}`);
+      }
+    }
+    const payload = {
+      solution: solutionText,
+      finalAnswer: solved?.finalAnswer ?? null,
+      keyIdea: solved?.keyIdea ?? null,
+      concepts,
+      edited: false,
+    };
+    if (replace) {
+      const saved = await pyq.replaceGeneratedSolution(question.id, payload);
+      if (!saved) {
+        console.warn(`  skipped ${question.questionKey}: edited solution`);
+        continue;
+      }
+      console.log(`  replaced ${question.questionKey} (${concepts.length} concepts)`);
+      continue;
+    }
+    await pyq.saveGeneratedSolution(question.id, payload);
+    console.log(`  saved ${question.questionKey} (${concepts.length} concepts)`);
   }
 }
 

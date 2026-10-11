@@ -3,186 +3,201 @@
     "items": [
       {
         "prompt": "Venkat can row a boat in still water at the speed of $12\\text{ km/h}$. He ferries tourists $15\\text{ km}$ upstream and $18\\text{ km}$ downstream in $3$ hours. Find the speed of the stream.",
-        "feedback": "You set up speeds clearly and calculated the average speed correctly. But you misused average speed to find the stream speed. Set up a time equation using time = distance/speed and solve for the stream speed.",
+        "feedback": "You correctly wrote upstream and downstream speeds. But you used total distance ÷ total time as the boat speed and then subtracted to get stream speed. Instead set up 15/(12-x)+18/(12+x)=3 and solve to get x = 4 km/h.",
         "maxMarks": 5,
         "strengths": [
-          "Clear variable definition and expressions for upstream and downstream speeds.",
-          "Correct arithmetic in computing total distance and average speed."
+          "Wrote upstream and downstream speeds as 12 - x and 12 + x.",
+          "Set a variable for stream speed (x)."
         ],
-        "confidence": 0.95,
+        "confidence": 0.85,
         "stepResults": [
           {
             "order": 1,
-            "reason": "Student correctly introduced x and wrote correct expressions for upstream and downstream speeds.",
+            "reason": "Student correctly wrote the speeds as functions of x.",
             "status": "AWARDED",
             "stepId": "s1",
             "maxMarks": 1,
-            "criterion": "Define stream speed x and expressions for upstream and downstream speeds",
+            "criterion": "Write upstream and downstream speeds in terms of stream speed x",
             "isSatisfied": true,
             "awardedMarks": 1,
-            "evidenceQuote": "Let stream speed = x  Upstream = 12 - x  Downstream = 12 + x"
+            "evidenceQuote": "Upstream = \\(12 - x\\) Downstream = \\(12 + x\\)"
           },
           {
             "order": 2,
-            "reason": "Student correctly computed total distance and the average speed value.",
-            "status": "AWARDED",
+            "reason": "Student attempted to relate total distance and total time but used an incorrect relation (average speed) instead of the sum of times; small partial credit for attempt.",
+            "status": "PARTIAL",
             "stepId": "s2",
-            "maxMarks": 0.5,
-            "criterion": "Compute total distance and average speed (33/3 = 11 km/h)",
-            "isSatisfied": true,
+            "maxMarks": 2,
+            "criterion": "Use correct relation between distances, speeds and times (set up time equation)",
+            "isSatisfied": false,
             "awardedMarks": 0.5,
-            "evidenceQuote": "Total distance = 15 + 18 = 33 km  Speed = 33/3 = 11 km/h"
+            "evidenceQuote": "Total distance = \\(15 + 18 = 33\\) km; Speed = \\(\\frac{33}{3} = 11\\) km/h"
           },
           {
             "order": 3,
-            "reason": "Student explicitly used the average speed to compute stream speed; the attempt matches the criterion (awarded small credit for the attempted relation).",
-            "status": "AWARDED",
-            "stepId": "s3",
-            "maxMarks": 0.5,
-            "criterion": "Relate average speed to still-water and stream speeds (attempt to deduce x = 12 - 11)",
-            "isSatisfied": true,
-            "awardedMarks": 0.5,
-            "evidenceQuote": "So stream speed = 12 - 11 = 1 km/h"
-          },
-          {
-            "order": 4,
-            "reason": "Final answer is incorrect because it depends on the incorrect use of average speed. No marks for final result.",
+            "reason": "Final value is incorrect and depends on the wrong relation used in s2, so no credit.",
             "status": "DEDUCTED",
-            "stepId": "s4",
-            "maxMarks": 3,
-            "criterion": "Compute stream speed and state final answer",
+            "stepId": "s3",
+            "maxMarks": 2,
+            "criterion": "Compute stream speed correctly from the equation",
             "isSatisfied": false,
             "awardedMarks": 0,
-            "evidenceQuote": "Answer: 1 km/h"
+            "evidenceQuote": "So stream speed = \\(12 - 11 = 1\\ \\text{km/h}\\)"
           }
         ],
-        "studentWork": "Still water = 12 km/h\nLet stream speed = \\(x\\)\nUpstream = \\(12 - x\\)\nDownstream = \\(12 + x\\)\nTotal distance = \\(15 + 18 = 33\\) km\nSpeed = \\(\\frac{33}{3}\\) = 11 km/h\nSo stream speed = \\(12 - 11 = 1\\) km/h\nAnswer: 1 km/h",
-        "awardedMarks": 2,
+        "studentWork": "Q32 - Sample A\nStill water = \\(12\\ \\text{km/h}\\)\nLet stream speed = \\(x\\)\nUpstream = \\(12 - x\\)\nDownstream = \\(12 + x\\)\nTotal distance = \\(15 + 18 = 33\\ \\text{km}\\)\nSpeed = \\(\\frac{33}{3} = 11\\ \\text{km/h}\\)\nSo stream speed = \\(12 - 11 = 1\\ \\text{km/h}\\)",
+        "awardedMarks": 1.5,
         "missingSteps": [
-          "Compute stream speed and state final answer"
+          "Compute stream speed correctly from the equation"
         ],
         "modelSolution": {
           "steps": [
             {
               "id": "s1",
-              "text": "Let the speed of the stream be \\(x\\text{ km/h}\\). The upstream speed is the boat’s still-water speed minus the stream speed, and the downstream speed is their sum:\n\\[\\text{Upstream speed}=12-x,\\qquad \\text{downstream speed}=12+x.\\]\nThis uses the relative speed of the boat and stream. [[c0]]\n\nUsing \\(\\text{time}=\\frac{\\text{distance}}{\\text{speed}}\\), the total journey time is\n\\[\\frac{15}{12-x}+\\frac{18}{12+x}=3.\\]\n\nMultiplying by \\((12-x)(12+x)\\) gives\n\\[15(12+x)+18(12-x)=3(12-x)(12+x).\\]\nExpanding and simplifying,\n\\[180+15x+216-18x=432-3x^2,\\]\n\\[3x^2-3x-36=0,\\]\n\\[x^2-x-12=0,\\]\n\\[(x-4)(x+3)=0.\\]\nSolving the quadratic gives \\(x=4\\) or \\(x=-3\\). Since a speed cannot be negative, we take \\(x=4\\). [[c1]]\n\nSo, the speed of the stream is \\(4\\text{ km/h}\\)."
+              "text": "By the relative speed rule, the upstream speed is the still-water speed minus the stream speed, and the downstream speed is their sum. Let the stream speed be \\(x\\text{ km/h}\\). Then\n\\[\n\\text{upstream speed}=12-x,\\qquad \\text{downstream speed}=12+x.\n\\] [[c0]]\n\nUsing the relation \\(\\text{time}=\\frac{\\text{distance}}{\\text{speed}}\\), the total time for both parts of the trip is\n\\[\n\\frac{15}{12-x}+\\frac{18}{12+x}=3.\n\\] [[c1]]\n\nMultiplying by \\((12-x)(12+x)\\),\n\\[\n15(12+x)+18(12-x)=3(12-x)(12+x).\n\\]\nExpanding and simplifying,\n\\[\n180+15x+216-18x=3(144-x^2),\n\\]\n\\[\n396-3x=432-3x^2,\n\\]\n\\[\nx^2-x-12=0.\n\\]\n\nBy solving this quadratic equation, \\((x-4)(x+3)=0\\), so \\(x=4\\) or \\(x=-3\\). [[c2]] Since a speed cannot be negative, \\(x=4\\).\n\nSo, the speed of the stream is \\(4\\text{ km/h}\\)."
             }
           ],
-          "keyIdea": "Use the boat’s speed relative to the stream to find each travel time.",
-          "solution": "Let the speed of the stream be \\(x\\text{ km/h}\\). The upstream speed is the boat’s still-water speed minus the stream speed, and the downstream speed is their sum:\n\\[\\text{Upstream speed}=12-x,\\qquad \\text{downstream speed}=12+x.\\]\nThis uses the relative speed of the boat and stream. [[c0]]\n\nUsing \\(\\text{time}=\\frac{\\text{distance}}{\\text{speed}}\\), the total journey time is\n\\[\\frac{15}{12-x}+\\frac{18}{12+x}=3.\\]\n\nMultiplying by \\((12-x)(12+x)\\) gives\n\\[15(12+x)+18(12-x)=3(12-x)(12+x).\\]\nExpanding and simplifying,\n\\[180+15x+216-18x=432-3x^2,\\]\n\\[3x^2-3x-36=0,\\]\n\\[x^2-x-12=0,\\]\n\\[(x-4)(x+3)=0.\\]\nSolving the quadratic gives \\(x=4\\) or \\(x=-3\\). Since a speed cannot be negative, we take \\(x=4\\). [[c1]]\n\nSo, the speed of the stream is \\(4\\text{ km/h}\\).",
+          "keyIdea": "The stream reduces the boat’s speed upstream and increases it downstream.",
+          "concepts": [
+            {
+              "name": "relative speed",
+              "whyUsed": "The stream speed is subtracted from the boat’s speed upstream and added downstream."
+            },
+            {
+              "name": "distance-speed-time relation",
+              "whyUsed": "The two travel times are found from their distances and effective speeds, then added."
+            },
+            {
+              "name": "solving a quadratic equation",
+              "whyUsed": "The travel-time equation simplifies to a quadratic in the stream speed."
+            }
+          ],
+          "solution": "By the relative speed rule, the upstream speed is the still-water speed minus the stream speed, and the downstream speed is their sum. Let the stream speed be \\(x\\text{ km/h}\\). Then\n\\[\n\\text{upstream speed}=12-x,\\qquad \\text{downstream speed}=12+x.\n\\] [[c0]]\n\nUsing the relation \\(\\text{time}=\\frac{\\text{distance}}{\\text{speed}}\\), the total time for both parts of the trip is\n\\[\n\\frac{15}{12-x}+\\frac{18}{12+x}=3.\n\\] [[c1]]\n\nMultiplying by \\((12-x)(12+x)\\),\n\\[\n15(12+x)+18(12-x)=3(12-x)(12+x).\n\\]\nExpanding and simplifying,\n\\[\n180+15x+216-18x=3(144-x^2),\n\\]\n\\[\n396-3x=432-3x^2,\n\\]\n\\[\nx^2-x-12=0.\n\\]\n\nBy solving this quadratic equation, \\((x-4)(x+3)=0\\), so \\(x=4\\) or \\(x=-3\\). [[c2]] Since a speed cannot be negative, \\(x=4\\).\n\nSo, the speed of the stream is \\(4\\text{ km/h}\\).",
           "finalAnswer": "\\(4\\text{ km/h}\\)"
         },
         "questionNumber": "1",
         "satisfiedSteps": [
-          "Define stream speed x and expressions for upstream and downstream speeds",
-          "Compute total distance and average speed (33/3 = 11 km/h)",
-          "Relate average speed to still-water and stream speeds (attempt to deduce x = 12 - 11)"
+          "Write upstream and downstream speeds in terms of stream speed x"
         ],
-        "extractedAnswer": "1 km/h",
-        "improvementFocus": "Learn to set up and solve time equations for upstream and downstream journeys.",
-        "markingRationale": "The student correctly defined the variable and upstream/downstream speeds (s1) and computed total distance and average speed (s2). They then used the average speed to subtract from still-water speed to get stream speed (s3), which is a conceptual error; this attempt was credited partially by the rubric. The final answer (s4) is wrong because it depends on that incorrect reasoning, so no marks were given for it.",
+        "extractedAnswer": "Answer: \\(1\\ \\frac{\\text{km}{h}\\)}",
+        "improvementFocus": "Write time = distance/speed for each leg and form the correct equation before solving.",
+        "markingRationale": "The student correctly expressed upstream and downstream speeds (full credit). They then used total distance/total time = 11 km/h which is a wrong relation for this problem; this is a conceptual error so the time-equation and final-answer criteria earn little or no credit. The final numeric answer (1 km/h) is wrong and depends on the incorrect relation, so no credit for the final calculation.",
         "conceptualWeaknesses": [
           {
-            "area": "Use of average speed vs. travel times",
-            "evidence": "Speed = 33/3 = 11 km/h  So stream speed = 12 - 11 = 1 km/h",
-            "severity": "major",
-            "description": "Assumed average speed (total distance/total time) can be used directly to find stream speed by subtracting from still-water speed.",
-            "remediation": "Practice using time = distance/speed for each leg and solve 15/(12 - x) + 18/(12 + x) = 3 to find x."
+            "area": "Relative speed (upstream/downstream)",
+            "evidence": "Total distance = 15 + 18 = 33 km; Speed = 33/3 = 11 km/h; So stream speed = 12 - 11 = 1 km/h",
+            "severity": "moderate",
+            "description": "Used total distance divided by total time as if it gives the boat’s effective speed for upstream or downstream and then subtracted from still-water speed to get stream speed.",
+            "remediation": "Practice writing time = distance/speed for each leg and set up the equation 15/(12-x) + 18/(12+x) = 3, then solve for x."
           }
         ]
       }
     ],
     "verdict": "This one was hard. Practice the topics below and try similar questions again.",
-    "letterBand": "D",
-    "scoreEarned": 2,
-    "scorePercent": 40,
+    "letterBand": "E",
+    "scoreEarned": 1.5,
+    "scorePercent": 30,
     "scorePossible": 5,
-    "improvementFocus": "Practice using time = distance/speed for each leg and solve 15/(12 - x) + 18/(12 + x) = 3 to find x.",
+    "improvementFocus": "Practice writing time = distance/speed for each leg and set up the equation 15/(12-x) + 18/(12+x) = 3, then solve for x.",
     "solutionsIncomplete": false
   },
   "b": {
     "items": [
       {
         "prompt": "Venkat can row a boat in still water at the speed of $12\\text{ km/h}$. He ferries tourists $15\\text{ km}$ upstream and $18\\text{ km}$ downstream in $3$ hours. Find the speed of the stream.",
-        "feedback": "Well done. You chose the correct method, solved the quadratic correctly and gave the right answer 4 km/h with a check.",
+        "feedback": "Good work. You set up the speeds and time equation correctly, solved the quadratic correctly and chose the positive root. Clear check confirms the answer.",
         "maxMarks": 5,
         "strengths": [
-          "Clear definition of variable and limits.",
-          "Correct setup of the time equation for upstream and downstream.",
-          "Correct algebraic manipulation to form the quadratic.",
-          "Correct solution selection (positive root) and a check of the answer."
+          "Correct choice and use of variable for stream speed.",
+          "Correct formation of time equation: 15/(12-x) + 18/(12+x) = 3.",
+          "Algebraic manipulation to a solvable quadratic was correct.",
+          "Right root selected (positive) and final answer checked correctly."
         ],
         "confidence": 0.85,
         "stepResults": [
           {
             "order": 1,
-            "reason": "Student clearly defined x and wrote both speeds correctly.",
+            "reason": "Variable and both effective speeds are correctly stated.",
             "status": "AWARDED",
             "stepId": "s1",
             "maxMarks": 1,
             "criterion": "Define variable and write upstream and downstream speeds",
             "isSatisfied": true,
             "awardedMarks": 1,
-            "evidenceQuote": "Let the speed of the stream be \\(x\\) km/h. 0 < x < 12 Upstream speed = \\((12-x)\\) km/h Downstream speed = \\((12+x)\\) km/h"
+            "evidenceQuote": "Let the speed of the stream be \\(x\\) km/h.\n0 < x < 12\nUpstream speed = \\(12 - x\\) km/h\nDownstream speed = \\(12 + x\\) km/h"
           },
           {
             "order": 2,
-            "reason": "Student formed the correct equation for total time.",
+            "reason": "Correct equation using distance/speed for each leg was written.",
             "status": "AWARDED",
             "stepId": "s2",
-            "maxMarks": 1,
-            "criterion": "Set up the total time equation 15/(12-x) + 18/(12+x) = 3",
+            "maxMarks": 1.5,
+            "criterion": "Form the time equation: time upstream + time downstream = 3 hours",
             "isSatisfied": true,
-            "awardedMarks": 1,
+            "awardedMarks": 1.5,
             "evidenceQuote": "\\(\\frac{15}{12-x} + \\frac{18}{12+x} = 3\\)"
           },
           {
             "order": 3,
-            "reason": "Algebraic steps are correct and lead to the stated quadratic.",
+            "reason": "Correct clearing of denominators and rearrangement to standard quadratic form.",
             "status": "AWARDED",
             "stepId": "s3",
             "maxMarks": 1.5,
-            "criterion": "Algebraic manipulation to obtain the quadratic equation x^2 - x - 12 = 0",
+            "criterion": "Algebraic manipulation to obtain the quadratic equation",
             "isSatisfied": true,
             "awardedMarks": 1.5,
-            "evidenceQuote": "15 (12 + x) + 18 (12 - x) = 3 (144 - x^2) ... 3x^2 - 3x - 36 = 0 x^2 - x - 12 = 0"
+            "evidenceQuote": "15 (12 + x) + 18 (12 - x) = 3 (144 - x^2)\n180 + 15x + 216 - 18x = 432 - 3x^2\n396 - 3x = 432 - 3x^2\n3x^2 - 3x - 36 = 0\nx^2 - x - 12 = 0"
           },
           {
             "order": 4,
-            "reason": "Correct factorisation, rejected negative root, final answer stated and checked.",
+            "reason": "Correct factorisation, correct selection of positive root and valid check shown.",
             "status": "AWARDED",
             "stepId": "s4",
-            "maxMarks": 1.5,
-            "criterion": "Solve the quadratic, choose the physically valid root and state the final answer (with a check)",
+            "maxMarks": 1,
+            "criterion": "Solve the quadratic, reject negative root, and state the stream speed (with check)",
             "isSatisfied": true,
-            "awardedMarks": 1.5,
-            "evidenceQuote": "(x - 4)(x + 3) = 0\nx = 4 or x = -3\nReject -3 because speed is positive.\nSpeed of the stream = 4 km/h.\nCheck: \\(\\frac{15}{8} + \\frac{18}{16} = \\frac{15}{8} + \\frac{9}{8} = 3\\) hours."
+            "awardedMarks": 1,
+            "evidenceQuote": "(x - 4)(x + 3) = 0\nx = 4 \\text{ or } x = -3\nReject \\(-3\\) because speed is positive.\nSpeed of the stream = 4 km/h.\nCheck: \\(\\frac{15}{8} + \\frac{18}{16} = \\frac{15}{8} + \\frac{9}{8} = 3\\) hours."
           }
         ],
-        "studentWork": "Let the speed of the stream be \\(x\\) km/h.\n\\(0 < x < 12\\)\nUpstream speed = \\((12-x)\\) km/h\nDownstream speed = \\((12+x)\\) km/h\nTime = distance\nspeed\n\\(\\frac{15}{12-x} + \\frac{18}{12+x} = 3\\)\n\\(15 (12 + x) + 18 (12 - x) = 3 (144 - x^2)\\)\n\\(180 + 15x + 216 - 18x = 432 - 3x^2\\)\n\\(396 - 3x = 432 - 3x^2\\)\n\\(3x^2 - 3x - 36 = 0\\)\n\\(x^2 - x - 12 = 0\\)\n\\((x - 4)(x + 3) = 0\\)\n\\(x = 4 \\text{ or } x = -3\\)\nReject -3 because speed is positive.\nSpeed of the stream = 4 km/h.\nCheck: \\(\\frac{15}{8} + \\frac{18}{16} = \\frac{15}{8} + \\frac{9}{8} = 3\\) hours.",
+        "studentWork": "Q32 - Sample B\nLet the speed of the stream be \\(x\\) km/h.\n0 < x < 12\nUpstream speed = \\(12 - x\\) km/h\nDownstream speed = \\(12 + x\\) km/h\nTime = \\(\\frac{\\text{distance}{\\text{speed}\\)\n\\(\\frac{15}{12-x} + \\frac{18}{12+x} = 3\\)\n\\(15 (12 + x) + 18 (12 - x) = 3 (144 - x^2)\\)\n\\(180 + 15x + 216 - 18x = 432 - 3x^2\\)\n\\(396 - 3x = 432 - 3x^2\\)\n\\(3x^2 - 3x - 36 = 0\\)\n\\(x^2 - x - 12 = 0\\)\n\\((x - 4)(x + 3) = 0\\)\n\\(x = 4 \\text{ or } x = -3\\)\nReject \\(-3\\) because speed is positive.\nSpeed of the stream = 4 km/h.\nCheck: \\(\\frac{15}{8} + \\frac{18}{16} = \\frac{15}{8} + \\frac{9}{8} = 3\\) hours.",
         "awardedMarks": 5,
         "missingSteps": [],
         "modelSolution": {
           "steps": [
             {
               "id": "s1",
-              "text": "Let the speed of the stream be \\(x\\text{ km/h}\\). The upstream speed is the boat’s still-water speed minus the stream speed, and the downstream speed is their sum:\n\\[\\text{Upstream speed}=12-x,\\qquad \\text{downstream speed}=12+x.\\]\nThis uses the relative speed of the boat and stream. [[c0]]\n\nUsing \\(\\text{time}=\\frac{\\text{distance}}{\\text{speed}}\\), the total journey time is\n\\[\\frac{15}{12-x}+\\frac{18}{12+x}=3.\\]\n\nMultiplying by \\((12-x)(12+x)\\) gives\n\\[15(12+x)+18(12-x)=3(12-x)(12+x).\\]\nExpanding and simplifying,\n\\[180+15x+216-18x=432-3x^2,\\]\n\\[3x^2-3x-36=0,\\]\n\\[x^2-x-12=0,\\]\n\\[(x-4)(x+3)=0.\\]\nSolving the quadratic gives \\(x=4\\) or \\(x=-3\\). Since a speed cannot be negative, we take \\(x=4\\). [[c1]]\n\nSo, the speed of the stream is \\(4\\text{ km/h}\\)."
+              "text": "By the relative speed rule, the upstream speed is the still-water speed minus the stream speed, and the downstream speed is their sum. Let the stream speed be \\(x\\text{ km/h}\\). Then\n\\[\n\\text{upstream speed}=12-x,\\qquad \\text{downstream speed}=12+x.\n\\] [[c0]]\n\nUsing the relation \\(\\text{time}=\\frac{\\text{distance}}{\\text{speed}}\\), the total time for both parts of the trip is\n\\[\n\\frac{15}{12-x}+\\frac{18}{12+x}=3.\n\\] [[c1]]\n\nMultiplying by \\((12-x)(12+x)\\),\n\\[\n15(12+x)+18(12-x)=3(12-x)(12+x).\n\\]\nExpanding and simplifying,\n\\[\n180+15x+216-18x=3(144-x^2),\n\\]\n\\[\n396-3x=432-3x^2,\n\\]\n\\[\nx^2-x-12=0.\n\\]\n\nBy solving this quadratic equation, \\((x-4)(x+3)=0\\), so \\(x=4\\) or \\(x=-3\\). [[c2]] Since a speed cannot be negative, \\(x=4\\).\n\nSo, the speed of the stream is \\(4\\text{ km/h}\\)."
             }
           ],
-          "keyIdea": "Use the boat’s speed relative to the stream to find each travel time.",
-          "solution": "Let the speed of the stream be \\(x\\text{ km/h}\\). The upstream speed is the boat’s still-water speed minus the stream speed, and the downstream speed is their sum:\n\\[\\text{Upstream speed}=12-x,\\qquad \\text{downstream speed}=12+x.\\]\nThis uses the relative speed of the boat and stream. [[c0]]\n\nUsing \\(\\text{time}=\\frac{\\text{distance}}{\\text{speed}}\\), the total journey time is\n\\[\\frac{15}{12-x}+\\frac{18}{12+x}=3.\\]\n\nMultiplying by \\((12-x)(12+x)\\) gives\n\\[15(12+x)+18(12-x)=3(12-x)(12+x).\\]\nExpanding and simplifying,\n\\[180+15x+216-18x=432-3x^2,\\]\n\\[3x^2-3x-36=0,\\]\n\\[x^2-x-12=0,\\]\n\\[(x-4)(x+3)=0.\\]\nSolving the quadratic gives \\(x=4\\) or \\(x=-3\\). Since a speed cannot be negative, we take \\(x=4\\). [[c1]]\n\nSo, the speed of the stream is \\(4\\text{ km/h}\\).",
+          "keyIdea": "The stream reduces the boat’s speed upstream and increases it downstream.",
+          "concepts": [
+            {
+              "name": "relative speed",
+              "whyUsed": "The stream speed is subtracted from the boat’s speed upstream and added downstream."
+            },
+            {
+              "name": "distance-speed-time relation",
+              "whyUsed": "The two travel times are found from their distances and effective speeds, then added."
+            },
+            {
+              "name": "solving a quadratic equation",
+              "whyUsed": "The travel-time equation simplifies to a quadratic in the stream speed."
+            }
+          ],
+          "solution": "By the relative speed rule, the upstream speed is the still-water speed minus the stream speed, and the downstream speed is their sum. Let the stream speed be \\(x\\text{ km/h}\\). Then\n\\[\n\\text{upstream speed}=12-x,\\qquad \\text{downstream speed}=12+x.\n\\] [[c0]]\n\nUsing the relation \\(\\text{time}=\\frac{\\text{distance}}{\\text{speed}}\\), the total time for both parts of the trip is\n\\[\n\\frac{15}{12-x}+\\frac{18}{12+x}=3.\n\\] [[c1]]\n\nMultiplying by \\((12-x)(12+x)\\),\n\\[\n15(12+x)+18(12-x)=3(12-x)(12+x).\n\\]\nExpanding and simplifying,\n\\[\n180+15x+216-18x=3(144-x^2),\n\\]\n\\[\n396-3x=432-3x^2,\n\\]\n\\[\nx^2-x-12=0.\n\\]\n\nBy solving this quadratic equation, \\((x-4)(x+3)=0\\), so \\(x=4\\) or \\(x=-3\\). [[c2]] Since a speed cannot be negative, \\(x=4\\).\n\nSo, the speed of the stream is \\(4\\text{ km/h}\\).",
           "finalAnswer": "\\(4\\text{ km/h}\\)"
         },
         "questionNumber": "1",
         "satisfiedSteps": [
           "Define variable and write upstream and downstream speeds",
-          "Set up the total time equation 15/(12-x) + 18/(12+x) = 3",
-          "Algebraic manipulation to obtain the quadratic equation x^2 - x - 12 = 0",
-          "Solve the quadratic, choose the physically valid root and state the final answer (with a check)"
+          "Form the time equation: time upstream + time downstream = 3 hours",
+          "Algebraic manipulation to obtain the quadratic equation",
+          "Solve the quadratic, reject negative root, and state the stream speed (with check)"
         ],
-        "extractedAnswer": "Speed of the stream = 4 km/h.",
-        "improvementFocus": "Continue to state units with final answers and keep showing the final check as you did.",
-        "markingRationale": "The student defined the variable and speeds, set up the correct time equation, manipulated it to a correct quadratic and solved for the positive root. Each of these four method steps matched the rubric and were fully correct, so full marks were awarded.",
+        "extractedAnswer": "4 km/h",
+        "improvementFocus": "Write the short formula 'time = distance / speed' more clearly when introducing the equation.",
+        "markingRationale": "All method-aligned steps were present and correct: variable and speeds defined, correct time equation, correct algebra to form and solve the quadratic, correct selection of positive root and final check. No dependent errors were found.",
         "conceptualWeaknesses": []
       }
     ],
@@ -191,7 +206,7 @@
     "scoreEarned": 5,
     "scorePercent": 100,
     "scorePossible": 5,
-    "improvementFocus": "Continue to state units with final answers and keep showing the final check as you did.",
+    "improvementFocus": "Write the short formula 'time = distance / speed' more clearly when introducing the equation.",
     "solutionsIncomplete": false
   }
 }
