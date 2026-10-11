@@ -1,0 +1,10 @@
+*
+!scripts/
+scripts/*
+!scripts/loadtest/
+scripts/loadtest/*
+!scripts/loadtest/visitor-signup/
+scripts/loadtest/visitor-signup/*
+!scripts/loadtest/visitor-signup/config.cjs
+!scripts/loadtest/visitor-signup/guard-core.cjs
+!scripts/loadtest/visitor-signup/guard-preload.cjs
