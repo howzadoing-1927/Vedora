@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
+import { loadtestSignupTracker } from './loadtest-signup';
 
 export function clientIp(req: {
   ip?: string;
@@ -23,11 +24,13 @@ export function authThrottleTracker(req: {
   ip?: string;
   ips?: string[];
   headers?: Record<string, unknown>;
-  body?: { email?: unknown; phone?: unknown };
+  body?: { email?: unknown; phone?: unknown } & Record<string, unknown>;
   originalUrl?: string;
   url?: string;
   path?: string;
 }): string {
+  const signed = loadtestSignupTracker(req);
+  if (signed) return signed;
   const ip = clientIp(req);
   const path = String(req.originalUrl ?? req.url ?? req.path ?? '');
   if (isLoginPath(path)) {

@@ -22,6 +22,7 @@ import {
   ResetPasswordOtpDto,
 } from './dto/auth-identifier.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { isLoadtestSignupEmail } from './loadtest-signup';
 
 const RESET_TOKEN_TTL_MIN = 30;
 const VERIFY_TOKEN_TTL_HOURS = 24;
@@ -50,6 +51,7 @@ type AuthRequestContext = {
   ip?: string;
   ua?: string;
   deviceId?: string;
+  loadtestSignup?: boolean;
 };
 
 type IssuedTokens = {
@@ -306,7 +308,14 @@ export class AuthService {
         return { ok: true };
       }
 
-      await this.issueChannelOtp(`${SIGNUP_OTP_NS}${identifier.key}`, identifier);
+      const exposeCode = Boolean(
+        ctx.loadtestSignup && identifier.email && isLoadtestSignupEmail(identifier.email),
+      );
+      const raw = await this.issueChannelOtp(
+        `${SIGNUP_OTP_NS}${identifier.key}`,
+        identifier,
+        exposeCode,
+      );
       await this.audit.record({
         userId: existing?.id ?? null,
         email: identifier.email ?? null,
@@ -314,9 +323,9 @@ export class AuthService {
         success: true,
         ipAddress: ctx.ip,
         userAgent: ctx.ua,
-        metadata: { channel: identifier.channel },
+        metadata: { channel: identifier.channel, loadtestSignup: exposeCode || undefined },
       });
-      return { ok: true };
+      return exposeCode ? { ok: true, testCode: raw } : { ok: true };
     });
   }
 
@@ -1291,18 +1300,23 @@ export class AuthService {
     return Boolean(user.emailVerifiedAt);
   }
 
-  private async issueChannelOtp(redisKey: string, identifier: ResolvedIdentifier) {
+  private async issueChannelOtp(
+    redisKey: string,
+    identifier: ResolvedIdentifier,
+    skipDelivery = false,
+  ): Promise<string> {
     const raw = this.localVerificationCode() ?? String(randomInt(0, 1_000_000)).padStart(6, '0');
     const tokenHash = createHash('sha256').update(raw).digest('hex');
     await this.redis.set(redisKey, tokenHash, OTP_TTL_MIN * 60);
     await this.redis.del(`${OTP_FAIL_NAMESPACE}${identifier.key}`);
-    if (identifier.channel === 'phone' && identifier.phone) {
-      await this.sms.sendOtp(identifier.phone, raw, OTP_TTL_MIN);
-      return;
+    if (!skipDelivery) {
+      if (identifier.channel === 'phone' && identifier.phone) {
+        await this.sms.sendOtp(identifier.phone, raw, OTP_TTL_MIN);
+      } else if (identifier.email) {
+        await this.mail.sendEmailOtp(identifier.email, raw, OTP_TTL_MIN);
+      }
     }
-    if (identifier.email) {
-      await this.mail.sendEmailOtp(identifier.email, raw, OTP_TTL_MIN);
-    }
+    return raw;
   }
 
   private async assertChannelOtp(redisKey: string, codeInput: string, failKey: string) {
