@@ -37,6 +37,10 @@ jobs:
       - run: npm ci --prefix scripts/loadtest/visitor-signup --ignore-scripts --no-audit --no-fund
       - run: npm run check --prefix scripts/loadtest/visitor-signup
       - run: npm test --prefix scripts/loadtest/visitor-signup
+      - name: Exercise real k6 against a private local signup fixture
+        env:
+          VISITOR_K6_FIXTURE: '1'
+        run: node --test scripts/loadtest/visitor-signup/tests/k6.test.cjs
       - name: Check actual frontend signup selectors with a private local fixture
         run: |
           docker build -f scripts/loadtest/visitor-signup/Dockerfile.frontend --build-arg API_URL=https://vlt-261011060000-aabbcc-api.example.azurecontainerapps.io/api/v1 -t visitor-ui-fixture .

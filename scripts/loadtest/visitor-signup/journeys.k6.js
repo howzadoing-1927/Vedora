@@ -12,7 +12,7 @@ export const options={scenarios:{visitors:{executor:'per-vu-iterations',vus:user
 const coordinator=__ENV.VISITOR_COLLECTOR||'http://127.0.0.1:8082';
 const controlHeaders={Authorization:`Bearer ${__ENV.VISITOR_HARNESS_KEY}`,'Content-Type':'application/json'};
 function control(method,path,payload,extra={}) {
-  return http.request(method,coordinator+path,payload===undefined?null:JSON.stringify(payload),{headers:{...controlHeaders,...extra},timeout:'10s',tags:{environment:'harness',name:path}});
+  return http.request(method,coordinator+path,payload===undefined?null:JSON.stringify(payload),{responseType:'text',headers:{...controlHeaders,...extra},timeout:'10s',tags:{environment:'harness',name:path}});
 }
 function unbox(r){try{const j=r.json();return j.data??j;}catch{return null;}}
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,Math.max(0,ms)));
