@@ -11,7 +11,7 @@
   .menu-toggle{width:44px;height:44px;flex:0 0 44px;padding:11px}
   .mobile-nav{max-height:calc(100svh - 74px);overflow-y:auto;padding:8px 24px 16px}
   .mobile-nav a{min-height:44px;padding:10px 0;display:flex;align-items:center}
-  .mobile-nav .schools-nav-link{padding:10px 12px}
+  .mobile-nav .schools-nav-link{padding:10px 0}
   .hero,.school-hero{grid-template-columns:minmax(0,1fr);gap:32px;align-items:start}
   .hero>*{min-width:0}
   .hero h1.board-headline{font-size:clamp(2.1rem,7.9vw,3.35rem);line-height:1.14}
@@ -60,7 +60,7 @@
   .school-lead{font-size:1.125rem;line-height:1.7}
   .classroom-scene{max-width:650px;width:100%}
   .record-demo{grid-template-columns:minmax(0,1fr)}
-  .record-sidebar{border-right:0;border-bottom:1px solid #d3ddc7}
+  .record-sidebar{border-right:0;border-bottom:1px solid #edeae9}
   .record-tabs button{min-height:54px}
   .insight-switch button{min-height:48px;min-width:0}
   .record-main,.insight-copy,.insight-example,.handoff-example{min-width:0}

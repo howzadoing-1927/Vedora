@@ -1,0 +1,6 @@
+const c=require('./core.cjs');
+async function main(){const w=c.read('calibration-window.json');const start=new Date(Date.parse(w.startedAt)-120000),end=new Date();const resource=`/subscriptions/${c.SUB}/resourceGroups/${c.RG}/providers/Microsoft.CognitiveServices/accounts/mathema-aoai-mpcj`;
+ const raw=await c.az(['monitor','metrics','list','--resource',resource,'--metric','ProcessedPromptTokens','GeneratedTokens','--interval','PT1M','--aggregation','Total','--filter',"ModelDeploymentName eq '*'",'--start-time',start.toISOString(),'--end-time',end.toISOString()]);
+ const totals={};for(const metric of raw.value||[])for(const series of metric.timeseries||[]){const model=series.metadatavalues?.find(x=>x.name.value.toLowerCase()==='modeldeploymentname')?.value||'unknown';(totals[model]??={})[metric.name.value]=(totals[model]?.[metric.name.value]||0)+series.data.reduce((n,v)=>n+(v.total||0),0);}
+ const result={start:start.toISOString(),end:end.toISOString(),scope:'Entire Azure OpenAI resource during calibration window; may include unrelated requests and delayed metrics',totals,raw};c.write('ai-usage-calibration.json',result);console.log(JSON.stringify({start:result.start,end:result.end,totals}));}
+main().catch(e=>{console.error(e.message);process.exitCode=1;});

@@ -7,7 +7,7 @@ import { StudyBackButton, StudyIdentityHeader } from '../../components/student/S
 import { fetchMe } from '../../lib/queries';
 import { get } from '../../lib/api';
 import { individualStudyPath } from '../../lib/student-onboarding';
-import { studyClassLevel, StudyPyqAttemptPage, StudyPyqHome, StudyPyqPaperPage, StudyPyqPreviewPage, StudyPyqReportPage } from './StudyPyq';
+import { studyClassLevel, StudyPyqAttemptPage, StudyPyqDemoPage, StudyPyqHome, StudyPyqPaperPage, StudyPyqPreviewPage, StudyPyqReportPage } from './StudyPyq';
 import '../../styles/study-area.css';
 
 type StudyChapter = {
@@ -213,6 +213,7 @@ export default function StudyRoutes() {
       <Route path=":classLevel" element={<StudyComingSoonPage />} />
       <Route path=":classLevel/maths" element={<ClassMathsRoute page={<StudyMathsPage />} />} />
       <Route path=":classLevel/maths/pyqs" element={<ClassMathsRoute page={<StudyPyqHome />} />} />
+      <Route path=":classLevel/maths/pyqs/demo" element={<ClassMathsRoute page={<StudyPyqDemoPage />} />} />
       <Route path=":classLevel/maths/pyqs/custom/preview" element={<ClassMathsRoute page={<StudyPyqPreviewPage />} />} />
       <Route path=":classLevel/maths/pyqs/custom/attempt" element={<ClassMathsRoute page={<StudyPyqAttemptPage source="custom" />} />} />
       <Route path=":classLevel/maths/pyqs/:paperId" element={<ClassMathsRoute page={<StudyPyqPaperPage />} />} />

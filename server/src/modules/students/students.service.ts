@@ -6,6 +6,7 @@ import { MasteryTrajectoryService } from '../mastery/mastery-trajectory.service'
 import { ErrorPatternService } from '../mastery/error-pattern.service';
 import { KbQuestionRepository } from '../kb/kb-question.repository';
 import { KbQuickCanonicalRepository } from '../kb/kb-quick-canonical.repository';
+import { PyqDemoService } from '../pyq/pyq-demo.service';
 import { PyqGradingService } from '../pyq/pyq-grading.service';
 import { PyqRepository } from '../pyq/pyq.repository';
 
@@ -20,6 +21,7 @@ export class StudentsService {
     private readonly kbRepo: KbQuestionRepository,
     private readonly pyq: PyqRepository,
     private readonly pyqGrading: PyqGradingService,
+    private readonly pyqDemo: PyqDemoService,
     private readonly studentAccess: StudentDataAccessGuard,
   ) {}
 
@@ -106,6 +108,18 @@ export class StudentsService {
 
   getStudyPyqAttempt(userId: string, attemptId: string) {
     return this.pyqGrading.getAttempt(userId, attemptId);
+  }
+
+  async getStudyPyqDemo(userId: string, requestedClass?: string | null) {
+    return this.pyqDemo.getDemo(await this.studyClassLevelFor(userId, requestedClass));
+  }
+
+  async playStudyPyqDemoSample(userId: string, sampleId: string, requestedClass?: string | null) {
+    return this.pyqDemo.playSample(
+      userId,
+      await this.studyClassLevelFor(userId, requestedClass),
+      sampleId,
+    );
   }
 
   async latestStudyPyqAttempt(userId: string, paperId: string, requestedClass?: string | null) {

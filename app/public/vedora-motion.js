@@ -3,13 +3,15 @@
   const section = document.getElementById('experience');
   const track = section?.querySelector('.journey-scroll-track');
   const stage = section?.querySelector('.journey-motion-stage');
+  const scene = stage?.querySelector(':scope > .container');
+  const heading = section?.querySelector('.section-heading');
   const journey = section?.querySelector('.learning-journey');
   if (!track || !stage || !journey || !window.matchMedia || !window.requestAnimationFrame) return;
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const papers = [...journey.querySelectorAll('.journey-stage')];
   const captions = [...journey.querySelectorAll('.motion-caption-content'), journey.querySelector('.journey-example')].filter(Boolean);
-  const entries = [...document.querySelectorAll('.hero .demo-outer, .next-practice-sheet, .classroom-visual, .final-cta')];
+  const entries = [...document.querySelectorAll('.hero .demo-outer, .next-practice-sheet')];
   const header = document.querySelector('.header');
   const clamp = x => Math.max(0, Math.min(1, x));
   const range = (p, a, b) => clamp((p - a) / (b - a));
@@ -19,6 +21,8 @@
   let width = 1, height = 1, stickyTop = 0, scrollSpan = 1;
   let maxSage = 1, maxDeep = 1, deepX = 0, deepY = 0;
   let captionBoxes = [];
+  const count = Math.max(papers.length, 1);
+  const step = 0.72 / Math.max(count - 1, 1);
 
   // The dotted route stays in place; a second stroke traces the same path.
   journey.querySelectorAll('.journey-path').forEach(svg => {
@@ -34,15 +38,17 @@
   function measure() {
     needsMeasure = false;
     // Measure the normal layout first, so long content never gets trapped.
-    section.classList.remove('is-pinned');
+    section.classList.remove('is-pinned', 'is-pinned-compact');
     const headerHeight = header?.getBoundingClientRect().height || 0;
     stickyTop = headerHeight + 12;
     const available = window.innerHeight - stickyTop - 16;
-    const naturalHeight = journey.getBoundingClientRect().height + 72;
-    pinned = window.innerWidth > 1000 && available >= naturalHeight && available >= 460;
+    const rawHeight = (scene?.getBoundingClientRect().height || journey.getBoundingClientRect().height) + 48;
+    pinned = window.innerWidth > 1000 && available >= 460;
     if (pinned) {
-      const stageHeight = Math.min(available, Math.max(naturalHeight, 530));
-      scrollSpan = Math.max(780, Math.min(1100, window.innerHeight * 1.3));
+      if (rawHeight > available) section.classList.add('is-pinned-compact');
+      const sceneHeight = (scene?.getBoundingClientRect().height || journey.getBoundingClientRect().height) + 24;
+      const stageHeight = Math.min(available, Math.max(sceneHeight, 460));
+      scrollSpan = Math.max(1200, Math.min(1800, window.innerHeight * 2));
       section.style.setProperty('--journey-sticky-top', stickyTop + 'px');
       section.style.setProperty('--journey-stage-height', stageHeight + 'px');
       section.style.setProperty('--journey-track-height', stageHeight + scrollSpan + 'px');
@@ -52,9 +58,9 @@
     width = bounds.width; height = bounds.height;
     const mobile = window.innerWidth <= 680, tablet = !mobile && window.innerWidth <= 1000;
     const sageX = width * (mobile ? .48 : tablet ? .68 : .62);
-    const sageY = height * (mobile ? .45 : tablet ? .38 : .45);
+    const sageY = height * (mobile ? .45 : tablet ? .38 : .52);
     deepX = width * (mobile ? .52 : tablet ? .65 : .76);
-    deepY = height * (mobile ? .76 : tablet ? .70 : .62);
+    deepY = height * (mobile ? .76 : tablet ? .70 : .68);
     maxSage = Math.hypot(Math.max(sageX, width - sageX), Math.max(sageY, height - sageY)) / 90 * 1.04;
     maxDeep = Math.hypot(Math.max(deepX, width - deepX), Math.max(deepY, height - deepY)) / 90 * 1.04;
     captionBoxes = captions.map(el => {
@@ -80,14 +86,14 @@
     stage.style.setProperty('--bloom-deep', deepScale.toFixed(4));
     stage.style.setProperty('--route-offset', (100 - progress * 100).toFixed(2));
     stage.style.setProperty('--route-fill', (progress * 100).toFixed(2) + '%');
-    stage.style.setProperty('--route-colour', deep > .5 ? '#bacd9b' : '#729653');
+    stage.style.setProperty('--route-colour', deep > .5 ? '#d2c2b5' : '#7d5b45');
     stage.style.setProperty('--glint-opacity', (glint * .72).toFixed(3));
     stage.style.setProperty('--glint-y', (14 - glint * 28).toFixed(2) + 'px');
     stage.style.setProperty('--glint-rotate', (-15 + glint * 70).toFixed(2) + 'deg');
     stage.style.setProperty('--glint-scale', (.75 + glint * .25).toFixed(3));
-    const current = Math.min(3, Math.floor(progress * 3.8));
+    const current = Math.min(count - 1, Math.floor(progress * (count + 0.15)));
     papers.forEach((paper, i) => {
-      const local = range(progress, i * .23, i * .23 + .16);
+      const local = range(progress, i * step, i * step + 0.22);
       const lifted = ease(local);
       paper.style.setProperty('--paper-lift', (8 - lifted * 17).toFixed(2) + 'px');
       paper.style.setProperty('--paper-tilt', ((1 - lifted) * (i % 2 ? .7 : -.7)).toFixed(3) + 'deg');
@@ -131,6 +137,7 @@
     if ('ResizeObserver' in window) {
       resizeObserver = new ResizeObserver(resize);
       resizeObserver.observe(journey);
+      if (heading) resizeObserver.observe(heading);
       if (header) resizeObserver.observe(header);
     }
     window.addEventListener('scroll', requestPaint, {passive:true});
@@ -143,7 +150,7 @@
     frame = 0;
     storyObserver?.disconnect(); entryObserver?.disconnect(); resizeObserver?.disconnect();
     window.removeEventListener('scroll', requestPaint); window.removeEventListener('resize', resize);
-    section.classList.remove('has-journey-motion', 'is-pinned');
+    section.classList.remove('has-journey-motion', 'is-pinned', 'is-pinned-compact');
     ['--bloom-sage','--bloom-deep','--route-offset','--route-fill','--route-colour','--glint-opacity','--glint-y','--glint-rotate','--glint-scale'].forEach(name => stage.style.removeProperty(name));
     papers.forEach(paper => {
       paper.classList.remove('motion-current','motion-passed');

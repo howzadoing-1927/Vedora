@@ -1311,6 +1311,12 @@ export class AuthService {
       throw new BadRequestException('invalid or expired code');
     }
     const failNs = `${OTP_FAIL_NAMESPACE}${failKey}`;
+    const local = this.localVerificationCode();
+    if (local && code === local) {
+      await this.redis.del(redisKey);
+      await this.redis.del(failNs);
+      return;
+    }
     const fails = Number((await this.redis.get(failNs)) ?? '0');
     if (fails >= OTP_MAX_ATTEMPTS) {
       throw new BadRequestException('too many attempts — request a new code');
@@ -1418,10 +1424,10 @@ export class AuthService {
     return process.env.NODE_ENV !== 'production' && process.env.REDIS_MOCK === 'true';
   }
 
-  /** Local signup only. The form accepts 6 digits, so the fixed code is 000000. */
+  /** Local login/signup only. The form placeholder is 123456; never used in production or tests. */
   private localVerificationCode(): string | null {
     if (process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'test') return null;
-    return '000000';
+    return '123456';
   }
 
   private normalizeEmail(email: string) {

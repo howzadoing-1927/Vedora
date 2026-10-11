@@ -94,6 +94,25 @@ export class StudentsController {
     return this.service.getStudyPyqAttempt(userId, attemptId);
   }
 
+  @Get('study/pyqs/demo')
+  studyPyqDemo(@CurrentUser('id') userId: string, @Query('class') classLevel?: string) {
+    return this.service.getStudyPyqDemo(userId, classLevel);
+  }
+
+  @Post('study/pyqs/demo/samples/:sampleId/play')
+  playStudyPyqDemoSample(
+    @CurrentUser('id') userId: string,
+    @Param('sampleId') sampleId: string,
+    @Query('class') classLevel?: string,
+    @Body() body?: { classLevel?: string; class?: string },
+  ) {
+    return this.service.playStudyPyqDemoSample(
+      userId,
+      sampleId,
+      body?.classLevel ?? body?.class ?? classLevel,
+    );
+  }
+
   @Get('study/pyqs/:paperId/latest-attempt')
   latestStudyPyqAttempt(
     @CurrentUser('id') userId: string,

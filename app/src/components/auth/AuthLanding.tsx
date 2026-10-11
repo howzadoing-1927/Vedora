@@ -292,11 +292,6 @@ export function AuthLanding({
               </>
             )}
           </VedoraFootnote>
-          {!schoolMode ? (
-            <div className="vedora-gate__schools">
-              <VedoraTextLink to="/onboarding?mode=school">Teachers & schools</VedoraTextLink>
-            </div>
-          ) : null}
         </div>
       </VedoraForm>
     </VedoraAuthPage>

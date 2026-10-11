@@ -349,11 +349,13 @@
   padding: 0.5rem;
 }
 
-.ws-diagram__svg svg {
+.ws-diagram__svg svg,
+.ws-diagram__svg img {
   display: block;
   width: 100%;
   height: auto;
   max-height: 22rem;
+  object-fit: contain;
 }
 
 .ws-diagram--text {

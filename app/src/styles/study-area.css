@@ -224,6 +224,11 @@
   color: #166534;
 }
 
+.edvera-main-app .study-card__icon--demo {
+  background: #eff6ff;
+  color: #1e3a8a;
+}
+
 .edvera-main-app .study-card__copy {
   display: grid;
   gap: 2px;
@@ -626,4 +631,42 @@
 .edvera-main-app .study-submit .student-grading-report {
   max-width: 100%;
   min-width: 0;
+}
+
+.edvera-main-app .study-demo-samples {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.edvera-main-app .study-demo-sample {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  color: inherit;
+  cursor: pointer;
+  display: grid;
+  font: inherit;
+  gap: 8px;
+  padding: 10px;
+  text-align: left;
+}
+
+.edvera-main-app .study-demo-sample:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.edvera-main-app .study-demo-sample img {
+  aspect-ratio: 3 / 4;
+  background: #f8fafc;
+  border-radius: 8px;
+  object-fit: cover;
+  width: 100%;
+}
+
+.edvera-main-app .study-demo-sample span {
+  color: #1e3a8a;
+  font-size: 14px;
+  font-weight: 700;
 }

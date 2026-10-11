@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, PenLine } from 'lucide-react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import CorrectorMathText from '../../components/CorrectorMathText';
 import StudentGradingReport from '../../components/student/StudentGradingReport';
@@ -69,6 +69,15 @@ const fetchChapterQuestions = (chapterId: string, classLevel: string) =>
 const fetchQuestions = (ids: string[], classLevel: string) =>
   post<PyqQuestion[]>('/students/study/pyqs/questions', { ids, class: classLevel });
 
+type PyqDemoSample = { id: string; label: string; thumbnailUrl: string };
+type PyqDemoView = {
+  title: string;
+  questionId: string;
+  question: PyqQuestion;
+  samples: PyqDemoSample[];
+};
+const fetchDemo = (classLevel: string) => get<PyqDemoView>('/students/study/pyqs/demo', { class: classLevel });
+
 function basketKey(classLevel: string) {
   return `${BASKET_KEY}.${studyClassLevel(classLevel)}`;
 }
@@ -123,8 +132,15 @@ export function StudyPyqHome() {
     queryFn: () => fetchPyqChapters(classLevel),
     enabled: mode === 'chapters',
   });
+  const demo = useQuery({
+    queryKey: ['study-pyq-demo', classLevel],
+    queryFn: () => fetchDemo(classLevel),
+    enabled: classLevel === '10',
+    retry: false,
+  });
   return (
     <Frame backLabel="Maths" backTo={studyBase(classLevel)} title={`Class ${classLevel} past papers`}>
+      {demo.data ? <DemoCard classLevel={classLevel} /> : null}
       <div className="study-toggle" role="tablist" aria-label="Past paper view">
         <button className={mode === 'sets' ? 'is-active' : ''} onClick={() => setMode('sets')} type="button">
           Set wise
@@ -145,6 +161,20 @@ export function StudyPyqHome() {
         />
       ) : null}
     </Frame>
+  );
+}
+
+function DemoCard({ classLevel }: { classLevel: string }) {
+  return (
+    <Link className="study-card study-card--launch" to={`${studyBase(classLevel)}/pyqs/demo`}>
+      <span className="study-card__icon study-card__icon--demo" aria-hidden="true">
+        <PenLine size={22} />
+      </span>
+      <span className="study-card__copy">
+        <h2>Try a sample question</h2>
+        <p>See how Vedora marks a handwritten answer. Upload your own, or pick a sample attempt.</p>
+      </span>
+    </Link>
   );
 }
 
@@ -383,6 +413,93 @@ export function StudyPyqReportPage() {
       {attempt.isLoading ? <p className="study-area__empty">Loading your report…</p> : null}
       {attempt.isError ? <p className="study-area__empty">This report could not be loaded.</p> : null}
       {attempt.data?.report ? <StudentGradingReport report={attempt.data.report} /> : null}
+    </Frame>
+  );
+}
+
+export function StudyPyqDemoPage() {
+  const { classLevel: classParam } = useParams();
+  const classLevel = studyClassLevel(classParam);
+  const storageKey = `vedora.study.pyq.grade.demo.${classLevel}`;
+  const [attemptId, setAttemptId] = useState(() => sessionStorage.getItem(storageKey));
+  const [hidePaper, setHidePaper] = useState(false);
+  const demo = useQuery({
+    queryKey: ['study-pyq-demo', classLevel],
+    queryFn: () => fetchDemo(classLevel),
+    retry: false,
+  });
+  const attempt = useQuery({
+    queryKey: ['study-pyq-attempt', attemptId],
+    queryFn: () => get<PyqAttemptView>(`/students/study/pyqs/attempts/${attemptId}`),
+    enabled: Boolean(attemptId),
+    refetchInterval: (query) => {
+      const status = query.state.data?.gradingStatus;
+      return status === 'QUEUED' || status === 'PROCESSING' ? 4000 : false;
+    },
+  });
+  const play = useMutation({
+    mutationFn: (sampleId: string) =>
+      post<{ id: string }>(`/students/study/pyqs/demo/samples/${sampleId}/play`, { classLevel }),
+    onSuccess: (result) => {
+      sessionStorage.setItem(storageKey, result.id);
+      setAttemptId(result.id);
+    },
+  });
+  const status = attempt.data?.gradingStatus;
+  const grading = status === 'QUEUED' || status === 'PROCESSING';
+  const demoView = demo.data;
+  const showQuestion = Boolean(demoView) && !hidePaper && !grading;
+  return (
+    <Frame backLabel="past papers" backTo={`${studyBase(classLevel)}/pyqs`} title={demoView?.title ?? 'Sample question'}>
+      {demo.isLoading ? <p className="study-area__empty">Loading sample question…</p> : null}
+      {demo.isError ? <p className="study-area__empty">Sample question is not available.</p> : null}
+      {showQuestion && demoView ? (
+        <>
+          <p className="study-note">
+            One question. Upload your own work, or pick a sample attempt to see how Vedora feedback looks.
+          </p>
+          <QuestionList questions={[demoView.question]} renumber />
+        </>
+      ) : null}
+      {grading ? <GradingPopup progress={attempt.data?.progress ?? null} status={status ?? 'QUEUED'} /> : null}
+      {status === 'FAILED' ? (
+        <p className="study-note">
+          The sample could not be shown. Pick it again.
+          {attempt.data?.gradingError ? ` ${attempt.data.gradingError}` : ''}
+        </p>
+      ) : null}
+      {attempt.data?.report && !grading ? <StudentGradingReport report={attempt.data.report} /> : null}
+      {demoView && !grading ? (
+        <section className="study-submit">
+          <h2>Try a sample attempt</h2>
+          <p className="study-note">Each sample is a prepared answer of this question. Picking the same one always gives the same report.</p>
+          <div className="study-demo-samples">
+            {demoView.samples.map((sample) => (
+              <button
+                className="study-demo-sample"
+                disabled={play.isPending}
+                key={sample.id}
+                onClick={() => play.mutate(sample.id)}
+                type="button"
+              >
+                <img alt="" src={sample.thumbnailUrl} />
+                <span>{sample.label}</span>
+              </button>
+            ))}
+          </div>
+          {play.isError ? <p className="study-note">That sample could not be opened.</p> : null}
+        </section>
+      ) : null}
+      {demoView && !grading ? (
+        <AnswerSheet
+          attemptKey={demoView.questionId}
+          classLevel={classLevel}
+          mode="casual"
+          onActivity={setHidePaper}
+          questionIds={[demoView.questionId]}
+          source="custom"
+        />
+      ) : null}
     </Frame>
   );
 }
