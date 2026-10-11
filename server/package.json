@@ -25,6 +25,7 @@
     "db:seed": "ts-node prisma/seed.ts",
     "pyq:solve": "ts-node scripts/solve-pyq-papers.ts",
     "pyq:demo-cache": "ts-node scripts/generate-pyq-demo-cache.ts",
+    "pyq:tag-concepts": "ts-node scripts/tag-pyq-concepts.ts",
     "db:seed-teacher-demo": "cross-env PRISMA_SKIP_ENGINE_CHECK=1 ts-node prisma/seed-teacher-demo.ts",
     "db:seed-student-dev": "cross-env PRISMA_SKIP_ENGINE_CHECK=1 ts-node prisma/seed-student-dev.ts",
     "db:seed-local": "cross-env PRISMA_SKIP_ENGINE_CHECK=1 ts-node prisma/seed-local-setup.ts",

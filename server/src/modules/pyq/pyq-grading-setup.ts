@@ -44,6 +44,7 @@ export function buildPyqGradingSetup(
           solution: node.solution.solution,
           finalAnswer: node.solution.finalAnswer,
           keyIdea: node.solution.keyIdea,
+          concepts: node.solution.concepts ?? [],
         })
       : null;
     const urls = diagramUrls(node).slice(0, 3);

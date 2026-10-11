@@ -493,6 +493,32 @@ export class CorrectorService {
     });
   }
 
+  async tagSolutionConcepts(input: { question: string; solution: string }): Promise<{
+    solution: string;
+    concepts: Array<{ name: string; whyUsed: string }>;
+  }> {
+    const payload = await this.postJson<{
+      solution?: string;
+      concepts?: Array<{ name?: string; whyUsed?: string }>;
+      error?: string;
+    }>(
+      '/corrector/homework/tag-concepts',
+      JSON.stringify(input),
+      { contentType: 'application/json', timeoutMs: this.solveTimeoutMs() },
+    );
+    if (payload.error) throw new Error(parseCorrectorErrorBody(payload.error));
+    const concepts = (payload.concepts ?? [])
+      .map((concept) => ({
+        name: (concept.name ?? '').trim(),
+        whyUsed: (concept.whyUsed ?? '').trim(),
+      }))
+      .filter((concept) => concept.name);
+    if (!payload.solution?.trim() || concepts.length < 2) {
+      throw new Error('Concept tagging did not return a marked solution');
+    }
+    return { solution: payload.solution, concepts };
+  }
+
   /** Solve every question in the setup once (per assignment, not per student). */
   async solveQuestions(setup: CorrectorGradingSetup): Promise<ModelSolution[]> {
     const payload = await this.postJson<{ items?: ModelSolution[]; error?: string }>(

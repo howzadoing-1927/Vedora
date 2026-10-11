@@ -25,6 +25,29 @@ export class StudentsService {
     private readonly studentAccess: StudentDataAccessGuard,
   ) {}
 
+  explainStudyConcept(
+    userId: string,
+    attemptId: string,
+    input: {
+      questionNumber: string;
+      concept: string;
+      messages?: Array<{ role: 'user' | 'assistant'; text: string }>;
+    },
+  ) {
+    return this.pyqGrading.explainStudyConcept(userId, attemptId, input);
+  }
+
+  askStudyDoubt(
+    userId: string,
+    attemptId: string,
+    input: {
+      questionNumber: string;
+      messages: Array<{ role: 'user' | 'assistant'; text: string }>;
+    },
+  ) {
+    return this.pyqGrading.askStudyDoubt(userId, attemptId, input);
+  }
+
   async listStudyPyqs(userId: string, requestedClass?: string | null) {
     const classLevel = await this.studyClassLevelFor(userId, requestedClass);
     const papers = await this.pyq.listPapers(classLevel);

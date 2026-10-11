@@ -41,7 +41,7 @@ from app.concept_explain import (
     answer_question_doubt,
     explain_concept,
 )
-from app.solver import solve_questions
+from app.solver import solve_questions, tag_solution_concepts
 from app.utils import validate_question_only_setup
 
 logging.basicConfig(level=logging.INFO)
@@ -572,6 +572,32 @@ async def question_doubt(request: Request):
         return JSONResponse({"error": str(exc)}, status_code=400)
     except Exception as exc:
         logger.exception("question doubt failed")
+        return JSONResponse({"error": str(exc)}, status_code=500)
+
+
+@app.post("/corrector/homework/tag-concepts")
+async def homework_tag_concepts(request: Request):
+    """Name concepts in a saved solution and insert markers. Does not re-solve."""
+    timeout_seconds = settings.corrector_timeout_ms / 1000
+    try:
+        body = await request.json()
+        question = str(body.get("question") or "").strip()
+        solution = str(body.get("solution") or "").strip()
+        if not question or not solution:
+            raise ValueError("question and solution are required")
+    except (json.JSONDecodeError, ValueError) as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+
+    try:
+        async with asyncio.timeout(timeout_seconds):
+            tagged = await tag_solution_concepts(question, solution)
+        return tagged
+    except TimeoutError:
+        return JSONResponse({"error": "Concept tagging timed out. Try again in a moment."}, status_code=504)
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    except Exception as exc:
+        logger.exception("concept tagging failed")
         return JSONResponse({"error": str(exc)}, status_code=500)
 
 

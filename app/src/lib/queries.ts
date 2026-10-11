@@ -922,6 +922,31 @@ export const askSolutionDoubt = (
   { timeout: 120_000 },
 );
 
+export const explainStudyConcept = (
+  attemptId: string,
+  body: {
+    questionNumber: string;
+    concept: string;
+    messages?: Array<{ role: 'user' | 'assistant'; text: string }>;
+  },
+) => post<{ text: string }>(
+  `/students/study/pyqs/attempts/${attemptId}/concept-explain`,
+  body,
+  { timeout: 120_000 },
+);
+
+export const askStudyDoubt = (
+  attemptId: string,
+  body: {
+    questionNumber: string;
+    messages: Array<{ role: 'user' | 'assistant'; text: string }>;
+  },
+) => post<{ text: string }>(
+  `/students/study/pyqs/attempts/${attemptId}/question-doubt`,
+  body,
+  { timeout: 120_000 },
+);
+
 export const explainSolutionConcept = (
   classId: string,
   assignmentId: string,

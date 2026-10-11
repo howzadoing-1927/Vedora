@@ -11,6 +11,8 @@ import logging
 import os
 import re
 
+from pydantic import BaseModel, ConfigDict, Field
+
 from app.concept_anchors import anchor_concepts, markers_cover
 from app.llm import solver_deployment, structured
 from app.prompt_pack import is_hindi_maths, prompts_for
@@ -603,6 +605,64 @@ async def _solve_one(
         keyIdea=coerced.keyIdea,
         concepts=coerced.concepts,
     )
+
+
+_CONCEPT_TAG_PROMPT = """Tag the concepts used in this finished solution. Do not change the mathematics and do not rewrite the solution.
+
+Question:
+{question}
+
+Solution:
+{solution}
+
+Return 2 to 4 concepts this solution actually uses.
+- name: a short class-level technique, not a restatement of the final answer
+- whyUsed: one sentence on where this solution uses it
+"""
+
+
+class ConceptTagOutput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    concepts: list[SolutionConcept] = Field(default_factory=list)
+
+
+async def tag_solution_concepts(question: str, solution: str) -> dict:
+    """Name concepts in an existing solution and insert [[c0]] markers without rewriting it."""
+    original = (solution or "").strip()
+    stem = (question or "").strip()
+    if not original or not stem:
+        raise ValueError("question and solution are required")
+    prompt = format_prompt_template(_CONCEPT_TAG_PROMPT, question=stem, solution=original)
+    deployment, api_version = solver_deployment()
+    output = None
+    for _attempt in range(2):
+        try:
+            output = await structured(
+                prompt,
+                ConceptTagOutput,
+                deployment=deployment,
+                api_version=api_version,
+            )
+        except Exception:
+            logger.exception("concept tagging failed")
+            continue
+        concepts = clean_concepts(output.concepts)
+        if len(concepts) >= 2:
+            break
+    concepts = clean_concepts(output.concepts) if output is not None else []
+    if len(concepts) < 2:
+        raise ValueError("concept tagging returned fewer than 2 concepts")
+    marked = await anchor_concepts(
+        original,
+        [(concept.name, concept.whyUsed) for concept in concepts],
+    )
+    if not markers_cover(marked, len(concepts)):
+        raise ValueError("concept markers could not be placed without changing the solution")
+    return {
+        "solution": marked,
+        "concepts": [{"name": concept.name, "whyUsed": concept.whyUsed} for concept in concepts],
+    }
 
 
 async def solve_questions(setup: QuestionOnlySetup) -> list[ModelSolution]:

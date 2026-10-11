@@ -6,7 +6,11 @@ import CorrectorMathText from '../CorrectorMathText';
 import { sortByQuestionNumber } from '../../lib/grading/compare-question-numbers';
 import { stripSolutionLeak } from '../../lib/strip-solution-leak';
 import { useStudentAccess } from '../../lib/student-access';
-import { askSolutionDoubt, explainSolutionConcept, type StudentGradingResult } from '../../lib/queries';
+import { askSolutionDoubt, askStudyDoubt, explainSolutionConcept, explainStudyConcept, type StudentGradingResult } from '../../lib/queries';
+
+type SolutionConceptChat =
+  | { classId: string; assignmentId: string }
+  | { attemptId: string };
 
 type Report = NonNullable<StudentGradingResult['report']>;
 type ReportItem = Report['items'][number];
@@ -125,7 +129,7 @@ function ModelSolutionSection({
   conceptChat,
 }: {
   item: ReportItem;
-  conceptChat?: { classId: string; assignmentId: string };
+  conceptChat?: SolutionConceptChat;
 }) {
   const [open, setOpen] = useState(false);
   const titleId = useId();
@@ -177,11 +181,17 @@ function ModelSolutionSection({
       [concept]: { messages: history, hidden: false },
     }));
     try {
-      const reply = await explainSolutionConcept(conceptChat.classId, conceptChat.assignmentId, {
-        questionNumber: item.questionNumber,
-        concept,
-        messages: history,
-      });
+      const reply = 'attemptId' in conceptChat
+        ? await explainStudyConcept(conceptChat.attemptId, {
+          questionNumber: item.questionNumber,
+          concept,
+          messages: history,
+        })
+        : await explainSolutionConcept(conceptChat.classId, conceptChat.assignmentId, {
+          questionNumber: item.questionNumber,
+          concept,
+          messages: history,
+        });
       setThreads((current) => ({
         ...current,
         [concept]: { messages: [...history, { role: 'assistant', text: reply.text }], hidden: false },
@@ -236,10 +246,15 @@ function ModelSolutionSection({
     setDoubtPending(true);
     setDoubtError(null);
     try {
-      const reply = await askSolutionDoubt(conceptChat.classId, conceptChat.assignmentId, {
-        questionNumber: item.questionNumber,
-        messages: history,
-      });
+      const reply = 'attemptId' in conceptChat
+        ? await askStudyDoubt(conceptChat.attemptId, {
+          questionNumber: item.questionNumber,
+          messages: history,
+        })
+        : await askSolutionDoubt(conceptChat.classId, conceptChat.assignmentId, {
+          questionNumber: item.questionNumber,
+          messages: history,
+        });
       setDoubtMessages([...history, { role: 'assistant', text: reply.text }]);
     } catch (err) {
       setDoubtError(err instanceof Error ? err.message : 'The reply could not be written.');
@@ -409,7 +424,7 @@ function ResultCard({
 }: {
   item: ReportItem;
   showStudentAnswer: 'always' | 'mcq-only';
-  conceptChat?: { classId: string; assignmentId: string };
+  conceptChat?: SolutionConceptChat;
 }) {
   const lowConfidence = item.confidence != null && item.confidence < 0.8;
   const studentWork = item.studentWork;
@@ -538,7 +553,7 @@ export default function StudentGradingReport({
   teacherNote?: string | null;
   compact?: boolean;
   showStudentAnswer?: 'always' | 'mcq-only';
-  conceptChat?: { classId: string; assignmentId: string };
+  conceptChat?: SolutionConceptChat;
 }) {
   return (
     <div className={`student-grading-report corrector-report${compact ? ' student-grading-report--compact' : ''}`}>

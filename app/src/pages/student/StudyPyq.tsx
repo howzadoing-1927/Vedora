@@ -6,7 +6,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import CorrectorMathText from '../../components/CorrectorMathText';
 import StudentGradingReport from '../../components/student/StudentGradingReport';
 import { get, patch, post } from '../../lib/api';
-import { expandTopLevelOr, formatPyqNumber, groupPyqMarkBands, preparePyqStem, PYQ_MARK_BANDS, pyqBandHeading } from '../../lib/pyq-stem';
+import { expandTopLevelOr, formatPyqNumber, formatSelectedMarkCounts, groupPyqMarkBands, preparePyqStem, PYQ_MARK_BANDS, pyqBandHeading, withPaperNumber } from '../../lib/pyq-stem';
 import { AppScaffold } from '../../components/main/AppScaffold';
 import { StudyBackButton } from '../../components/student/StudyChrome';
 
@@ -95,6 +95,28 @@ function writeBasket(classLevel: string, ids: string[]) {
   sessionStorage.setItem(basketKey(classLevel), JSON.stringify(ids));
 }
 
+function marksKey(classLevel: string) {
+  return `${basketKey(classLevel)}.marks`;
+}
+
+function readBasketMarks(classLevel: string): Record<string, number> {
+  try {
+    const parsed = JSON.parse(sessionStorage.getItem(marksKey(classLevel)) || '{}') as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const marks: Record<string, number> = {};
+    for (const [id, value] of Object.entries(parsed)) {
+      if (typeof value === 'number' && Number.isFinite(value)) marks[id] = value;
+    }
+    return marks;
+  } catch {
+    return {};
+  }
+}
+
+function writeBasketMarks(classLevel: string, marks: Record<string, number>) {
+  sessionStorage.setItem(marksKey(classLevel), JSON.stringify(marks));
+}
+
 function Frame({
   backTo,
   backLabel,
@@ -149,6 +171,9 @@ export function StudyPyqHome() {
           Chapter wise
         </button>
       </div>
+      {mode === 'chapters' ? (
+        <p className="study-area__hint">Choose a chapter, select questions, then preview your paper before you attempt it.</p>
+      ) : null}
       {mode === 'sets' ? (
         <SetList classLevel={classLevel} papers={papers.data} loading={papers.isLoading} failed={papers.isError} />
       ) : null}
@@ -224,24 +249,58 @@ function ChapterPicker({
 }) {
   const [chapterId, setChapterId] = useState('');
   const [selected, setSelected] = useState<string[]>(() => readBasket(classLevel));
+  const [marksById, setMarksById] = useState<Record<string, number>>(() => readBasketMarks(classLevel));
   const questions = useQuery({
     queryKey: ['study-pyq-chapter-questions', classLevel, chapterId],
     queryFn: () => fetchChapterQuestions(chapterId, classLevel),
     enabled: Boolean(chapterId),
   });
   useEffect(() => writeBasket(classLevel, selected), [classLevel, selected]);
+  useEffect(() => {
+    const kept: Record<string, number> = {};
+    for (const id of selected) {
+      if (marksById[id] != null) kept[id] = marksById[id];
+    }
+    writeBasketMarks(classLevel, kept);
+  }, [classLevel, marksById, selected]);
 
-  function toggle(id: string) {
+  function toggle(id: string, marks: number | null) {
+    const removing = selected.includes(id);
     setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
+    setMarksById((current) => {
+      const next = { ...current };
+      if (removing) delete next[id];
+      else if (marks != null) next[id] = Math.round(marks);
+      return next;
+    });
   }
 
+  useEffect(() => {
+    const loaded = questions.data;
+    if (!loaded?.length) return;
+    setMarksById((current) => {
+      let changed = false;
+      const next = { ...current };
+      for (const question of loaded) {
+        if (!selected.includes(question.id) || question.maxMarks == null) continue;
+        const marks = Math.round(question.maxMarks);
+        if (next[question.id] !== marks) {
+          next[question.id] = marks;
+          changed = true;
+        }
+      }
+      return changed ? next : current;
+    });
+  }, [questions.data, selected]);
+
   const openChapter = (chapters ?? []).find((chapter) => chapter.id === chapterId);
-  const preview = (
-    <div className="study-actions">
-      <Link className={selected.length ? '' : 'study-actions__quiet'} to={`${studyBase(classLevel)}/pyqs/custom/preview`}>
-        Continue to preview ({selected.length})
-      </Link>
-    </div>
+  const previewBar = (
+    <PreviewBar
+      classLevel={classLevel}
+      count={selected.length}
+      kinds={formatSelectedMarkCounts(selected.map((id) => marksById[id]))}
+      showWhenEmpty={Boolean(chapterId)}
+    />
   );
 
   if (!chapterId) {
@@ -259,10 +318,11 @@ function ChapterPicker({
                 {chapter.chapterNumber ? `${chapter.chapterNumber}. ` : ''}
                 {chapter.title}
               </h2>
+              <p>Select questions</p>
             </button>
           ))}
         </div>
-        {selected.length ? preview : null}
+        {previewBar}
       </>
     );
   }
@@ -279,6 +339,7 @@ function ChapterPicker({
           {openChapter.title}
         </h2>
       ) : null}
+      <p className="study-area__hint">Tick the questions you want in your paper.</p>
       {questions.isLoading ? <p className="study-area__empty">Loading questions…</p> : null}
       {questions.isSuccess && !questions.data?.length ? (
         <p className="study-area__empty">No questions in this chapter yet.</p>
@@ -288,7 +349,44 @@ function ChapterPicker({
         selected={selected}
         onToggle={toggle}
       />
-      {preview}
+      {previewBar}
+    </>
+  );
+}
+
+function PreviewBar({
+  classLevel,
+  count,
+  kinds,
+  showWhenEmpty,
+}: {
+  classLevel: string;
+  count: number;
+  kinds: string;
+  showWhenEmpty: boolean;
+}) {
+  if (!count && !showWhenEmpty) return null;
+  const label = count === 1 ? 'Preview 1 question' : `Preview ${count} questions`;
+  return (
+    <>
+      <div className="study-preview-spacer" aria-hidden="true" />
+      {createPortal(
+        <div className="study-preview-bar" role="region" aria-label="Your paper">
+          <div className="study-preview-bar__copy">
+            <p className="study-preview-bar__title">{count ? 'Your paper' : 'Build your paper'}</p>
+            <p className="study-preview-bar__count">
+              {count === 0 ? 'Tick questions to add them.' : count === 1 ? '1 question' : `${count} questions`}
+            </p>
+            {kinds ? <p className="study-preview-bar__kinds">{kinds}</p> : null}
+          </div>
+          {count ? (
+            <Link to={`${studyBase(classLevel)}/pyqs/custom/preview`}>{label}</Link>
+          ) : (
+            <button disabled type="button">Select questions to continue</button>
+          )}
+        </div>,
+        document.body,
+      )}
     </>
   );
 }
@@ -380,11 +478,24 @@ export function StudyPyqPreviewPage() {
     enabled: ids.length > 0,
   });
   return (
-    <Frame backLabel="chapters" backTo={`${studyBase(classLevel)}/pyqs`} title="Preview">
+    <Frame backLabel="chapters" backTo={`${studyBase(classLevel)}/pyqs`} title="Your paper">
       {!ids.length ? <p className="study-area__empty">No questions selected yet.</p> : null}
+      {ids.length ? (
+        <>
+          <p className="study-area__hint">Check these questions. Next, attempt the paper and submit your answer sheet.</p>
+          {formatSelectedMarkCounts((questions.data ?? []).map((question) => question.maxMarks)) ? (
+            <p className="study-area__kinds">
+              {formatSelectedMarkCounts((questions.data ?? []).map((question) => question.maxMarks))}
+            </p>
+          ) : null}
+        </>
+      ) : null}
       <QuestionList questions={questions.data ?? []} renumber />
       {ids.length ? (
-        <AttemptChoices to={(mode) => `${studyBase(classLevel)}/pyqs/custom/attempt?mode=${mode}`} />
+        <>
+          <h2>Attempt</h2>
+          <AttemptChoices to={(mode) => `${studyBase(classLevel)}/pyqs/custom/attempt?mode=${mode}`} />
+        </>
       ) : null}
     </Frame>
   );
@@ -412,7 +523,9 @@ export function StudyPyqReportPage() {
     <Frame backLabel="Past papers" backTo={`${studyBase(classLevel)}/pyqs`} title={attempt.data?.title ?? 'Report'}>
       {attempt.isLoading ? <p className="study-area__empty">Loading your report…</p> : null}
       {attempt.isError ? <p className="study-area__empty">This report could not be loaded.</p> : null}
-      {attempt.data?.report ? <StudentGradingReport report={attempt.data.report} /> : null}
+      {attempt.data?.report ? (
+        <StudentGradingReport conceptChat={{ attemptId: attempt.data.id }} report={attempt.data.report} />
+      ) : null}
     </Frame>
   );
 }
@@ -828,7 +941,9 @@ function AnswerSheet({
         </p>
       ) : null}
       {!grading ? <h2>Submit your answers</h2> : null}
-      {attempt.data?.report && !grading ? <StudentGradingReport report={attempt.data.report} /> : null}
+      {attempt.data?.report && !grading ? (
+        <StudentGradingReport conceptChat={{ attemptId: attempt.data.id }} report={attempt.data.report} />
+      ) : null}
       {!grading ? (
         <>
           {canReplace ? <p className="study-note">Upload a replacement answer sheet if you want this paper graded again.</p> : (
@@ -888,7 +1003,7 @@ function ChapterBands({
 }: {
   questions: PyqQuestion[];
   selected: string[];
-  onToggle: (id: string) => void;
+  onToggle: (id: string, marks: number | null) => void;
 }) {
   const bands = groupPyqMarkBands(expandTopLevelOr(questions));
   if (!bands.length) return null;
@@ -902,7 +1017,7 @@ function ChapterBands({
               <QuestionCard
                 key={question.id}
                 numberLabel={String(number)}
-                onToggle={() => onToggle(question.id)}
+                onToggle={() => onToggle(question.id, question.maxMarks)}
                 question={question}
                 selected={selected.includes(question.id)}
                 sourceLabel={question.sourceLabel}
@@ -932,8 +1047,8 @@ function QuestionList({
           key={question.id}
           numberLabel={renumber ? String(index + 1) : formatPyqNumber(question.questionKey)}
           onEditSolution={onEditSolution ? () => onEditSolution(question) : undefined}
+          paperNumber={renumber ? String(index + 1) : undefined}
           question={question}
-          sourceKey={renumber ? formatPyqNumber(question.questionKey) : undefined}
           sourceLabel={question.sourceLabel}
         />
       ))}
@@ -944,7 +1059,7 @@ function QuestionList({
 function QuestionCard({
   question,
   numberLabel,
-  sourceKey,
+  paperNumber,
   sourceLabel,
   selected,
   onToggle,
@@ -952,7 +1067,7 @@ function QuestionCard({
 }: {
   question: PyqQuestion;
   numberLabel: string;
-  sourceKey?: string;
+  paperNumber?: string;
   sourceLabel?: string | null;
   selected?: boolean;
   onToggle?: () => void;
@@ -971,10 +1086,7 @@ function QuestionCard({
           {onToggle ? (
             <input checked={Boolean(selected)} onChange={onToggle} type="checkbox" />
           ) : null}
-          <strong>
-            {numberLabel}
-            {sourceKey ? ` · ${sourceKey}` : ''}
-          </strong>
+          <strong>{numberLabel}</strong>
           {sourceLabel ? <span className="study-source">{sourceLabel}</span> : null}
         </div>
         {onEditSolution ? (
@@ -1005,12 +1117,22 @@ function QuestionCard({
       {alternatives.length ? (
         <div className="study-area__cards">
           {alternatives.map((child) => (
-            <QuestionCard key={child.id} numberLabel={formatPyqNumber(child.questionKey)} question={child} />
+            <QuestionCard
+              key={child.id}
+              numberLabel={paperNumber ? withPaperNumber(child.questionKey, paperNumber) : formatPyqNumber(child.questionKey)}
+              paperNumber={paperNumber}
+              question={child}
+            />
           ))}
         </div>
       ) : null}
       {parts.map((child) => (
-        <QuestionCard key={child.id} numberLabel={formatPyqNumber(child.questionKey)} question={child} />
+        <QuestionCard
+          key={child.id}
+          numberLabel={paperNumber ? withPaperNumber(child.questionKey, paperNumber) : formatPyqNumber(child.questionKey)}
+          paperNumber={paperNumber}
+          question={child}
+        />
       ))}
     </article>
   );

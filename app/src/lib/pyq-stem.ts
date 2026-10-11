@@ -64,6 +64,34 @@ export function formatPyqNumber(questionKey: string): string {
   return questionKey.replaceAll('/', ')')
 }
 
+/** On a built paper, 36/iii/a under question 1 displays as 1)iii)a. */
+export function withPaperNumber(questionKey: string, paperNumber: string): string {
+  const parts = questionKey.split('/')
+  parts[0] = paperNumber
+  return parts.join(')')
+}
+
+/** Counts such as "2 of 1 mark, 1 of 5 mark". Kinds with nothing selected are left out. */
+export function formatSelectedMarkCounts(marks: Array<number | null | undefined>): string {
+  const counts = new Map<number, number>();
+  for (const mark of marks) {
+    if (mark == null || !Number.isFinite(mark)) continue;
+    const band = Math.round(mark);
+    counts.set(band, (counts.get(band) ?? 0) + 1);
+  }
+  const known = new Set<number>(PYQ_MARK_BANDS.map((band) => band.marks));
+  const parts = PYQ_MARK_BANDS.flatMap((band) => {
+    const count = counts.get(band.marks) ?? 0;
+    return count ? [`${count} of ${band.marks} mark`] : [];
+  });
+  const other = [...counts.entries()].reduce(
+    (sum, [band, count]) => (known.has(band) ? sum : sum + count),
+    0,
+  );
+  if (other) parts.push(`${other} other`);
+  return parts.join(', ');
+}
+
 export function pyqBandHeading(title: string, numbers: number[]): string {
   if (!numbers.length) return title
   const first = numbers[0]

@@ -36,10 +36,13 @@ export type PyqQuestionNode = {
   children: PyqQuestionNode[];
 };
 
+export type PyqStoredConcept = { name: string; whyUsed: string };
+
 export type PyqStoredSolution = {
   solution: string;
   finalAnswer: string | null;
   keyIdea: string | null;
+  concepts?: PyqStoredConcept[];
   edited: boolean;
 };
 
@@ -317,6 +320,10 @@ export class PyqRepository {
         updated_at timestamptz NOT NULL DEFAULT now()
       )
     `);
+    await this.db.query(`
+      ALTER TABLE pyq_question_solutions
+      ADD COLUMN IF NOT EXISTS concepts jsonb
+    `);
   }
 
   /** Roots that do not yet have a saved solution, with their part tree. */
@@ -335,6 +342,61 @@ export class PyqRepository {
       ON CONFLICT (question_id) DO NOTHING
       `,
       [questionId, pgText(solution.solution), pgText(solution.finalAnswer), pgText(solution.keyIdea)],
+    );
+  }
+
+  async saveConceptTags(
+    questionId: string,
+    input: { solution: string; concepts: PyqStoredConcept[] },
+  ): Promise<boolean> {
+    await this.ensureSolutionTable();
+    const concepts = input.concepts
+      .map((concept) => ({
+        name: concept.name.trim().slice(0, 120),
+        whyUsed: concept.whyUsed.trim().slice(0, 400),
+      }))
+      .filter((concept) => concept.name);
+    if (concepts.length < 2 || !input.solution.trim()) return false;
+    const rows = await this.db.query<{ question_id: string }>(
+      `
+      UPDATE pyq_question_solutions
+      SET solution_md = $2,
+          concepts = $3::jsonb,
+          updated_at = now()
+      WHERE question_id = $1
+        AND edited = false
+        AND (concepts IS NULL OR concepts = '[]'::jsonb)
+      RETURNING question_id
+      `,
+      [questionId, pgText(input.solution), JSON.stringify(concepts)],
+    );
+    return rows.length > 0;
+  }
+
+  async listUntaggedSolutions(classLevel: string): Promise<Array<{
+    id: string;
+    questionKey: string;
+    contentMd: string;
+    solution: string;
+  }>> {
+    await this.ensureSolutionTable();
+    return this.db.query(
+      `
+      SELECT q.id, q.question_key AS "questionKey", COALESCE(q.content_md, '') AS "contentMd",
+             s.solution_md AS solution
+      FROM pyq_questions q
+      JOIN pyq_question_solutions s ON s.question_id = q.id
+      JOIN pyq_papers p ON p.id = q.paper_id
+      WHERE p.class_level::text = $1
+        AND p.ingestion_status = 'approved'
+        AND q.parent_question_id IS NULL
+        AND q.review_status = 'approved'
+        AND s.edited = false
+        AND (s.concepts IS NULL OR s.concepts = '[]'::jsonb)
+        AND btrim(s.solution_md) <> ''
+      ORDER BY p.exam_year, p.paper_code, q.display_order
+      `,
+      [classLevel],
     );
   }
 
@@ -422,10 +484,11 @@ export class PyqRepository {
       solution_md: string;
       final_answer: string | null;
       key_idea: string | null;
+      concepts: unknown;
       edited: boolean;
     }>(
       `
-      SELECT question_id, solution_md, final_answer, key_idea, edited
+      SELECT question_id, solution_md, final_answer, key_idea, concepts, edited
       FROM pyq_question_solutions
       WHERE question_id = ANY($1::uuid[])
       `,
@@ -437,12 +500,7 @@ export class PyqRepository {
       const row = (parentId ? byId.get(parentId) : undefined)
         ?? (parentId ? byId.get(grandparentById.get(parentId) ?? '') : undefined);
       if (!row) continue;
-      question.solution = {
-        solution: row.solution_md,
-        finalAnswer: row.final_answer,
-        keyIdea: row.key_idea,
-        edited: row.edited,
-      };
+      question.solution = storedSolution(row);
     }
   }
 
@@ -455,10 +513,11 @@ export class PyqRepository {
       solution_md: string;
       final_answer: string | null;
       key_idea: string | null;
+      concepts: unknown;
       edited: boolean;
     }>(
       `
-      SELECT question_id, solution_md, final_answer, key_idea, edited
+      SELECT question_id, solution_md, final_answer, key_idea, concepts, edited
       FROM pyq_question_solutions
       WHERE question_id = ANY($1::uuid[])
       `,
@@ -467,14 +526,7 @@ export class PyqRepository {
     const byId = new Map(rows.map((row) => [row.question_id, row]));
     for (const question of questions) {
       const row = byId.get(question.id);
-      question.solution = row
-        ? {
-            solution: row.solution_md,
-            finalAnswer: row.final_answer,
-            keyIdea: row.key_idea,
-            edited: row.edited,
-          }
-        : null;
+      question.solution = row ? storedSolution(row) : null;
     }
   }
 
@@ -534,6 +586,38 @@ function tree(rows: QuestionRow[], assets: Map<string, PyqAsset[]>): PyqQuestion
   return roots;
 }
 
+function storedConcepts(value: unknown): PyqStoredConcept[] {
+  if (!Array.isArray(value)) return [];
+  const concepts: PyqStoredConcept[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const record = item as { name?: unknown; whyUsed?: unknown };
+    const name = typeof record.name === 'string' ? record.name.trim() : '';
+    if (!name) continue;
+    concepts.push({
+      name,
+      whyUsed: typeof record.whyUsed === 'string' ? record.whyUsed.trim() : '',
+    });
+  }
+  return concepts;
+}
+
+function storedSolution(row: {
+  solution_md: string;
+  final_answer: string | null;
+  key_idea: string | null;
+  concepts: unknown;
+  edited: boolean;
+}): PyqStoredSolution {
+  return {
+    solution: row.solution_md,
+    finalAnswer: row.final_answer,
+    keyIdea: row.key_idea,
+    concepts: storedConcepts(row.concepts),
+    edited: row.edited,
+  };
+}
+
 function pgText(value: string | null | undefined): string | null {
   if (value == null) return null;
   return value.replace(/\u0000/g, '');
@@ -563,6 +647,9 @@ function paperTitle(row: {
   set_label: string | null;
 }) {
   if (/sample/i.test(row.exam_type)) return `${row.exam_year} sample paper`;
+  // 30/6/2 is stored as 30/62: subject, then set and copy with no slash between them.
+  const collapsed = row.paper_code.match(/^\d+\/(\d)(\d)$/);
+  if (collapsed) return `${row.exam_year} Set ${Number(collapsed[1])}`;
   const family = row.paper_code.replace(/\/[^/]+$/, '');
   const setNumber = family.split('/')[1] ?? '';
   if (/^s$/i.test(setNumber)) return `${row.exam_year} Supplementary`;

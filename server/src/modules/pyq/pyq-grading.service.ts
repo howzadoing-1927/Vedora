@@ -3,6 +3,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
@@ -151,6 +152,10 @@ export class PyqGradingService {
         gradingProgress: true,
         gradingError: true,
         studentReport: true,
+        classLevel: true,
+        source: true,
+        paperId: true,
+        questionIds: true,
       },
     });
     if (!attempt) throw new NotFoundException('Past-paper attempt not found');
@@ -161,7 +166,155 @@ export class PyqGradingService {
       stage: attempt.gradingStage,
       progress: attempt.gradingProgress,
       gradingError: attempt.gradingError,
-      report: attempt.studentReport,
+      report: await this.reportWithConcepts(attempt),
+    };
+  }
+
+  async explainStudyConcept(
+    userId: string,
+    attemptId: string,
+    input: {
+      questionNumber: string;
+      concept: string;
+      messages?: Array<{ role: 'user' | 'assistant'; text: string }>;
+    },
+  ) {
+    const context = await this.studyChatContext(userId, attemptId, input.questionNumber);
+    const wanted = input.concept.replace(/\s+/g, ' ').trim().toLowerCase();
+    const concept = context.concepts.find((item) => item.name.toLowerCase() === wanted);
+    if (!concept) throw new BadRequestException('That concept is not on this solution.');
+    try {
+      return await this.corrector.explainConcept({
+        question: context.question,
+        solution: context.solution,
+        finalAnswer: context.finalAnswer,
+        keyIdea: context.keyIdea,
+        concept: concept.name,
+        whyUsed: concept.whyUsed,
+        classLevel: context.classLevel,
+        messages: input.messages ?? [],
+      });
+    } catch (error) {
+      throw new ServiceUnavailableException((error as Error).message || 'The explanation could not be written.');
+    }
+  }
+
+  async askStudyDoubt(
+    userId: string,
+    attemptId: string,
+    input: {
+      questionNumber: string;
+      messages: Array<{ role: 'user' | 'assistant'; text: string }>;
+    },
+  ) {
+    const latest = [...input.messages].reverse().find((message) => message.role === 'user' && message.text.trim());
+    if (!latest) throw new BadRequestException('Ask a doubt about this question.');
+    const context = await this.studyChatContext(userId, attemptId, input.questionNumber);
+    try {
+      return await this.corrector.askQuestionDoubt({
+        question: context.question,
+        solution: context.solution,
+        finalAnswer: context.finalAnswer,
+        keyIdea: context.keyIdea,
+        studentWork: context.studentWork,
+        extractedAnswer: context.extractedAnswer,
+        classLevel: context.classLevel,
+        messages: input.messages,
+      });
+    } catch (error) {
+      throw new ServiceUnavailableException((error as Error).message || 'The reply could not be written.');
+    }
+  }
+
+  private async studyChatContext(userId: string, attemptId: string, questionNumber: string) {
+    const attempt = await this.prisma.pyqAttempt.findFirst({
+      where: { id: attemptId, studentId: userId, gradingStatus: 'COMPLETED' },
+    });
+    if (!attempt?.studentReport || typeof attempt.studentReport !== 'object' || Array.isArray(attempt.studentReport)) {
+      throw new NotFoundException('Graded report not found');
+    }
+    const report = await this.reportWithConcepts(attempt) as {
+      items?: Array<{
+        questionNumber?: string;
+        prompt?: string;
+        studentWork?: string;
+        extractedAnswer?: string;
+        modelSolution?: {
+          solution?: string;
+          finalAnswer?: string | null;
+          keyIdea?: string | null;
+          concepts?: Array<{ name?: string; whyUsed?: string }>;
+        };
+      }>;
+    };
+    const item = report.items?.find((entry) => entry.questionNumber === questionNumber);
+    const solution = item?.modelSolution;
+    const question = item?.prompt?.trim() || '';
+    const body = solution?.solution?.trim() || '';
+    if (!question || !body) throw new BadRequestException('This question does not have a solution yet.');
+    return {
+      question,
+      solution: body,
+      finalAnswer: solution?.finalAnswer ?? null,
+      keyIdea: solution?.keyIdea ?? null,
+      concepts: (solution?.concepts ?? []).flatMap((concept) => {
+        const name = concept.name?.trim() || '';
+        if (!name) return [];
+        return [{ name, whyUsed: concept.whyUsed?.trim() || '' }];
+      }),
+      studentWork: item?.studentWork?.trim() || '',
+      extractedAnswer: item?.extractedAnswer?.trim() || '',
+      classLevel: Number(attempt.classLevel) || null,
+    };
+  }
+
+  private async reportWithConcepts(attempt: {
+    classLevel: string;
+    source: string;
+    paperId: string | null;
+    questionIds: Prisma.JsonValue;
+    studentReport: Prisma.JsonValue | null;
+  }) {
+    const report = attempt.studentReport;
+    if (!report || typeof report !== 'object' || Array.isArray(report)) return report;
+    const items = (report as { items?: Array<Record<string, unknown>> }).items;
+    if (!items?.length) return report;
+    const ids = Array.isArray(attempt.questionIds)
+      ? attempt.questionIds.filter((id): id is string => typeof id === 'string')
+      : [];
+    const loaded = await this.pyq.questionsForGrading(
+      attempt.classLevel,
+      attempt.source === 'custom' ? 'custom' : 'paper',
+      attempt.paperId,
+      ids,
+    );
+    if (!loaded) return report;
+    const setup = buildPyqGradingSetup(loaded.questions, {
+      classLevel: Number(attempt.classLevel) || 12,
+      renumber: attempt.source === 'custom',
+    });
+    const byNumber = new Map(setup.questions.map((question) => [question.questionNumber, question.solution]));
+    return {
+      ...report,
+      items: items.map((item) => {
+        const number = typeof item.questionNumber === 'string' ? item.questionNumber : '';
+        const solution = byNumber.get(number);
+        if (!solution?.concepts?.length) return item;
+        const current = item.modelSolution && typeof item.modelSolution === 'object'
+          ? item.modelSolution as Record<string, unknown>
+          : {};
+        return {
+          ...item,
+          modelSolution: {
+            ...current,
+            solution: solution.solution ?? current.solution,
+            concepts: solution.concepts,
+            finalAnswer: current.finalAnswer ?? solution.finalAnswer ?? null,
+            keyIdea: current.keyIdea ?? solution.keyIdea ?? null,
+            steps: current.steps ?? solution.steps,
+          },
+        };
+      }),
     };
   }
 

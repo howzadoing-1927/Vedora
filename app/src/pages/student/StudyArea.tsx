@@ -1,22 +1,13 @@
 import type { ReactNode } from 'react';
-import { ArrowRight, BookOpen, FileText } from 'lucide-react';
+import { ArrowRight, FileText, Sparkles } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AppScaffold } from '../../components/main/AppScaffold';
 import { StudyBackButton, StudyIdentityHeader } from '../../components/student/StudyChrome';
 import { fetchMe } from '../../lib/queries';
-import { get } from '../../lib/api';
 import { individualStudyPath } from '../../lib/student-onboarding';
 import { studyClassLevel, StudyPyqAttemptPage, StudyPyqDemoPage, StudyPyqHome, StudyPyqPaperPage, StudyPyqPreviewPage, StudyPyqReportPage } from './StudyPyq';
 import '../../styles/study-area.css';
-
-type StudyChapter = {
-  id: string;
-  chapterNumber: number;
-  title: string;
-};
-
-const fetchStudyChapters = (classLevel: string) => get<StudyChapter[]>('/students/study/chapters', { class: classLevel });
 
 function ClassMathsRoute({ page }: { page: ReactNode }) {
   const { classLevel } = useParams();
@@ -137,19 +128,17 @@ function StudyMathsPage() {
           </span>
           <span className="study-card__copy">
             <h2>Previous year questions</h2>
-            <p>Year by year, set by set</p>
-            <p className="study-card__nudge">Sit a real board paper</p>
+            <p>Year by Year and chapter by chapter</p>
           </span>
           <ArrowRight aria-hidden="true" className="study-card__arrow" size={18} />
         </Link>
-        <Link className="study-card study-card--launch" to={`/app/study/${classLevel}/maths/practice`}>
+        <Link className="study-card study-card--launch" to={`/app/study/${classLevel}/maths/personalized`}>
           <span className="study-card__icon study-card__icon--practice" aria-hidden="true">
-            <BookOpen size={22} />
+            <Sparkles size={22} />
           </span>
           <span className="study-card__copy">
-            <h2>Practice questions</h2>
-            <p>Chapter by chapter</p>
-            <p className="study-card__nudge">One chapter at a time</p>
+            <h2>Personalized practice</h2>
+            <p>Practice questions based on your mistakes</p>
           </span>
           <ArrowRight aria-hidden="true" className="study-card__arrow" size={18} />
         </Link>
@@ -158,46 +147,11 @@ function StudyMathsPage() {
   );
 }
 
-function StudyPracticePage() {
+function StudyPersonalizedPage() {
   const classLevel = studyClassLevel(useParams().classLevel);
-  const chapters = useQuery({
-    queryKey: ['study-chapters', classLevel],
-    queryFn: () => fetchStudyChapters(classLevel),
-  });
   return (
-    <StudyFrame backLabel="Maths" backTo={`/app/study/${classLevel}/maths`} title="Practice questions">
-      {chapters.isLoading ? <p className="study-area__empty">Loading chapters…</p> : null}
-      {chapters.isError ? <p className="study-area__empty">Chapters could not be loaded.</p> : null}
-      {chapters.data && chapters.data.length === 0 ? (
-        <p className="study-area__empty">No chapters are available for this class yet.</p>
-      ) : null}
-      <div className="study-area__cards">
-        {(chapters.data ?? []).map((chapter) => (
-          <Link
-            className="study-card"
-            key={chapter.id}
-            to={`/app/study/${classLevel}/maths/practice/${encodeURIComponent(chapter.id)}`}
-          >
-            <h2>{chapter.title}</h2>
-            <p>Chapter {chapter.chapterNumber}</p>
-          </Link>
-        ))}
-      </div>
-    </StudyFrame>
-  );
-}
-
-function StudyChapterPage() {
-  const { chapterId = '', classLevel: classParam } = useParams();
-  const classLevel = studyClassLevel(classParam);
-  const chapters = useQuery({
-    queryKey: ['study-chapters', classLevel],
-    queryFn: () => fetchStudyChapters(classLevel),
-  });
-  const chapter = (chapters.data ?? []).find((item) => item.id === chapterId);
-  return (
-    <StudyFrame backLabel="Chapters" backTo={`/app/study/${classLevel}/maths/practice`} title={chapter?.title ?? 'Chapter'}>
-      <p className="study-area__empty">A practice paper for this chapter will open here.</p>
+    <StudyFrame backLabel="Maths" backTo={`/app/study/${classLevel}/maths`} title="Personalized practice">
+      <p>Practice questions based on your mistakes</p>
     </StudyFrame>
   );
 }
@@ -219,8 +173,7 @@ export default function StudyRoutes() {
       <Route path=":classLevel/maths/pyqs/:paperId" element={<ClassMathsRoute page={<StudyPyqPaperPage />} />} />
       <Route path=":classLevel/maths/pyqs/:paperId/attempt" element={<ClassMathsRoute page={<StudyPyqAttemptPage source="paper" />} />} />
       <Route path=":classLevel/maths/pyqs/:paperId/report" element={<ClassMathsRoute page={<StudyPyqReportPage />} />} />
-      <Route path=":classLevel/maths/practice" element={<ClassMathsRoute page={<StudyPracticePage />} />} />
-      <Route path=":classLevel/maths/practice/:chapterId" element={<ClassMathsRoute page={<StudyChapterPage />} />} />
+      <Route path=":classLevel/maths/personalized" element={<ClassMathsRoute page={<StudyPersonalizedPage />} />} />
       <Route path="*" element={<Navigate to="/app/study" replace />} />
     </Routes>
   );

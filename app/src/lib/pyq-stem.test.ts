@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { layoutCorrectorMath, type CorrectorLayoutPart } from './corrector-math-layout.ts'
-import { expandTopLevelOr, formatPyqNumber, groupPyqMarkBands, preparePyqStem, pyqBandHeading } from './pyq-stem.ts'
+import { expandTopLevelOr, formatPyqNumber, formatSelectedMarkCounts, groupPyqMarkBands, preparePyqStem, pyqBandHeading, withPaperNumber } from './pyq-stem.ts'
 
 function visible(parts: CorrectorLayoutPart[]): string {
   return parts
@@ -24,6 +24,13 @@ function mathText(parts: CorrectorLayoutPart[]): string {
 function cellText(row: CorrectorLayoutPart[][]): string {
   return row.map((cell) => visible(cell)).join(' | ')
 }
+
+describe('formatSelectedMarkCounts', () => {
+  it('lists only the mark kinds that were selected, in band order', () => {
+    assert.equal(formatSelectedMarkCounts([5, 1, 1, null]), '2 of 1 mark, 1 of 5 mark');
+    assert.equal(formatSelectedMarkCounts([]), '');
+  });
+});
 
 describe('groupPyqMarkBands', () => {
   it('numbers 1-mark questions first and continues into the next band', () => {
@@ -61,6 +68,9 @@ describe('formatPyqNumber', () => {
     assert.equal(formatPyqNumber('36'), '36')
     assert.equal(formatPyqNumber('36/i'), '36)i')
     assert.equal(formatPyqNumber('36/iii/a'), '36)iii)a')
+    assert.equal(withPaperNumber('36', '1'), '1')
+    assert.equal(withPaperNumber('36/i', '1'), '1)i')
+    assert.equal(withPaperNumber('36/iii/a', '1'), '1)iii)a')
   })
 })
 

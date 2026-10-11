@@ -113,6 +113,38 @@ export class StudentsController {
     );
   }
 
+  @Post('study/pyqs/attempts/:attemptId/concept-explain')
+  explainStudyConcept(
+    @CurrentUser('id') userId: string,
+    @Param('attemptId') attemptId: string,
+    @Body() body: {
+      questionNumber?: string;
+      concept?: string;
+      messages?: Array<{ role: 'user' | 'assistant'; text: string }>;
+    },
+  ) {
+    return this.service.explainStudyConcept(userId, attemptId, {
+      questionNumber: body.questionNumber ?? '',
+      concept: body.concept ?? '',
+      messages: body.messages,
+    });
+  }
+
+  @Post('study/pyqs/attempts/:attemptId/question-doubt')
+  askStudyDoubt(
+    @CurrentUser('id') userId: string,
+    @Param('attemptId') attemptId: string,
+    @Body() body: {
+      questionNumber?: string;
+      messages?: Array<{ role: 'user' | 'assistant'; text: string }>;
+    },
+  ) {
+    return this.service.askStudyDoubt(userId, attemptId, {
+      questionNumber: body.questionNumber ?? '',
+      messages: body.messages ?? [],
+    });
+  }
+
   @Get('study/pyqs/:paperId/latest-attempt')
   latestStudyPyqAttempt(
     @CurrentUser('id') userId: string,
