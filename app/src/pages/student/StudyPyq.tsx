@@ -581,7 +581,9 @@ export function StudyPyqDemoPage() {
           {attempt.data?.gradingError ? ` ${attempt.data.gradingError}` : ''}
         </p>
       ) : null}
-      {attempt.data?.report && !grading ? <StudentGradingReport report={attempt.data.report} /> : null}
+      {attempt.data?.report && !grading ? (
+        <StudentGradingReport conceptChat={{ attemptId: attempt.data.id }} report={attempt.data.report} />
+      ) : null}
       {demoView && !grading ? (
         <section className="study-submit">
           <h2>Try a sample attempt</h2>
