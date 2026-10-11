@@ -1,6 +1,6 @@
 const fs=require('node:fs');const path=require('node:path');const {execFileSync}=require('node:child_process');
 for(const name of fs.readdirSync(__dirname))if(/\.(cjs|js)$/.test(name))execFileSync(process.execPath,['--check',path.join(__dirname,name)],{stdio:'inherit'});
-execFileSync('python3',['-m','py_compile',path.join(__dirname,'cloud.py')],{stdio:'inherit',env:{...process.env,PYTHONPYCACHEPREFIX:process.env.RUNNER_TEMP||'/tmp/visitor-signup-python'}});
+for(const name of ['cloud.py','bootstrap-access.py'])execFileSync('python3',['-m','py_compile',path.join(__dirname,name)],{stdio:'inherit',env:{...process.env,PYTHONPYCACHEPREFIX:process.env.RUNNER_TEMP||'/tmp/visitor-signup-python'}});
 execFileSync('bash',['-n',path.join(__dirname,'vm-setup.sh')],{stdio:'inherit'});
 const root=path.resolve(__dirname,'../../..');
 const changes=execFileSync('git',['diff','--name-only','59bbd8a9c0c4c9ccced2ad19098ee22c13b0cc7d','--','app','server','package.json','package-lock.json','scripts/sync-env.cjs','.github/workflows/azure-deploy.yml'],{cwd:root,encoding:'utf8'}).trim();

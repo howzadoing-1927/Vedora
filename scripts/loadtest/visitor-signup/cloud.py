@@ -38,6 +38,10 @@ def valid_run(value):
     return value
 
 def group_name(value): return 'matheo-loadtest-'+valid_run(value)
+def require_owned_group(details,run_id):
+    tags=details.get('tags',{})
+    if details.get('name')!=group_name(run_id) or tags.get('purpose')!='visitor-signup-load-test' or tags.get('runId')!=run_id:
+        raise RuntimeError('Refusing a resource group without matching test ownership')
 def deployment(group,file,parameters):
     if not group.startswith('matheo-loadtest-vlt-') or group==PRODUCTION_GROUP: raise RuntimeError('Refusing non-test deployment')
     secure=WORK/(file.stem+'.parameters.json')
@@ -124,7 +128,7 @@ def main():
     if args.operation=='access-check':
         print('Read-only CI access check complete. No resources were created and no load traffic was sent.',flush=True)
         return
-    run_id='vlt-'+datetime.datetime.now(datetime.timezone.utc).strftime('%y%m%d%H%M%S')+'-'+secrets.token_hex(3)
+    run_id=valid_run(args.run_id) if args.run_id else 'vlt-'+datetime.datetime.now(datetime.timezone.utc).strftime('%y%m%d%H%M%S')+'-'+secrets.token_hex(3)
     group=group_name(run_id)
     pathlib.Path(os.environ['GITHUB_OUTPUT']).open('a').write('run_id='+run_id+'\n')
     print('Preflight: verifying the deployed version, retail prices and compute quota.',flush=True)
@@ -147,7 +151,12 @@ def main():
     password=secrets.token_urlsafe(36);load_secret=secrets.token_hex(32);harness_key=secrets.token_hex(32)
     try:
         print('Preflight passed. Creating only the owned test resource group and isolated infrastructure.',flush=True)
-        az('group','create','--name',group,'--location','centralindia','--tags','purpose=visitor-signup-load-test','runId='+run_id,'expiresAt='+expires)
+        if args.run_id:
+            require_owned_group(data('group','show','--name',group),run_id)
+            if data('resource','list','--resource-group',group): raise RuntimeError('Pre-created test group must be empty before starting a new workload')
+            az('group','update','--name',group,'--set','tags.expiresAt='+expires)
+        else:
+            az('group','create','--name',group,'--location','centralindia','--tags','purpose=visitor-signup-load-test','runId='+run_id,'expiresAt='+expires)
         outputs=deployment(group,HERE/'infra/foundation.bicep',{'runId':run_id,'runnerIp':runner_ip,'adminPublicKey':key.with_suffix('.pub').read_text().strip(),'databasePassword':password,'expiresAt':expires})
         print('Infrastructure created. Bootstrapping the protocol and browser generators.',flush=True)
         peers={name:VM(outputs[name+'Ip'],key) for name in ['protocol','browser']}
