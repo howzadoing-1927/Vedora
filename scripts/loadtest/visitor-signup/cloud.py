@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Manual CI-only orchestration. It never updates a production resource."""
-import argparse, datetime, hashlib, ipaddress, json, os, pathlib, secrets, shlex, subprocess, time, urllib.request, urllib.parse
+import argparse, datetime, hashlib, ipaddress, json, os, pathlib, secrets, shlex, subprocess, time, urllib.request, urllib.parse, re, sys, base64
 SUBSCRIPTION='32c5d585-64e1-44ff-ba52-e2a0d6da41b9'
 PRODUCTION_GROUP='matheo-prod'
 REGISTRY='mathemaacrmpcjrbbnq3n5s'
@@ -12,7 +12,13 @@ WORK.mkdir(mode=0o700,parents=True,exist_ok=True)
 EVIDENCE=WORK/'evidence'; EVIDENCE.mkdir(mode=0o700,exist_ok=True)
 def run(args, *, text=True, check=True, input=None, timeout=900):
     result=subprocess.run([str(x) for x in args],capture_output=True,text=text,input=input,timeout=timeout)
-    if check and result.returncode: raise RuntimeError(f'{args[0]} failed with exit {result.returncode}; private output was not printed')
+    if check and result.returncode:
+        code=re.search(r'ERROR:\s*\(([A-Za-z0-9_]+)\)',result.stderr or '')
+        principal=re.search(r"object id '([0-9a-f-]{36})'",result.stderr or '',re.I)
+        operation=' '.join(str(x) for x in args[:3]) if args[0]=='az' else str(args[0])
+        detail=(' / '+code.group(1)) if code else ''
+        if principal: detail+=' / principal '+principal.group(1)
+        raise RuntimeError(f'{operation} failed with exit {result.returncode}{detail}; private output was not printed')
     return result.stdout if check else result
 
 def az(*args, **kwargs):
@@ -100,10 +106,24 @@ def response_samples(peer,urls):
     script="import json,time,urllib.request\nout=[]\nfor url in "+repr(urls)+":\n for _ in range(5):\n  start=time.monotonic()\n  try:\n   with urllib.request.urlopen(url,timeout=10) as r: r.read(); status=r.status\n  except Exception: status=0\n  out.append({'url':url,'ms':(time.monotonic()-start)*1000,'status':status})\nprint(json.dumps(out))"
     return json.loads(peer.ssh('python3 -c '+shlex.quote(script)))
 
+def record_ci_access():
+    # Decode only public identity metadata from the CLI-issued ARM token; never save or print the token.
+    access=data('account','get-access-token','--resource','https://management.azure.com/')['accessToken']
+    payload=access.split('.')[1];claims=json.loads(base64.urlsafe_b64decode(payload+'='*(-len(payload)%4)))
+    actor=claims['oid'];del access,payload,claims
+    if not re.fullmatch(r'[a-f0-9-]{36}',actor,re.I): raise RuntimeError('Invalid CI principal identifier')
+    assignments=data('role','assignment','list','--resource-group',PRODUCTION_GROUP,'--include-inherited')
+    save(EVIDENCE/'ci-access.json',{'principalId':actor,'existingScopes':[{'role':v.get('roleDefinitionName'),'scope':v['scope']} for v in assignments if v.get('principalId')==actor]})
+    return actor
+
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('operation',choices=['run','cleanup']);parser.add_argument('--run-id');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('operation',choices=['run','cleanup','access-check']);parser.add_argument('--run-id');args=parser.parse_args()
     if args.operation=='cleanup': return cleanup(valid_run(args.run_id))
     if os.environ.get('VISITOR_APPROVED')!='true' or os.environ.get('GITHUB_ACTIONS')!='true': raise RuntimeError('Cloud execution requires an explicitly approved manual CI dispatch')
+    record_ci_access()
+    if args.operation=='access-check':
+        print('Read-only CI access check complete. No resources were created and no load traffic was sent.',flush=True)
+        return
     run_id='vlt-'+datetime.datetime.now(datetime.timezone.utc).strftime('%y%m%d%H%M%S')+'-'+secrets.token_hex(3)
     group=group_name(run_id)
     pathlib.Path(os.environ['GITHUB_OUTPUT']).open('a').write('run_id='+run_id+'\n')
@@ -215,7 +235,11 @@ def main():
         for name,peer in locals().get('peers',{}).items():
             try:peer.get('/opt/visitor/results',EVIDENCE/name)
             except Exception:pass
-        cleanup(run_id)
+        original=sys.exc_info()[1]
+        try: cleanup(run_id)
+        except Exception as cleanup_error:
+            save(EVIDENCE/'cleanup-error.json',{'status':'unconfirmed','reason':str(cleanup_error),'at':utc()})
+            if original is None: raise
         # No credentials or parameter files enter the CI artifact.
         for file in WORK.glob('*config.json'):file.unlink(missing_ok=True)
         key.unlink(missing_ok=True);key.with_suffix('.pub').unlink(missing_ok=True)
@@ -225,5 +249,5 @@ if __name__=='__main__':
     try:main()
     except Exception as error:
         save(EVIDENCE/'execution-status.json',{'status':'inconclusive','reason':str(error),'at':utc()})
-        print('Test execution did not complete; preserve partial evidence and do not claim 1,000-user capacity.')
+        print('Test execution did not complete: '+str(error)+'; preserve partial evidence and do not claim 1,000-user capacity.')
         raise SystemExit(1)
