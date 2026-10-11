@@ -16,7 +16,7 @@ on:
         type: boolean
         default: false
       run_id:
-        description: Existing vlt run identifier (cleanup only)
+        description: Optional pre-created owned vlt run identifier; required for cleanup
         type: string
         required: false
 permissions:
@@ -73,7 +73,8 @@ jobs:
         if: inputs.operation == 'run'
         env:
           VISITOR_APPROVED: 'true'
-        run: python3 scripts/loadtest/visitor-signup/cloud.py run
+          VISITOR_RUN_ID: ${{ inputs.run_id }}
+        run: python3 scripts/loadtest/visitor-signup/cloud.py run --run-id "$VISITOR_RUN_ID"
       - name: Clean up an explicitly named owned test run
         if: inputs.operation == 'cleanup'
         env:
