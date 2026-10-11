@@ -67,7 +67,7 @@ function makeCollector(config, manifest, opts={}) {
       if(req.method==='GET' && url.pathname==='/summary') {
         const metadata={startsAt:armed?.startsAt,endsAt:armed?.endsAt,observationComplete:!!armed&&Date.now()>=armed.endsAt&&browserFinished,stop,databaseConnections,maxConnections,reconciled:false};
         if(database){
-          const rows=await database.query('SELECT u.id,u.email,u."gradeLevel",u.role,o."completedAt" FROM "User" u LEFT JOIN "OnboardingSession" o ON o."userId"=u.id WHERE u.email LIKE $1',[`${config.runId}.%@signup.vedora.test`]);
+          const rows=await database.query('SELECT u.id,u.email,u."gradeLevel",u.role,o."completedAt" FROM "User" u LEFT JOIN "OnboardingSession" o ON o."userId"=u.id WHERE u.email = ANY($1::text[])',[manifest.map(u=>u.email)]);
           const found=new Map(rows.rows.map(r=>[r.email,r]));
           metadata.databaseAccounts=rows.rowCount;
           metadata.reconciled=manifest.every(u=>{const r=found.get(u.email);return r&&r.gradeLevel===u.gradeLevel&&r.role==='STUDENT'&&r.completedAt;});

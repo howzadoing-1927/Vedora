@@ -21,6 +21,7 @@ async function phase(config,offset){
   if(!ready){collector.halt('Browser cohort was not ready');child.kill('SIGTERM');await collector.close();throw new Error('Browser preparation failed');}
   const headers={Authorization:`Bearer ${config.harnessKey}`,'Content-Type':'application/json'};
   const startsAt=Date.now()+30000;
+  privateJson('/opt/visitor/results/phase.json',{phase:offset?'smoke':'main',count:config.count,startsAt,signupAt:startsAt+90000});
   const armed=await fetch('http://127.0.0.1:8082/arm',{method:'POST',headers,body:JSON.stringify({startsAt})});if(!armed.ok)throw new Error('Cannot arm cohort');
   const endsAt=startsAt+15*60000;
   while(Date.now()<endsAt+60000){if(exit!==null&&Date.now()>endsAt){const r=await(await fetch('http://127.0.0.1:8082/state',{headers})).json();if(r.browserFinished)break;}await sleep(5000);}

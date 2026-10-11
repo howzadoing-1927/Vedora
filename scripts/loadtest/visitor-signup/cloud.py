@@ -22,6 +22,10 @@ def data(*args, **kwargs): return json.loads(az(*args,'--output','json', **kwarg
 def save(file,value):
     file=pathlib.Path(file);file.write_text(json.dumps(value,indent=2));file.chmod(0o600)
 def utc(): return datetime.datetime.now(datetime.timezone.utc).isoformat()
+def require_generator_quota(usages):
+    for quota in ['cores','standardDASv5Family']:
+        item=next(v for v in usages if v['name']['value']==quota)
+        if int(item['currentValue'])+12>int(item['limit']): raise RuntimeError('Generator compute quota insufficient')
 def valid_run(value):
     import re
     if not re.fullmatch(r'vlt-[0-9]{12}-[a-f0-9]{6}',value): raise RuntimeError('Invalid test run id')
@@ -103,6 +107,7 @@ def main():
     run_id='vlt-'+datetime.datetime.now(datetime.timezone.utc).strftime('%y%m%d%H%M%S')+'-'+secrets.token_hex(3)
     group=group_name(run_id)
     pathlib.Path(os.environ['GITHUB_OUTPUT']).open('a').write('run_id='+run_id+'\n')
+    print('Preflight: verifying the deployed version, retail prices and compute quota.',flush=True)
     production=data('containerapp','show','--resource-group',PRODUCTION_GROUP,'--name','mathema-backend')
     image=production['properties']['template']['containers'][0]['image']
     if image!=BASE_IMAGE: raise RuntimeError('Production version changed; review and re-pin before testing')
@@ -111,9 +116,7 @@ def main():
     save(EVIDENCE/'production-baseline.json',snapshot)
     price_check()
     usages=data('vm','list-usage','--location','centralindia')
-    for quota in ['cores','standardDASv5Family']:
-        item=next(v for v in usages if v['name']['value']==quota)
-        if item['currentValue']+12>item['limit']: raise RuntimeError('Generator compute quota insufficient')
+    require_generator_quota(usages)
     key=WORK/'ssh-key';run(['ssh-keygen','-q','-t','ed25519','-N','','-f',key]);key.chmod(0o600)
     with urllib.request.urlopen('https://api.ipify.org',timeout=15) as response: runner_ip=response.read().decode().strip()
     ipaddress.IPv4Address(runner_ip)
@@ -123,8 +126,10 @@ def main():
     provisioned_at=int(time.time()*1000)
     password=secrets.token_urlsafe(36);load_secret=secrets.token_hex(32);harness_key=secrets.token_hex(32)
     try:
+        print('Preflight passed. Creating only the owned test resource group and isolated infrastructure.',flush=True)
         az('group','create','--name',group,'--location','centralindia','--tags','purpose=visitor-signup-load-test','runId='+run_id,'expiresAt='+expires)
         outputs=deployment(group,HERE/'infra/foundation.bicep',{'runId':run_id,'runnerIp':runner_ip,'adminPublicKey':key.with_suffix('.pub').read_text().strip(),'databasePassword':password,'expiresAt':expires})
+        print('Infrastructure created. Bootstrapping the protocol and browser generators.',flush=True)
         peers={name:VM(outputs[name+'Ip'],key) for name in ['protocol','browser']}
         # Host keys are learned only for the freshly provisioned, ownership-checked IPs.
         known=''
@@ -142,6 +147,7 @@ def main():
         token=data('acr','login','--name',REGISTRY,'--expose-token')['accessToken']
         login=run(['docker','login',REGISTRY+'.azurecr.io','--username','00000000-0000-0000-0000-000000000000','--password-stdin'],input=token)
         digest=az('acr','repository','show','--name',REGISTRY,'--image','mathema-backend:59bbd8a','--query','digest','--output','tsv').strip()
+        print('Building the separate test images in CI.',flush=True)
         immutable=REGISTRY+'.azurecr.io/mathema-backend@'+digest
         backend=REGISTRY+f'.azurecr.io/visitor-signup-test/{run_id}-backend:test'
         frontend=REGISTRY+f'.azurecr.io/visitor-signup-test/{run_id}-frontend:test'
@@ -152,6 +158,7 @@ def main():
         redis_key=data('rest','--method','post','--url',f'https://management.azure.com/subscriptions/{SUBSCRIPTION}/resourceGroups/{group}/providers/Microsoft.Cache/redisEnterprise/{run_id}-redis/databases/default/listKeys?api-version=2025-04-01')['primaryKey']
         database_url=f'postgresql://visitor_admin:{password}@{outputs["postgresHostname"]}:5432/visitor_signup?sslmode=verify-full'
         redis_url=f'rediss://:{redis_key}@{outputs["redisHostname"]}:10000'
+        print('Deploying the isolated frontend and backend; production remains configured as before.',flush=True)
         deployment(group,HERE/'infra/apps.bicep',{'runId':run_id,'backendImage':backend,'frontendImage':frontend,'registryServer':REGISTRY+'.azurecr.io','registryToken':token,'databaseUrl':database_url,'redisUrl':redis_url,'loadSecret':load_secret,'accessSecret':secrets.token_hex(48),'refreshSecret':secrets.token_hex(48),'protocolIp':outputs['protocolIp'],'browserIp':outputs['browserIp'],'expiresAt':expires})
         config={'runId':run_id,'liveUrl':'https://www.vedoraai.tech','apiUrl':api_url,'testWebUrl':web_url,'count':1000,'browserCount':20,'budgetInr':2000,'stopInr':1600,'harnessKey':harness_key,'loadSecret':load_secret,'databaseUrl':database_url,'collectorUrl':'http://10.87.1.4:8082','provisionedAt':provisioned_at,'baseCostInr':400,'hourlyCeilingInr':200}
         for name,peer in peers.items():
@@ -164,6 +171,7 @@ def main():
             if response.returncode==0:ready=True;break
             time.sleep(10)
         if not ready: raise RuntimeError('Isolated backend never became ready')
+        print('Isolated readiness passed. Recording baseline and public resource inventory.',flush=True)
         baseline=response_samples(peers['protocol'],['https://www.vedoraai.tech/',api_url+'/health/ready'])
         save(EVIDENCE/'response-baseline.json',baseline)
         if any(v['status']!=200 for v in baseline): raise RuntimeError('Baseline website or isolated health requests failed')
@@ -175,7 +183,14 @@ def main():
         else:raise RuntimeError('Public resource inventory failed')
         peers['browser'].get('/opt/visitor/results/inventory.json',WORK/'inventory.json');peers['protocol'].put(WORK/'inventory.json','/opt/visitor/private/inventory.json')
         peers['protocol'].ssh('cd /opt/visitor && nohup runtime/node-v24.19.0-linux-x64/bin/node scripts/loadtest/visitor-signup/vm-run.cjs >results/runner.log 2>&1 </dev/null &')
+        print('Generators started. Smoke validation precedes the 1,000-visitor workload.',flush=True)
+        last_stage=None
         while datetime.datetime.now(datetime.timezone.utc)<deadline:
+            phase=peers['protocol'].ssh('cat /opt/visitor/results/phase.json',check=False)
+            if phase.returncode==0:
+                current=json.loads(phase.stdout)
+                stage=(current['phase'],'signup' if int(time.time()*1000)>=current['signupAt'] else 'arrival' if int(time.time()*1000)>=current['startsAt'] else 'armed')
+                if stage!=last_stage: print(f'Workload progress: {stage[0]} / {stage[1]} / {current["count"]} visitors.',flush=True);last_stage=stage
             for name,peer in peers.items():
                 failed=peer.ssh('test -e /opt/visitor/results/runner-failed -o -e /opt/visitor/results/browser-failed',check=False)
                 if failed.returncode==0: raise RuntimeError(name+' generator failed; results are inconclusive')
@@ -191,6 +206,7 @@ def main():
             time.sleep(30)
         else:raise RuntimeError('Four-hour lifetime exhausted; partial result is inconclusive')
         recovery=response_samples(peers['protocol'],['https://www.vedoraai.tech/',api_url+'/health/ready'])
+        print('Workload finished. Reconciling evidence and checking recovery before cleanup.',flush=True)
         recovered=all(v['status']==200 and v['ms']<=max(2000,3*max(b['ms'] for b in baseline if b['url']==v['url'])) for v in recovery)
         save(EVIDENCE/'recovery.json',{'status':'passed' if recovered else 'failed','samples':recovery,'baseline':baseline})
         patch="const fs=require('node:fs'),{report}=require('/opt/visitor/scripts/loadtest/visitor-signup/report.cjs');const p='/opt/visitor/results/final.json',s=JSON.parse(fs.readFileSync(p));s.metadata.recovery="+json.dumps({'status':'passed' if recovered else 'failed','samples':len(recovery),'description':'Five live homepage and five isolated readiness requests compared with pre-load baseline'})+";if(s.status==='passed'&&!"+str(recovered).lower()+")s.status='failed';fs.writeFileSync(p,JSON.stringify(s));report(s,'/opt/visitor/results/main');"
