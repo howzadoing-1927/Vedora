@@ -106,14 +106,7 @@ def response_samples(peer,urls):
     script="import json,time,urllib.request\nout=[]\nfor url in "+repr(urls)+":\n for _ in range(5):\n  start=time.monotonic()\n  try:\n   with urllib.request.urlopen(url,timeout=10) as r: r.read(); status=r.status\n  except Exception: status=0\n  out.append({'url':url,'ms':(time.monotonic()-start)*1000,'status':status})\nprint(json.dumps(out))"
     return json.loads(peer.ssh('python3 -c '+shlex.quote(script)))
 
-def main():
-    parser=argparse.ArgumentParser();parser.add_argument('operation',choices=['run','cleanup']);parser.add_argument('--run-id');args=parser.parse_args()
-    if args.operation=='cleanup': return cleanup(valid_run(args.run_id))
-    if os.environ.get('VISITOR_APPROVED')!='true' or os.environ.get('GITHUB_ACTIONS')!='true': raise RuntimeError('Cloud execution requires an explicitly approved manual CI dispatch')
-    run_id='vlt-'+datetime.datetime.now(datetime.timezone.utc).strftime('%y%m%d%H%M%S')+'-'+secrets.token_hex(3)
-    group=group_name(run_id)
-    pathlib.Path(os.environ['GITHUB_OUTPUT']).open('a').write('run_id='+run_id+'\n')
-    print('Preflight: verifying the deployed version, retail prices and compute quota.',flush=True)
+def record_ci_access():
     # Decode only public identity metadata from the CLI-issued ARM token; never save or print the token.
     access=data('account','get-access-token','--resource','https://management.azure.com/')['accessToken']
     payload=access.split('.')[1];claims=json.loads(base64.urlsafe_b64decode(payload+'='*(-len(payload)%4)))
@@ -121,6 +114,20 @@ def main():
     if not re.fullmatch(r'[a-f0-9-]{36}',actor,re.I): raise RuntimeError('Invalid CI principal identifier')
     assignments=data('role','assignment','list','--resource-group',PRODUCTION_GROUP,'--include-inherited')
     save(EVIDENCE/'ci-access.json',{'principalId':actor,'existingScopes':[{'role':v.get('roleDefinitionName'),'scope':v['scope']} for v in assignments if v.get('principalId')==actor]})
+    return actor
+
+def main():
+    parser=argparse.ArgumentParser();parser.add_argument('operation',choices=['run','cleanup','access-check']);parser.add_argument('--run-id');args=parser.parse_args()
+    if args.operation=='cleanup': return cleanup(valid_run(args.run_id))
+    if os.environ.get('VISITOR_APPROVED')!='true' or os.environ.get('GITHUB_ACTIONS')!='true': raise RuntimeError('Cloud execution requires an explicitly approved manual CI dispatch')
+    record_ci_access()
+    if args.operation=='access-check':
+        print('Read-only CI access check complete. No resources were created and no load traffic was sent.',flush=True)
+        return
+    run_id='vlt-'+datetime.datetime.now(datetime.timezone.utc).strftime('%y%m%d%H%M%S')+'-'+secrets.token_hex(3)
+    group=group_name(run_id)
+    pathlib.Path(os.environ['GITHUB_OUTPUT']).open('a').write('run_id='+run_id+'\n')
+    print('Preflight: verifying the deployed version, retail prices and compute quota.',flush=True)
     production=data('containerapp','show','--resource-group',PRODUCTION_GROUP,'--name','mathema-backend')
     image=production['properties']['template']['containers'][0]['image']
     if image!=BASE_IMAGE: raise RuntimeError('Production version changed; review and re-pin before testing')

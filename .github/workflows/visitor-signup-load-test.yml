@@ -9,7 +9,7 @@ on:
       operation:
         description: Run the approved isolated test or clean up an owned test run
         type: choice
-        options: [run, cleanup]
+        options: [run, cleanup, access-check]
         default: run
       approved:
         description: I approve temporary test infrastructure and live read-only browsing within the additional INR 2000 budget
@@ -79,6 +79,11 @@ jobs:
         env:
           VISITOR_RUN_ID: ${{ inputs.run_id }}
         run: python3 scripts/loadtest/visitor-signup/cloud.py cleanup --run-id "$VISITOR_RUN_ID"
+      - name: Inspect CI access without provisioning or load traffic
+        if: inputs.operation == 'access-check'
+        env:
+          VISITOR_APPROVED: 'true'
+        run: python3 scripts/loadtest/visitor-signup/cloud.py access-check
       - name: Save sanitized evidence even on failure
         if: always()
         uses: actions/upload-artifact@v4
