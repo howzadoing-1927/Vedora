@@ -17,6 +17,7 @@ import {
   ResetPasswordOtpDto,
 } from './dto/auth-identifier.dto';
 import { Public } from '../../common/decorators/public.decorator';
+import { isSignedLoadtestSignup } from './loadtest-signup';
 
 @UseGuards(AuthThrottlerGuard)
 @Controller('auth')
@@ -143,5 +144,10 @@ function requestContext(req: any) {
       : Array.isArray(deviceIdHeader)
         ? deviceIdHeader[0]
         : null;
-  return { ip: ip ?? undefined, ua: ua ?? undefined, deviceId: deviceId ?? undefined };
+  return {
+    ip: ip ?? undefined,
+    ua: ua ?? undefined,
+    deviceId: deviceId ?? undefined,
+    loadtestSignup: isSignedLoadtestSignup(req),
+  };
 }
