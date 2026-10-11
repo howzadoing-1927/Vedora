@@ -26,6 +26,14 @@ export class UsersService {
   updateTarget(id: string, dto: any) { return this.repo.update(id, dto); }
 
   async updateProfile(id: string, dto: UpdateProfileDto) {
+    const current = await this.repo.findById(id);
+    if (!current) throw new NotFoundException('User not found');
+    if (dto.role !== undefined && dto.role !== current.role) {
+      throw new BadRequestException('Account roles cannot be changed through profile settings');
+    }
+    if (dto.email != null && dto.email.trim().toLowerCase() !== current.email?.toLowerCase()) {
+      throw new BadRequestException('Email changes require a verified email-change flow');
+    }
     const data: Record<string, unknown> = {};
 
     if (dto.name != null) {
@@ -56,9 +64,6 @@ export class UsersService {
     if (Object.keys(data).length === 0) {
       throw new BadRequestException('no profile changes submitted');
     }
-
-    const current = await this.repo.findById(id);
-    if (!current) throw new NotFoundException('User not found');
 
     await this.repo.update(id, data);
     return this.findOne(id);

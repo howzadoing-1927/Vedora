@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { StudentDataAccessGuard } from '../../common/guards/student-data-access.guard';
+import { AdminGuard } from '../../common/guards/admin.guard';
 import { AiModule } from '../../infrastructure/ai/ai.module';
 import { CognitiveController } from './cognitive.controller';
 import { CognitiveProfileService } from './cognitive-profile.service';
@@ -13,6 +15,8 @@ import { OntologyTaggerService } from './ontology-tagger.service';
   imports: [AiModule],
   controllers: [CognitiveController],
   providers: [
+    StudentDataAccessGuard,
+    AdminGuard,
     OntologyCatalogService,
     OntologyChapterResolverService,
     OntologyTaggerService,

@@ -1,7 +1,7 @@
 import { RedisThrottlerStorage } from './redis-throttler.storage';
 
 describe('RedisThrottlerStorage', () => {
-  it('blocks after limit hits and fail-opens when Redis returns 0', async () => {
+  it('blocks after limit hits and retains local protection when Redis returns 0', async () => {
     const store = new Map<string, { value: string; ttl: number }>();
     const redis = {
       async incrWithTtl(key: string, ttlSec: number) {
@@ -40,6 +40,13 @@ describe('RedisThrottlerStorage', () => {
     } as never);
     const open = await down.increment('x', 60_000, 5, 60_000, 'auth');
     expect(open.isBlocked).toBe(false);
-    expect(open.totalHits).toBe(0);
+    expect(open.totalHits).toBe(1);
+    for (let index = 0; index < 5; index++) {
+      await down.increment('x', 60_000, 5, 60_000, 'auth');
+    }
+    const blocked = await down.increment('x', 60_000, 5, 60_000, 'auth');
+    expect(blocked.isBlocked).toBe(true);
+    // Clear timers created by the in-memory fallback.
+    down.onApplicationShutdown();
   });
 });

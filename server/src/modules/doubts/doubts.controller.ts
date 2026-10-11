@@ -1,9 +1,13 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
+import { AiThrottlerGuard } from '../../common/guards/ai-throttler.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { DoubtsService } from './doubts.service';
 
-@UseGuards(JwtAuthGuard)
+@SkipThrottle({ auth: true })
+@Throttle({ default: { ttl: 60_000, limit: 30 } })
+@UseGuards(JwtAuthGuard, AiThrottlerGuard)
 @Controller('doubts')
 export class DoubtsController {
   constructor(private readonly doubts: DoubtsService) {}

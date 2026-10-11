@@ -8,6 +8,9 @@ import { diskStorage } from 'multer';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
+import { AiThrottlerGuard } from '../../common/guards/ai-throttler.guard';
+import { validateStudentUpload } from '../../common/utils/upload-validation';
 import { UploadsService, UploadResult } from './uploads.service';
 import type { Request } from 'express';
 
@@ -15,7 +18,9 @@ type AuthedRequest = Request & { user?: { id: string } };
 
 const MAX_BYTES = 12 * 1024 * 1024; // 12MB — student phone photos comfortably fit; OpenAI vision max ~20MB
 
-@UseGuards(JwtAuthGuard)
+@SkipThrottle({ auth: true })
+@Throttle({ default: { ttl: 60_000, limit: 20 } })
+@UseGuards(JwtAuthGuard, AiThrottlerGuard)
 @Controller('uploads')
 export class UploadsController {
   constructor(private readonly svc: UploadsService, private readonly config: ConfigService) {}
@@ -46,10 +51,11 @@ export class UploadsController {
     const userId = req.user!.id;
     const buffer = await fs.readFile(file.path);
     try {
+      const mimeType = validateStudentUpload(buffer, file.mimetype);
       return await this.svc.analyzeAndDraft({
         userId,
         buffer,
-        mimeType: file.mimetype,
+        mimeType,
         originalName: file.originalname,
       });
     } finally {

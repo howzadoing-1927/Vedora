@@ -49,6 +49,11 @@ describe('StorageService', () => {
     expect(storage.resolveKey('/uploads/student-submissions/test.pdf')).toBe('student-submissions/test.pdf');
   });
 
+  it.each(['../outside.txt', '../uploads-neighbor/private.txt', 'student/../../private.txt', 'student\\private.txt', 'student/%2e%2e/private.txt'])('rejects unsafe read and write key %s', async (key) => {
+    await expect(storage.read(key)).rejects.toThrow();
+    await expect(storage.save(Buffer.from('private'), key)).rejects.toThrow();
+  });
+
   it('resolves azure blob URLs to keys', () => {
     expect(
       storage.resolveKey(

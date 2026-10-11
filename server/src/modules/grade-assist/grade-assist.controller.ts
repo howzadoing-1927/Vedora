@@ -63,7 +63,7 @@ export class GradeAssistController {
 
   @Post('mark-stream')
   @UseInterceptors(
-    AnyFilesInterceptor({ storage: memoryStorage(), limits: { fileSize: UPLOAD_LIMIT } }),
+    AnyFilesInterceptor({ storage: memoryStorage(), limits: { fileSize: UPLOAD_LIMIT, files: 20, fields: 20, parts: 40 } }),
   )
   async markStream(
     @CurrentUser('id') userId: string,

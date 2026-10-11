@@ -1,5 +1,6 @@
 import { Controller, Get, Param, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { StudentDataAccessGuard } from '../../common/guards/student-data-access.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { EvidenceService } from './evidence.service';
 
@@ -9,6 +10,7 @@ export class EvidenceController {
   constructor(private readonly evidence: EvidenceService) {}
 
   @Get(':userId/concepts/:conceptCode/evidence')
+  @UseGuards(StudentDataAccessGuard)
   getConceptEvidence(
     @CurrentUser('id') requesterId: string,
     @Param('userId') userId: string,

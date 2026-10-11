@@ -50,12 +50,13 @@ export class StorageService {
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
       try {
         const parsed = new URL(trimmed);
+        if (!parsed.hostname.endsWith('.blob.core.windows.net')) return null;
         const parts = parsed.pathname.split('/').filter(Boolean);
         const containerIndex = parts.findIndex((part) => part === this.azureContainer);
         if (containerIndex >= 0 && containerIndex < parts.length - 1) {
           return decodeURIComponent(parts.slice(containerIndex + 1).join('/'));
         }
-        return decodeURIComponent(parts.slice(-1)[0] ?? '');
+        return null;
       } catch {
         return null;
       }
@@ -72,6 +73,7 @@ export class StorageService {
   }
 
   async save(buffer: Buffer, key: string, options: SaveOptions = {}): Promise<SaveResult> {
+    key = this.validateKey(key);
     if (this.driver === 'azure-blob' && this.azureConnectionString) {
       return this.saveToAzure(buffer, key, options);
     }
@@ -81,6 +83,7 @@ export class StorageService {
   async read(fileUrlOrKey: string): Promise<ReadResult> {
     const key = this.resolveKey(fileUrlOrKey);
     if (!key) throw new NotFoundException('Invalid file reference');
+    this.validateKey(key);
 
     if (this.driver === 'azure-blob' && this.azureConnectionString) {
       return this.readFromAzure(key);
@@ -143,7 +146,7 @@ export class StorageService {
     const normalizedKey = key.replace(/^\/+/, '');
     const absolutePath = path.resolve(process.cwd(), this.localDir, normalizedKey);
     const uploadRoot = path.resolve(process.cwd(), this.localDir);
-    if (!absolutePath.startsWith(uploadRoot)) {
+    if (!absolutePath.startsWith(uploadRoot + path.sep)) {
       throw new NotFoundException('File not found');
     }
 
@@ -153,5 +156,14 @@ export class StorageService {
     } catch {
       throw new NotFoundException('File not found');
     }
+  }
+
+  private validateKey(key: string): string {
+    if (!key || key.includes('\\') || key.includes('\0') || key.startsWith('/') ||
+      key.split('/').some((part) => !part || part === '.' || part === '..') ||
+      /%2e|%2f|%5c/i.test(key)) {
+      throw new NotFoundException('Invalid file reference');
+    }
+    return key;
   }
 }

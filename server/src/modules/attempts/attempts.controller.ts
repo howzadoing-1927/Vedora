@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, UseGuards, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, UseGuards, BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { AttemptsService } from './attempts.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -16,6 +16,9 @@ export class AttemptsController {
 
   @Post()
   create(@CurrentUser('id') userId: string, @Body() body: any) {
+    if (body?.isCorrectOverride !== undefined) {
+      throw new BadRequestException('Correctness is determined by the server');
+    }
     return this.service.create(userId, body);
   }
 

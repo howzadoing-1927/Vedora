@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { Public } from '../../common/decorators/public.decorator';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { RedisService } from '../../infrastructure/redis/redis.service';
@@ -30,17 +30,18 @@ export class HealthController {
   async ready() {
     const checks: Record<string, 'ok' | string> = {};
     try { await this.prisma.$queryRaw`SELECT 1`; checks.db = 'ok'; }
-    catch (e) { checks.db = (e as Error).message; }
+    catch { checks.db = 'unavailable'; }
     try {
       await Promise.race([
-        this.redis.get('health:ping'),
+        this.redis.ping(),
         new Promise<null>((_, reject) =>
           setTimeout(() => reject(new Error('redis ping timed out')), 2_000),
         ),
       ]);
       checks.redis = 'ok';
-    } catch (e) { checks.redis = (e as Error).message; }
+    } catch { checks.redis = 'unavailable'; }
     const ready = checks.db === 'ok' && checks.redis === 'ok';
+    if (!ready) throw new ServiceUnavailableException({ status: 'degraded', checks });
     return { status: ready ? 'ready' : 'degraded', checks, time: new Date().toISOString() };
   }
 }

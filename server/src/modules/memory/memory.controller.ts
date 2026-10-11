@@ -1,5 +1,6 @@
 import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { StudentDataAccessGuard } from '../../common/guards/student-data-access.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { MemoryRetrievalService } from './memory-retrieval.service';
 import { GraphQueryService } from './graph-query.service';
@@ -20,6 +21,7 @@ export class MemoryController {
   }
 
   @Get('students/:userId/concepts/:conceptCode/prerequisites')
+  @UseGuards(StudentDataAccessGuard)
   getPrerequisites(
     @CurrentUser('id') requesterId: string,
     @Param('userId') userId: string,
@@ -34,6 +36,7 @@ export class MemoryController {
    * Tier-2 chapter note + consolidated patterns + slim semantic slice.
    */
   @Get('students/:userId/personalization-context')
+  @UseGuards(StudentDataAccessGuard)
   getPersonalizationContext(
     @CurrentUser('id') requesterId: string,
     @Param('userId') userId: string,

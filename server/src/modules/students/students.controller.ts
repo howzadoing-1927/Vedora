@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Query, UploadedFiles, UseGua
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { AdminGuard } from '../../common/guards/admin.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { StudentsService } from './students.service';
 import { AdaptiveNextProblemService } from '../recommendations/services/adaptive-next-problem.service';
@@ -51,6 +52,7 @@ export class StudentsController {
   }
 
   @Patch('study/pyqs/questions/:questionId/solution')
+  @UseGuards(AdminGuard)
   saveStudyPyqSolution(
     @CurrentUser('id') userId: string,
     @Param('questionId') questionId: string,

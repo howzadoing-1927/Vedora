@@ -1,3 +1,4 @@
+import { publicProblemWhere } from '../../common/utils/problem-visibility';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConceptStepKind, Difficulty, NcertClass } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
@@ -357,7 +358,7 @@ export class ConceptLessonsService {
 
     // 1) Prefer directly mapped NCERT chapter problems from the extracted PDFs.
     const directNcert = await this.prisma.problem.findMany({
-      where: {
+      where: { ...publicProblemWhere,
         conceptLessonId: lesson.id,
         source: { startsWith: NCERT_MMD_SOURCE_PREFIX },
         steps: { some: { stepIndex: 1 } },
@@ -373,7 +374,7 @@ export class ConceptLessonsService {
       if (out.length === 0) {
         const chapterSourcePrefix = `${NCERT_MMD_SOURCE_PREFIX} · ${lesson.ncertClass} · Ch${lesson.chapterNumber} `;
         const sameChapterBySource = await this.prisma.problem.findMany({
-          where: {
+          where: { ...publicProblemWhere,
             source: { startsWith: chapterSourcePrefix },
             steps: { some: { stepIndex: 1 } },
           },
@@ -389,7 +390,7 @@ export class ConceptLessonsService {
     // fall back to any directly mapped rows.
     if (directNcert.length === 0) {
       const directAny = await this.prisma.problem.findMany({
-        where: { conceptLessonId: lesson.id, steps: { some: { stepIndex: 1 } } },
+        where: { ...publicProblemWhere, conceptLessonId: lesson.id, steps: { some: { stepIndex: 1 } } },
         orderBy: { source: 'asc' },
         select,
       });
@@ -404,7 +405,7 @@ export class ConceptLessonsService {
     // 3) Then prefer same-class NCERT chapter problems before any older/generic content.
     if (out.length < MIN_FALLBACK && sameClassLessonIds.length > 0) {
       const sameClassNcert = await this.prisma.problem.findMany({
-        where: {
+        where: { ...publicProblemWhere,
           conceptLessonId: { in: sameClassLessonIds },
           source: { startsWith: NCERT_MMD_SOURCE_PREFIX },
           steps: { some: { stepIndex: 1 } },
@@ -418,7 +419,7 @@ export class ConceptLessonsService {
 
     if (out.length < MIN_FALLBACK && sameClassLessonIds.length > 0) {
       const sameClassAny = await this.prisma.problem.findMany({
-        where: {
+        where: { ...publicProblemWhere,
           conceptLessonId: { in: sameClassLessonIds },
           steps: { some: { stepIndex: 1 } },
         },
@@ -432,7 +433,7 @@ export class ConceptLessonsService {
     // 4) Last resort: any mapped NCERT problem, then any mapped problem.
     if (out.length < MIN_FALLBACK) {
       const anyMappedNcert = await this.prisma.problem.findMany({
-        where: {
+        where: { ...publicProblemWhere,
           conceptLessonId: { not: null },
           source: { startsWith: NCERT_MMD_SOURCE_PREFIX },
           steps: { some: { stepIndex: 1 } },
@@ -446,7 +447,7 @@ export class ConceptLessonsService {
 
     if (out.length < MIN_FALLBACK) {
       const anyMapped = await this.prisma.problem.findMany({
-        where: { conceptLessonId: { not: null }, steps: { some: { stepIndex: 1 } } },
+        where: { ...publicProblemWhere, conceptLessonId: { not: null }, steps: { some: { stepIndex: 1 } } },
         orderBy: { source: 'asc' },
         select,
         take: MIN_FALLBACK * 4,

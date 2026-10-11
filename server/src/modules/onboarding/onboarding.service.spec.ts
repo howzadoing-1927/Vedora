@@ -19,6 +19,12 @@ function mockPrisma(userUpdate: jest.Mock, createdAt = new Date('2026-10-10T12:0
 }
 
 describe('OnboardingService.complete', () => {
+  it('rejects changing roles after completed onboarding', async () => {
+    const { prisma, userUpdate } = mockPrisma(jest.fn());
+    prisma.user.findUnique.mockResolvedValue({ createdAt: new Date(), role: 'STUDENT', onboardingSession: { completedAt: new Date() } });
+    await expect(new OnboardingService(prisma).complete('user-1', { name: 'Ada', role: 'TEACHER' })).rejects.toBeInstanceOf(BadRequestException);
+    expect(userUpdate).not.toHaveBeenCalled();
+  });
   it('grants complimentary access for YEC_STUDENT', async () => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date('2026-10-10T12:00:00.000Z'));

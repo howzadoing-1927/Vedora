@@ -1,3 +1,4 @@
+import { visibleProblemWhere } from '../../common/utils/problem-visibility';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { Lang } from '../../common/i18n/current-lang.decorator';
@@ -58,25 +59,25 @@ const sanitizeForClient = (p: any, lang: Lang = 'ko') => {
 export class ProblemsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(q: any, lang: Lang = 'ko') {
+  async list(q: any, lang: Lang = 'ko', userId?: string) {
     const rows = await this.prisma.problem.findMany({
-      where: this.buildWhere(q),
+      where: { AND: [this.buildWhere(q), visibleProblemWhere(userId)] },
       include: { steps: { orderBy: { stepIndex: 'asc' }, include: { choices: { orderBy: { choiceIndex: 'asc' } } } } },
       orderBy: { createdAt: 'asc' },
     });
     return rows.map((p) => sanitizeForClient(p, lang));
   }
 
-  async findById(id: string, lang: Lang = 'ko') {
-    const row = await this.prisma.problem.findUnique({
-      where: { id },
+  async findById(id: string, lang: Lang = 'ko', userId?: string) {
+    const row = await this.prisma.problem.findFirst({
+      where: { id, ...visibleProblemWhere(userId) },
       include: { steps: { orderBy: { stepIndex: 'asc' }, include: { choices: { orderBy: { choiceIndex: 'asc' } } } } },
     });
     return sanitizeForClient(row, lang);
   }
 
-  async findHint(id: string) {
-    const p = await this.prisma.problem.findUnique({ where: { id }, select: { hint: true } });
+  async findHint(id: string, userId?: string) {
+    const p = await this.prisma.problem.findFirst({ where: { id, ...visibleProblemWhere(userId) }, select: { hint: true } });
     return { hint: p?.hint };
   }
 

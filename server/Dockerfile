@@ -7,7 +7,7 @@
 # =============================================================
 
 # ----- stage 1: install deps (cached) -----
-FROM node:20-alpine AS deps
+FROM node:22-alpine AS deps
 WORKDIR /repo
 COPY package.json package-lock.json ./
 # Root postinstall is `node scripts/sync-env.cjs` — a dev-only helper that
@@ -18,12 +18,13 @@ COPY server/package.json ./server/
 RUN npm ci --workspace=mathema-backend --include-workspace-root=false --include=dev
 
 # ----- stage 2: build (TypeScript + Prisma client) -----
-FROM node:20-alpine AS build
+FROM node:22-alpine AS build
 WORKDIR /repo
 RUN apk add --no-cache openssl libssl3
-# npm workspaces hoist everything into /repo/node_modules; there is no
-# server/node_modules at the deps stage (server resolves up the tree).
+# Keep both hoisted and workspace-local dependencies. npm can install a
+# version inside the workspace when it differs from another locked dependency.
 COPY --from=deps /repo/node_modules ./node_modules
+COPY --from=deps /repo/server/node_modules ./server/node_modules
 COPY package.json package-lock.json ./
 COPY server ./server
 COPY scripts/ncert-pdf-extract/output/from_mmd ./scripts/ncert-pdf-extract/output/from_mmd
@@ -35,7 +36,7 @@ WORKDIR /repo
 RUN npm prune --omit=dev --workspace=mathema-backend --include-workspace-root=false
 
 # ----- stage 3: runtime -----
-FROM node:20-alpine
+FROM node:22-alpine
 LABEL org.opencontainers.image.title="edvera-backend"
 
 # Prisma's prebuilt engines link against OpenSSL at runtime. Alpine 3.17+ ships
@@ -44,19 +45,19 @@ LABEL org.opencontainers.image.title="edvera-backend"
 RUN apk add --no-cache curl tini openssl libssl3 \
  && addgroup -S app && adduser -S app -G app
 
-WORKDIR /app
+WORKDIR /app/server
 ENV NODE_ENV=production \
     PORT=4000 \
     NODE_OPTIONS="--enable-source-maps" \
     UV_THREADPOOL_SIZE=16
 
-RUN mkdir -p /app/uploads \
+RUN mkdir -p /app/server/uploads \
  && chown -R app:app /app
 
-# Flatten the workspace layout into /app — runtime doesn't need the monorepo shape.
-# Workspaces hoist deps to the repo-root node_modules, so we ship that one.
+# Preserve workspace resolution: local dependencies first, then hoisted ones.
 COPY --from=build --chown=app:app /repo/server/dist          ./dist
-COPY --from=build --chown=app:app /repo/node_modules         ./node_modules
+COPY --from=build --chown=app:app /repo/node_modules         /app/node_modules
+COPY --from=build --chown=app:app /repo/server/node_modules  ./node_modules
 COPY --from=build --chown=app:app /repo/server/prisma        ./prisma
 COPY --from=build --chown=app:app /repo/server/package.json  ./
 COPY --from=build --chown=app:app /repo/server/src/common/curriculum/concept-content ./src/common/curriculum/concept-content

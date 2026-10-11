@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { visibleProblemWhere } from '../../common/utils/problem-visibility';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import {
   errorTypeFromErrorCodes,
@@ -30,9 +31,23 @@ export class AttemptsRepository {
     private readonly grading: GradingService,
   ) {}
 
-  async create(userId: string, dto: any) {
+  async create(userId: string, dto: any, newlyCreatedPrivateProblem = false) {
+    // Every supplied relationship must belong to this student, including internal callers.
+    if (dto.studySessionId && !await this.prisma.studySession.findFirst({
+      where: { id: dto.studySessionId, userId }, select: { id: true },
+    })) throw new ForbiddenException('Cannot access this study session');
+    if (dto.assessmentSessionId && !await this.prisma.assessmentSession.findFirst({
+      where: { id: dto.assessmentSessionId, userId }, select: { id: true },
+    })) throw new ForbiddenException('Cannot access this assessment');
+    if (dto.mockExamResultId && !await this.prisma.mockExamResult.findFirst({
+      where: { id: dto.mockExamResultId, userId }, select: { id: true },
+    })) throw new ForbiddenException('Cannot access this exam result');
+    if (dto.assessmentQuestionId && !await this.prisma.assessmentQuestion.findFirst({
+      where: { id: dto.assessmentQuestionId, session: { userId },
+        ...(dto.assessmentSessionId ? { sessionId: dto.assessmentSessionId } : {}) }, select: { id: true },
+    })) throw new ForbiddenException('Cannot access this assessment question');
     const problem = await this.prisma.problem.findUniqueOrThrow({
-      where: { id: dto.problemId },
+      where: { ...(newlyCreatedPrivateProblem ? {} : visibleProblemWhere(userId)), id: dto.problemId },
       include: { concepts: { select: { conceptId: true } } },
     });
 
@@ -44,11 +59,12 @@ export class AttemptsRepository {
     let distractorType: string | null = null;
 
     if (dto.choiceId) {
-      const choice = await this.prisma.problemChoice.findUnique({
-        where: { id: dto.choiceId },
+      const choice = await this.prisma.problemChoice.findFirst({
+        where: { id: dto.choiceId, step: { problemId: dto.problemId },
+          ...(dto.stepId ? { stepId: dto.stepId } : {}) },
         select: { id: true, text: true, isCorrect: true, distractorType: true, stepId: true },
       });
-      if (!choice) throw new Error(`Invalid choiceId: ${dto.choiceId}`);
+      if (!choice) throw new BadRequestException('Choice does not belong to this problem');
       isCorrect =
         typeof dto.isCorrectOverride === 'boolean' ? dto.isCorrectOverride : choice.isCorrect;
       answerText = choice.text;

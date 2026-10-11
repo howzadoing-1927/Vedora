@@ -1,6 +1,8 @@
 import { Controller, Get, Param, UseGuards } from '@nestjs/common';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { StudentDataAccessGuard } from '../../common/guards/student-data-access.guard';
+import { AdminGuard } from '../../common/guards/admin.guard';
 import { CognitiveProfileService } from './cognitive-profile.service';
 
 @UseGuards(JwtAuthGuard)
@@ -16,6 +18,7 @@ export class CognitiveController {
 
   /** Teacher/ops: read another student's ontology cognitive profile. */
   @Get('students/:userId/profile')
+  @UseGuards(StudentDataAccessGuard)
   getStudentProfile(
     @CurrentUser('id') requesterId: string,
     @Param('userId') userId: string,
@@ -25,6 +28,7 @@ export class CognitiveController {
   }
 
   @Get('reviews/pending')
+  @UseGuards(AdminGuard)
   listPendingReviews() {
     return this.profile.listPendingReviews();
   }

@@ -24,6 +24,7 @@ import * as path from 'node:path';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { StorageService } from '../../infrastructure/storage/storage.service';
+import { FileAccessService } from '../../infrastructure/storage/file-access.service';
 import { TeacherAnalyticsService } from '../teacher-analytics/teacher-analytics.service';
 import { TeacherClassroomService } from './teacher-classroom.service';
 import { CreateClassDto } from './dto/create-class.dto';
@@ -749,21 +750,26 @@ function parsePageNumbers(raw?: string): number[] | undefined {
 @UseGuards(JwtAuthGuard)
 @Controller('files')
 export class ServeFileController {
-  constructor(private readonly storage: StorageService) {}
+  constructor(private readonly storage: StorageService, private readonly fileAccess: FileAccessService) {}
 
   @Get('*path')
   async serveFile(
+    @CurrentUser('id') userId: string,
     @Param('path') filePath: string | string[],
     @Res() res: Response,
   ) {
     const rawPath = Array.isArray(filePath) ? filePath.join('/') : String(filePath ?? '');
-    const safePath = rawPath.replace(/\.\./g, '').replace(/^\/+/, '');
+    const safePath = this.storage.resolveKey(rawPath);
+    if (!safePath) throw new NotFoundException('File not found');
+    await this.fileAccess.assertRead(userId, safePath);
     const stored = await this.storage.read(safePath);
     const contentType = stored.contentType ?? contentTypeFromPath(safePath);
     if (contentType) {
       res.setHeader('Content-Type', contentType);
     }
     res.setHeader('Content-Length', stored.buffer.byteLength);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     return res.send(stored.buffer);
   }
 }

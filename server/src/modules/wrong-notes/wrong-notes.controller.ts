@@ -1,3 +1,4 @@
+import { validateStudentUpload } from '../../common/utils/upload-validation';
 import { Controller, Get, Post, Patch, Body, Query, Param, Res, UploadedFiles, UseInterceptors, UseGuards } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
@@ -6,6 +7,8 @@ import { CreateManualWrongNoteDto, CreateWrongNoteDto } from './dto/create-wrong
 import { QueryWrongNotesDto } from './dto/query-wrong-notes.dto';
 import { ReviewWrongNoteDto } from './dto/review-wrong-note.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
+import { AiThrottlerGuard } from '../../common/guards/ai-throttler.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CurrentLang, Lang } from '../../common/i18n/current-lang.decorator';
 
@@ -21,7 +24,9 @@ import { CurrentLang, Lang } from '../../common/i18n/current-lang.decorator';
  *  - 상태 변경 (analyzing → mastered)   → PATCH /:id/status
  *  - 대시보드 최근 오답 카드 3개        → GET /recent
  */
-@UseGuards(JwtAuthGuard)
+@SkipThrottle({ auth: true })
+@Throttle({ default: { ttl: 60_000, limit: 30 } })
+@UseGuards(JwtAuthGuard, AiThrottlerGuard)
 @Controller('wrong-notes')
 export class WrongNotesController {
   constructor(private readonly service: WrongNotesService) {}
@@ -72,11 +77,12 @@ export class WrongNotesController {
     @Body() dto: CreateManualWrongNoteDto,
     @UploadedFiles() files?: Express.Multer.File[],
   ) {
+    for (const file of files ?? []) file.mimetype = validateStudentUpload(file.buffer, file.mimetype);
     return this.service.createManual(userId, dto, files ?? []);
   }
 
   @Post('upload-photo')
-  @UseInterceptors(FilesInterceptor('image', 10))
+  @UseInterceptors(FilesInterceptor('image', 10, { limits: { fileSize: 12 * 1024 * 1024 } }))
   uploadPhoto(
     @CurrentUser('id') userId: string,
     @CurrentLang() lang: Lang,
@@ -85,12 +91,13 @@ export class WrongNotesController {
     @Body('question') question?: string,
     @Body('studentAnswer') studentAnswer?: string,
   ) {
+    for (const file of files ?? []) file.mimetype = validateStudentUpload(file.buffer, file.mimetype);
     const parsedClassLevel = classLevel ? Number(classLevel) : undefined;
     return this.service.uploadPhoto(userId, files, lang, { classLevel: parsedClassLevel, question, studentAnswer });
   }
 
   @Post('upload-photo-stream')
-  @UseInterceptors(FilesInterceptor('image', 10))
+  @UseInterceptors(FilesInterceptor('image', 10, { limits: { fileSize: 12 * 1024 * 1024 } }))
   async uploadPhotoStream(
     @CurrentUser('id') userId: string,
     @CurrentLang() lang: Lang,
@@ -100,12 +107,13 @@ export class WrongNotesController {
     @Body('question') question?: string,
     @Body('studentAnswer') studentAnswer?: string,
   ) {
+    for (const file of files ?? []) file.mimetype = validateStudentUpload(file.buffer, file.mimetype);
     const parsedClassLevel = classLevel ? Number(classLevel) : undefined;
     await writeNdjson(res, this.service.uploadPhotoStream(userId, files, lang, { classLevel: parsedClassLevel, question, studentAnswer }));
   }
 
   @Post('upload-pdf')
-  @UseInterceptors(FilesInterceptor('pdf', 10))
+  @UseInterceptors(FilesInterceptor('pdf', 10, { limits: { fileSize: 12 * 1024 * 1024 } }))
   uploadPdf(
     @CurrentUser('id') userId: string,
     @CurrentLang() lang: Lang,
@@ -114,12 +122,13 @@ export class WrongNotesController {
     @Body('question') question?: string,
     @Body('studentAnswer') studentAnswer?: string,
   ) {
+    for (const file of files ?? []) file.mimetype = validateStudentUpload(file.buffer, file.mimetype);
     const parsedClassLevel = classLevel ? Number(classLevel) : undefined;
     return this.service.uploadPdf(userId, files, lang, { classLevel: parsedClassLevel, question, studentAnswer });
   }
 
   @Post('upload-pdf-stream')
-  @UseInterceptors(FilesInterceptor('pdf', 10))
+  @UseInterceptors(FilesInterceptor('pdf', 10, { limits: { fileSize: 12 * 1024 * 1024 } }))
   async uploadPdfStream(
     @CurrentUser('id') userId: string,
     @CurrentLang() lang: Lang,
@@ -129,6 +138,7 @@ export class WrongNotesController {
     @Body('question') question?: string,
     @Body('studentAnswer') studentAnswer?: string,
   ) {
+    for (const file of files ?? []) file.mimetype = validateStudentUpload(file.buffer, file.mimetype);
     const parsedClassLevel = classLevel ? Number(classLevel) : undefined;
     await writeNdjson(res, this.service.uploadPdfStream(userId, files, lang, { classLevel: parsedClassLevel, question, studentAnswer }));
   }

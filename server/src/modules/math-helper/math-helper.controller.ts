@@ -2,13 +2,18 @@ import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post,
 import { FilesInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
+import { AiThrottlerGuard } from '../../common/guards/ai-throttler.guard';
+import { validateStudentUpload } from '../../common/utils/upload-validation';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AddCustomQuestionDto, ChapterTestDto, EditAssessmentQuestionDto, WeeklyAssessmentDto } from './dto/assessment.dto';
 import { SolveMathHelperDto } from './dto/solve-math-helper.dto';
 import { TutorChatDto } from './dto/tutor-chat.dto';
 import { MathHelperService } from './math-helper.service';
 
-@UseGuards(JwtAuthGuard)
+@SkipThrottle({ auth: true })
+@Throttle({ default: { ttl: 60_000, limit: 30 } })
+@UseGuards(JwtAuthGuard, AiThrottlerGuard)
 @Controller('math-helper')
 export class MathHelperController {
   constructor(private readonly service: MathHelperService) {}
@@ -77,6 +82,7 @@ export class MathHelperController {
     @Body('studentAnswer') studentAnswer?: string,
   ) {
     if (!files?.length) throw new BadRequestException('file is required (multipart field "file")');
+    for (const file of files) file.mimetype = validateStudentUpload(file.buffer, file.mimetype);
     const parsedClassLevel = classLevel ? Number(classLevel) : undefined;
     if (parsedClassLevel !== undefined && (!Number.isInteger(parsedClassLevel) || parsedClassLevel < 7 || parsedClassLevel > 12)) {
       throw new BadRequestException('classLevel must be an integer between 7 and 12');
@@ -99,6 +105,7 @@ export class MathHelperController {
     @Body('studentAnswer') studentAnswer?: string,
   ) {
     if (!files?.length) throw new BadRequestException('file is required (multipart field "file")');
+    for (const file of files) file.mimetype = validateStudentUpload(file.buffer, file.mimetype);
     const parsedClassLevel = classLevel ? Number(classLevel) : undefined;
     if (parsedClassLevel !== undefined && (!Number.isInteger(parsedClassLevel) || parsedClassLevel < 7 || parsedClassLevel > 12)) {
       throw new BadRequestException('classLevel must be an integer between 7 and 12');
@@ -122,6 +129,7 @@ export class MathHelperController {
     @Body('studentAnswer') studentAnswer?: string,
   ) {
     if (!files?.length) throw new BadRequestException('file is required (multipart field "file")');
+    for (const file of files) file.mimetype = validateStudentUpload(file.buffer, file.mimetype);
     const parsedClassLevel = classLevel ? Number(classLevel) : undefined;
     if (parsedClassLevel !== undefined && (!Number.isInteger(parsedClassLevel) || parsedClassLevel < 7 || parsedClassLevel > 12)) {
       throw new BadRequestException('classLevel must be an integer between 7 and 12');
