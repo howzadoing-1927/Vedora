@@ -1,0 +1,4 @@
+ARG BASE_IMAGE=mathemaacrmpcjrbbnq3n5s.azurecr.io/mathema-backend:59bbd8a
+FROM ${BASE_IMAGE}
+COPY --chown=app:app scripts/loadtest/visitor-signup/config.cjs scripts/loadtest/visitor-signup/guard-core.cjs scripts/loadtest/visitor-signup/guard-preload.cjs /load-test-only/
+ENV NODE_OPTIONS="--enable-source-maps --require=/load-test-only/guard-preload.cjs"

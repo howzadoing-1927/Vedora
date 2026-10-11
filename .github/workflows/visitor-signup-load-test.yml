@@ -1,0 +1,121 @@
+name: Visitor and signup load test
+on:
+  pull_request:
+    paths:
+      - 'scripts/loadtest/visitor-signup/**'
+      - '.github/workflows/visitor-signup-load-test.yml'
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Run the approved isolated test or clean up an owned test run
+        type: choice
+        options: [run, cleanup]
+        default: run
+      approved:
+        description: I approve temporary test infrastructure and live read-only browsing within the additional INR 2000 budget
+        type: boolean
+        default: false
+      run_id:
+        description: Existing vlt run identifier (cleanup only)
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: visitor-signup-load-test
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --prefix scripts/loadtest/visitor-signup --ignore-scripts --no-audit --no-fund
+      - run: npm run check --prefix scripts/loadtest/visitor-signup
+      - run: npm test --prefix scripts/loadtest/visitor-signup
+      - name: Check actual frontend signup selectors with a private local fixture
+        run: |
+          docker build -f scripts/loadtest/visitor-signup/Dockerfile.frontend --build-arg API_URL=https://vlt-261011060000-aabbcc-api.example.azurecontainerapps.io/api/v1 -t visitor-ui-fixture .
+          docker run --detach --name visitor-ui-fixture --publish 127.0.0.1:8080:8080 visitor-ui-fixture
+          trap 'docker rm --force visitor-ui-fixture' EXIT
+          cd scripts/loadtest/visitor-signup
+          npx playwright install --with-deps chromium
+          VISITOR_UI_FIXTURE_URL=http://127.0.0.1:8080 node --test tests/ui.test.cjs
+      - name: Compile isolated infrastructure
+        run: |
+          az bicep build --file scripts/loadtest/visitor-signup/infra/foundation.bicep --outfile "$RUNNER_TEMP/foundation.json"
+          az bicep build --file scripts/loadtest/visitor-signup/infra/apps.bicep --outfile "$RUNNER_TEMP/apps.json"
+  execute:
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' && inputs.approved
+    runs-on: ubuntu-latest
+    timeout-minutes: 235
+    permissions:
+      id-token: write
+      contents: read
+    outputs:
+      run_id: ${{ steps.test.outputs.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Execute approved workload
+        id: test
+        if: inputs.operation == 'run'
+        env:
+          VISITOR_APPROVED: 'true'
+        run: python3 scripts/loadtest/visitor-signup/cloud.py run
+      - name: Clean up an explicitly named owned test run
+        if: inputs.operation == 'cleanup'
+        env:
+          VISITOR_RUN_ID: ${{ inputs.run_id }}
+        run: python3 scripts/loadtest/visitor-signup/cloud.py cleanup --run-id "$VISITOR_RUN_ID"
+      - name: Save sanitized evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visitor-signup-evidence-${{ github.run_id }}
+          path: ${{ runner.temp }}/visitor-signup/evidence/
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Require a passing measured workload
+        if: inputs.operation == 'run'
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          file = pathlib.Path(os.environ['RUNNER_TEMP'])/'visitor-signup/evidence/protocol/final.json'
+          if not file.exists():
+              raise SystemExit('No completed measured workload; result is inconclusive')
+          result = json.loads(file.read_text())
+          print('Measured workload:', result['status'], 'completed accounts:', result['completedAccounts'])
+          if result['status'] != 'passed':
+              raise SystemExit('Performance targets were not met; inspect the report')
+          PY
+  cleanup:
+    needs: execute
+    if: always() && needs.execute.outputs.run_id != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Ensure only this owned temporary run is removed
+        env:
+          VISITOR_RUN_ID: ${{ needs.execute.outputs.run_id }}
+        run: python3 scripts/loadtest/visitor-signup/cloud.py cleanup --run-id "$VISITOR_RUN_ID"

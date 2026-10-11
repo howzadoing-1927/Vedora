@@ -1,0 +1,20 @@
+{
+  "name": "vedora-visitor-signup-load-test",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "check": "node check.cjs"
+  },
+  "dependencies": {
+    "pg": "^8.16.3",
+    "playwright": "1.64.0",
+    "web-vitals": "6.2.3"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "yaml": "^2.9.1"
+  }
+}
