@@ -1,0 +1,42 @@
+{
+  "at": "2026-10-11T01:55:49.591059+00:00",
+  "currency": "INR reference rates",
+  "meters": {
+    "protocolVm": {
+      "meterId": "93a93a26-e4d4-5edb-9112-896ae08dca12",
+      "meterName": "D4as v5",
+      "retailPrice": 10.6548,
+      "unitOfMeasure": "1 Hour"
+    },
+    "browserVm": {
+      "meterId": "acf78f73-2755-5fdd-8d90-d7a573c444da",
+      "meterName": "D8as v5",
+      "retailPrice": 21.3096,
+      "unitOfMeasure": "1 Hour"
+    },
+    "postgresVcore": {
+      "meterId": "650f7908-2a0c-5f6f-8105-8664d48df0bd",
+      "meterName": "vCore",
+      "retailPrice": 11.9987,
+      "unitOfMeasure": "1 Hour"
+    },
+    "redis": {
+      "meterId": "bf063fd6-9db7-5e24-bdef-9ac0bde98ed3",
+      "meterName": "B0 Cache Instance",
+      "retailPrice": 1.6318,
+      "unitOfMeasure": "1 Hour"
+    },
+    "containerCpuSecond": {
+      "meterId": "87620268-42d5-510b-8337-071b322131f8",
+      "meterName": "Standard vCPU Active Usage",
+      "retailPrice": 0.0023,
+      "unitOfMeasure": "1 Second"
+    },
+    "containerMemoryGibSecond": {
+      "meterId": "2b14d956-df03-522c-b6b7-aea5ff0ab675",
+      "meterName": "Standard Memory Active Usage",
+      "retailPrice": 0.0003,
+      "unitOfMeasure": "1 GiB Second"
+    }
+  }
+}

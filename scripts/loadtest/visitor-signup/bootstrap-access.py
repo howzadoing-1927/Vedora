@@ -33,7 +33,9 @@ def apply(plan):
         if data('resource','list','--resource-group',group): raise RuntimeError('Bootstrap requires an empty owned test group')
     else:
         az('group','create','--name',group,'--location','centralindia','--tags','purpose=visitor-signup-load-test','runId='+run_id,'expiresAt='+plan['expiresAt'])
-    az('role','assignment','create','--assignee-object-id',principal,'--assignee-principal-type','ServicePrincipal','--role',CONTRIBUTOR,'--scope',plan['scope'])
+    current=data('role','assignment','list','--scope',plan['scope'])
+    if not any(v.get('principalId')==principal and v.get('roleDefinitionName')=='Contributor' and v['scope'].lower()==plan['scope'].lower() for v in current):
+        az('role','assignment','create','--assignee-object-id',principal,'--assignee-principal-type','ServicePrincipal','--role',CONTRIBUTOR,'--scope',plan['scope'])
     print('Temporary test-group access applied. Use this run identifier in the approved test CI: '+run_id)
 
 if __name__=='__main__':

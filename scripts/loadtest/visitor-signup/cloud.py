@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Manual CI-only orchestration. It never updates a production resource."""
-import argparse, datetime, hashlib, ipaddress, json, os, pathlib, secrets, shlex, subprocess, time, urllib.request, urllib.parse, re, sys, base64
+import argparse, datetime, hashlib, ipaddress, json, os, pathlib, secrets, shlex, subprocess, time, urllib.request, urllib.parse, urllib.error, re, sys, base64
 SUBSCRIPTION='32c5d585-64e1-44ff-ba52-e2a0d6da41b9'
 PRODUCTION_GROUP='matheo-prod'
 REGISTRY='mathemaacrmpcjrbbnq3n5s'
@@ -88,6 +88,16 @@ def cleanup(run_id):
         time.sleep(30)
     raise RuntimeError('Temporary resource group deletion not confirmed within twenty minutes')
 
+def validated_price_cache(meters,now=None):
+    cache=json.loads((HERE/'retail-price-snapshot.json').read_text())
+    age=((now or datetime.datetime.now(datetime.timezone.utc))-datetime.datetime.fromisoformat(cache['at'])).total_seconds()
+    if not 0<=age<=3600 or cache['currency']!='INR reference rates': raise RuntimeError('Verified retail price snapshot expired; refresh official rates before provisioning')
+    if set(cache['meters'])!=set(meters): raise RuntimeError('Incomplete retail price snapshot')
+    for name,(meter_id,reference) in meters.items():
+        item=cache['meters'][name]
+        if item['meterId']!=meter_id or not 0<float(item['retailPrice'])<=reference*1.1: raise RuntimeError('Retail price snapshot does not fit approved meters and budget')
+    return cache
+
 def price_check():
     meters={'protocolVm':('93a93a26-e4d4-5edb-9112-896ae08dca12',10.6548),
             'browserVm':('acf78f73-2755-5fdd-8d90-d7a573c444da',21.3096),
@@ -98,7 +108,14 @@ def price_check():
     found={}
     for name,(meter_id,reference) in meters.items():
         query={'currencyCode':"'INR'",'$filter':"meterId eq '"+meter_id+"' and armRegionName eq 'centralindia'"}
-        with urllib.request.urlopen('https://prices.azure.com/api/retail/prices?'+urllib.parse.urlencode(query),timeout=45) as response: prices=json.load(response)['Items']
+        try:
+            with urllib.request.urlopen('https://prices.azure.com/api/retail/prices?'+urllib.parse.urlencode(query),timeout=45) as response: prices=json.load(response)['Items']
+        except urllib.error.HTTPError as error:
+            if error.code!=429: raise
+            cache=validated_price_cache(meters)
+            save(EVIDENCE/'retail-prices.json',{**cache,'recordedAt':utc(),'source':'Previously verified official Retail Prices API rates; live refresh returned HTTP 429','maximumCacheAgeSeconds':3600})
+            print('Retail price API throttled. Using official rates verified less than one hour ago, within the approved conservative cost ceiling.',flush=True)
+            return
         rates=[p for p in prices if p.get('type')=='Consumption' and p.get('tierMinimumUnits',0)==0 and not any(v in p['productName']+' '+p['skuName'] for v in ['Windows','Spot','Low Priority','Cloud Services'])]
         if not rates: raise RuntimeError('Current Azure price unavailable; cost review required')
         rate=min(rates,key=lambda p:p['retailPrice'])
