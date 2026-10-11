@@ -337,12 +337,70 @@ export class PyqRepository {
     await this.ensureSolutionTable();
     await this.db.query(
       `
-      INSERT INTO pyq_question_solutions (question_id, solution_md, final_answer, key_idea, edited)
-      VALUES ($1, $2, $3, $4, false)
+      INSERT INTO pyq_question_solutions (question_id, solution_md, final_answer, key_idea, concepts, edited)
+      VALUES ($1, $2, $3, $4, $5::jsonb, false)
       ON CONFLICT (question_id) DO NOTHING
       `,
-      [questionId, pgText(solution.solution), pgText(solution.finalAnswer), pgText(solution.keyIdea)],
+      [
+        questionId,
+        pgText(solution.solution),
+        pgText(solution.finalAnswer),
+        pgText(solution.keyIdea),
+        JSON.stringify(storedConceptPayload(solution.concepts)),
+      ],
     );
+  }
+
+  /** Overwrite an unedited generated solution, including concept tags. */
+  async replaceGeneratedSolution(questionId: string, solution: PyqStoredSolution): Promise<boolean> {
+    await this.ensureSolutionTable();
+    const concepts = JSON.stringify(storedConceptPayload(solution.concepts));
+    const updated = await this.db.query<{ question_id: string }>(
+      `
+      UPDATE pyq_question_solutions
+      SET solution_md = $2,
+          final_answer = $3,
+          key_idea = $4,
+          concepts = $5::jsonb,
+          edited = false,
+          updated_at = now()
+      WHERE question_id = $1
+        AND edited = false
+      RETURNING question_id
+      `,
+      [
+        questionId,
+        pgText(solution.solution),
+        pgText(solution.finalAnswer),
+        pgText(solution.keyIdea),
+        concepts,
+      ],
+    );
+    if (updated.length) return true;
+    await this.db.query(
+      `
+      INSERT INTO pyq_question_solutions (question_id, solution_md, final_answer, key_idea, concepts, edited)
+      VALUES ($1, $2, $3, $4, $5::jsonb, false)
+      ON CONFLICT (question_id) DO NOTHING
+      `,
+      [
+        questionId,
+        pgText(solution.solution),
+        pgText(solution.finalAnswer),
+        pgText(solution.keyIdea),
+        concepts,
+      ],
+    );
+    const inserted = await this.db.query<{ question_id: string }>(
+      `
+      SELECT question_id
+      FROM pyq_question_solutions
+      WHERE question_id = $1
+        AND edited = false
+      `,
+      [questionId],
+    );
+    return inserted.length > 0;
   }
 
   async saveConceptTags(
@@ -350,12 +408,7 @@ export class PyqRepository {
     input: { solution: string; concepts: PyqStoredConcept[] },
   ): Promise<boolean> {
     await this.ensureSolutionTable();
-    const concepts = input.concepts
-      .map((concept) => ({
-        name: concept.name.trim().slice(0, 120),
-        whyUsed: concept.whyUsed.trim().slice(0, 400),
-      }))
-      .filter((concept) => concept.name);
+    const concepts = storedConceptPayload(input.concepts);
     if (concepts.length < 2 || !input.solution.trim()) return false;
     const rows = await this.db.query<{ question_id: string }>(
       `
@@ -584,6 +637,15 @@ function tree(rows: QuestionRow[], assets: Map<string, PyqAsset[]>): PyqQuestion
   };
   sortNodes(roots);
   return roots;
+}
+
+function storedConceptPayload(concepts?: PyqStoredConcept[]): PyqStoredConcept[] {
+  return (concepts ?? [])
+    .map((concept) => ({
+      name: concept.name.trim().slice(0, 120),
+      whyUsed: concept.whyUsed.trim().slice(0, 400),
+    }))
+    .filter((concept) => concept.name);
 }
 
 function storedConcepts(value: unknown): PyqStoredConcept[] {

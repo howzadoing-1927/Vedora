@@ -284,14 +284,14 @@ export class PyqGradingService {
       : [];
     const loaded = await this.pyq.questionsForGrading(
       attempt.classLevel,
-      attempt.source === 'custom' ? 'custom' : 'paper',
+      attempt.source === 'custom' || attempt.source === 'demo' ? 'custom' : 'paper',
       attempt.paperId,
       ids,
     );
     if (!loaded) return report;
     const setup = buildPyqGradingSetup(loaded.questions, {
       classLevel: Number(attempt.classLevel) || 12,
-      renumber: attempt.source === 'custom',
+      renumber: attempt.source === 'custom' || attempt.source === 'demo',
     });
     const byNumber = new Map(setup.questions.map((question) => [question.questionNumber, question.solution]));
     return {
