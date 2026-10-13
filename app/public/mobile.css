@@ -1,13 +1,10 @@
 /* Phone and tablet refinements. The desktop styles remain in their original files. */
-.nav-trial-mobile{display:none}
 
 @media(max-width:900px){
   html{scroll-padding-top:90px}
   .nav-wrap{height:74px;gap:12px}
   .nav-actions{gap:8px;flex-shrink:0}
   .nav-actions>.button{min-height:44px;font-size:.8125rem;padding:10px 12px}
-  .nav-trial-desktop{display:none}
-  .nav-trial-mobile{display:inline}
   .menu-toggle{width:44px;height:44px;flex:0 0 44px;padding:11px}
   .mobile-nav{max-height:calc(100svh - 74px);overflow-y:auto;padding:8px 24px 16px}
   .mobile-nav a{min-height:44px;padding:10px 0;display:flex;align-items:center}
@@ -18,6 +15,7 @@
   .board-session{font-size:1rem;line-height:1.6}
   .hero-copy{max-width:650px}
   .hero-actions{flex-direction:row;align-items:center;gap:14px 20px}
+  .hero-cta .hero-actions{flex-direction:column;align-items:stretch;gap:10px}
   .hero-actions .text-link{min-height:44px}
   .demo-outer{max-width:650px;width:100%;padding:16px 14px;scroll-margin-top:0}
   .demo-label{display:inline;font-size:.6875rem}
@@ -77,6 +75,7 @@
   .hero-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
   .hero-actions>.button{width:100%;min-height:50px}
   .hero-actions>.text-link{justify-content:center}
+  .hero-cta .hero-actions>.text-link{justify-content:flex-start}
   .hero-meta{font-size:.875rem}
   .demo-caption{font-size:.6875rem;letter-spacing:.035em;line-height:1.6;align-items:flex-start}
   .hero-benefit-controls button>span:nth-child(2){min-width:0}

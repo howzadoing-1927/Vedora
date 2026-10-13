@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fbf9f6">
   <title>Vedora — Prepare for your CBSE boards · 2026–27</title>
-  <meta name="description" content="Find PYQs, get feedback on your handwritten work, understand concepts and take a useful next step with Vedora. Welcoming Classes 6–12; currently focused on CBSE Class 10 and 12 Maths. Try it free for 7 days.">
+  <meta name="description" content="Find PYQs, get feedback on your handwritten work, understand concepts and take a useful next step with Vedora. Welcoming Classes 6–12; currently focused on CBSE Class 10 and 12 Maths. Start practising with real CBSE board questions.">
   <meta property="og:title" content="Vedora — Prepare for your CBSE boards · 2026–27">
   <meta property="og:description" content="Your work is the starting point. Feedback, explanations and practice to help you move forward. For school learners, with a current focus on CBSE Class 10 and 12 Maths.">
   <meta property="og:type" content="website">
   <link rel="icon" type="image/svg+xml" href="./vedora-logo.svg">
   <link rel="stylesheet" href="./fonts.css">
-  <link rel="stylesheet" href="./styles.css?v=brown-cream-2">
+  <link rel="stylesheet" href="./styles.css?v=practise-cta-1">
   <link rel="stylesheet" href="./schools-invitation.css?v=brown-cream-2">
   <link rel="stylesheet" href="./schools-entry.css?v=brown-cream-2">
   <link rel="stylesheet" href="./journey-walkthrough.css?v=brown-cream-2">
@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="./vendor/katex/katex.min.css">
   <link rel="stylesheet" href="./product-grading-preview.css">
   <link rel="stylesheet" href="./board-practice.css?v=brown-cream-2">
-  <link rel="stylesheet" href="./mobile.css?v=brown-cream-2">
+  <link rel="stylesheet" href="./mobile.css?v=practise-cta-1">
   <script src="./grading-preview-data.js?v=class12-real-1" defer></script>
   <script src="./app.js?v=brown-cream-2" defer></script>
   <script src="./board-practice-data.js?v=class10-sheet-1" defer></script>
@@ -34,7 +34,7 @@
     <div class="container nav-wrap">
       <a class="brand" href="#" aria-label="Vedora home"><img src="./vedora-logo.svg" width="36" height="32" alt=""><span>vedora<span class="brand-period">.</span></span></a>
       <nav class="desktop-nav" aria-label="Main navigation"><a href="#experience">How it works</a><a href="#your-next-step">Try questions</a><a href="#questions">Questions?</a><a class="schools-nav-link" href="./schools/">Teachers &amp; Schools<svg class="school-entry-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></nav>
-      <div class="nav-actions"><a class="signin" href="/login">Sign in</a><a class="button button-dark button-small" href="/register" aria-label="Start your seven-day free trial"><span class="nav-trial-desktop">Start 7-day free trial</span><span class="nav-trial-mobile">Try free for 7 days</span></a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open navigation"><span></span><span></span></button></div>
+      <div class="nav-actions"><a class="signin" href="/login">Sign in</a><a class="button button-dark button-small" href="/register">Start Practising</a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open navigation"><span></span><span></span></button></div>
     </div>
     <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation" hidden><a href="#experience">How it works</a><a href="#your-next-step">Try questions</a><a href="#questions">Questions?</a><a class="schools-nav-link" href="./schools/">Teachers &amp; Schools<svg class="school-entry-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></nav>
   </header>
@@ -48,7 +48,10 @@
           <li><button type="button" data-demo-link="practise" aria-pressed="false" aria-controls="demo-panel"><span class="promise-number" aria-hidden="true">02</span><span><strong>Know what to work on next.</strong><small>Learn the idea. Try it again.</small></span><span class="benefit-arrow" aria-hidden="true">↗</span></button></li>
           <li><button type="button" data-demo-link="progress" aria-pressed="false" aria-controls="demo-panel"><span class="promise-number" aria-hidden="true">03</span><span><strong>See how you're progressing.</strong><small>Notice what changes in your working.</small></span><span class="benefit-arrow" aria-hidden="true">↗</span></button></li>
         </ul>
-        <div class="hero-actions"><a class="button button-dark" href="/register">Start my 7-day free trial</a><a class="text-link" href="#walkthrough"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/><path d="m10 8 6 4-6 4V8Z" fill="currentColor"/></svg>See it in action</a></div>
+        <div class="hero-cta">
+          <p class="hero-description">Try real CBSE board questions, understand your mistakes, and discover what to work on next.</p>
+          <div class="hero-actions"><a class="button button-dark" href="/register">Start Practising <span aria-hidden="true">→</span></a><a class="text-link" href="#experience">See how it works</a></div>
+        </div>
         <p class="hero-meta">Our focus right now: <strong>CBSE Class 10 & 12 Maths</strong></p>
       </div>
       <div class="demo-outer" id="walkthrough">
@@ -135,10 +138,10 @@
         </div>
         <div class="next-practice-followup">
           <ol class="next-practice-steps"><li><span>01</span>Attempt it. Show your working.</li><li><span>02</span>Stuck? Open a hint.</li><li><span>03</span>Upload your answer to Vedora. Get feedback on every step.</li></ol>
-          <a class="practice-feedback-invite" href="/register"><strong>Solved it? Get feedback.</strong><span class="practice-feedback-copy">See the steps you got right and what to improve.</span><span class="practice-feedback-action">Try Vedora free for 7 days <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+          <a class="practice-feedback-invite" href="/register"><strong>Solved it? Get feedback.</strong><span class="practice-feedback-copy">See the steps you got right and what to improve.</span><span class="practice-feedback-action">Start practising <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
         </div>
       </div>
-      <div class="focus-note" id="current-focus"><div><span class="eyebrow">OUR FOCUS RIGHT NOW</span><h3>CBSE Class 10 & 12 boards.<br>Starting with Maths.</h3></div><div><p>Vedora welcomes school learners from Classes 6–12. We’re concentrating our current work on board preparation, while building towards support across subjects and stages of school.</p><a class="text-link" href="/register">Try Vedora for 7 days</a></div></div>
+      <div class="focus-note" id="current-focus"><div><span class="eyebrow">OUR FOCUS RIGHT NOW</span><h3>CBSE Class 10 & 12 boards.<br>Starting with Maths.</h3></div><div><p>Vedora welcomes school learners from Classes 6–12. We’re concentrating our current work on board preparation, while building towards support across subjects and stages of school.</p><a class="text-link" href="/register">Start practising</a></div></div>
     </section>
 
     <section class="section container faq-section" id="questions" aria-labelledby="faq-title">
