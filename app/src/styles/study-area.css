@@ -166,6 +166,41 @@
   margin: 0;
 }
 
+.edvera-main-app .study-pyq-units {
+  display: grid;
+  gap: 22px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.edvera-main-app .study-pyq-unit__header {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.edvera-main-app .study-pyq-unit__header h2 {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.edvera-main-app .study-pyq-unit__header p {
+  color: #9a3412;
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.edvera-main-app .study-card p.study-card__unit {
+  color: #64748b;
+  font-size: 13px;
+  margin-top: 2px;
+}
+
 .edvera-main-app .study-area__cards {
   display: grid;
   gap: 12px;

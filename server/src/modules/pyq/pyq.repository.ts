@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PyqDbProvider } from './pyq-db.provider';
 import { writePyqAnswerFile, type PyqAnswerLine } from './pyq-answer-file';
+import { cbseUnitForChapter } from './cbse-unit-weightage';
 
 export type PyqPaperRow = {
   id: string;
@@ -133,7 +134,7 @@ export class PyqRepository {
 
   async listChapters(classLevel: string) {
     if (!classLevel || !this.db.isEnabled()) return [];
-    return this.db.query<{ id: string; chapterNumber: number; title: string }>(
+    const rows = await this.db.query<{ id: string; chapterNumber: number | null; title: string }>(
       `
       SELECT c.id, c.chapter_number AS "chapterNumber", c.chapter_name AS title
       FROM pyq_chapters c
@@ -152,6 +153,10 @@ export class PyqRepository {
       `,
       [classLevel],
     );
+    return rows.map((row) => {
+      const unit = cbseUnitForChapter(classLevel, row.chapterNumber, row.title);
+      return unit ? { ...row, unit } : row;
+    });
   }
 
   async questionsForChapter(classLevel: string, chapterId: string): Promise<PyqQuestionNode[]> {

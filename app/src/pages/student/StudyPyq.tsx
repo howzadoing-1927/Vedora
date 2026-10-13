@@ -42,7 +42,8 @@ type PyqQuestion = {
   children: PyqQuestion[];
 };
 
-type PyqChapter = { id: string; chapterNumber: number | null; title: string };
+type PyqChapterUnit = { roman: string; name: string; marks: number; totalMarks: number };
+type PyqChapter = { id: string; chapterNumber: number | null; title: string; unit?: PyqChapterUnit };
 type PyqPaperDetail = { id: string; title: string; questions: PyqQuestion[] };
 
 const BASKET_KEY = 'vedora.study.pyq.basket';
@@ -172,7 +173,10 @@ export function StudyPyqHome() {
         </button>
       </div>
       {mode === 'chapters' ? (
-        <p className="study-area__hint">Choose a chapter, select questions, then preview your paper before you attempt it.</p>
+        <p className="study-area__hint">
+          Chapters are grouped by CBSE board units. The marks are theory weightage out of 80. Choose a chapter, select
+          questions, then preview your paper.
+        </p>
       ) : null}
       {mode === 'sets' ? (
         <SetList classLevel={classLevel} papers={papers.data} loading={papers.isLoading} failed={papers.isError} />
@@ -234,6 +238,31 @@ function SetList({
       ))}
     </div>
   );
+}
+
+const UNIT_ORDER: Record<string, number> = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7 };
+
+function groupChaptersByUnit(chapters: PyqChapter[]) {
+  const groups = new Map<string, { unit: PyqChapterUnit | null; chapters: PyqChapter[] }>();
+  for (const chapter of chapters) {
+    const key = chapter.unit?.roman ?? 'other';
+    const group = groups.get(key);
+    if (group) {
+      group.chapters.push(chapter);
+      continue;
+    }
+    groups.set(key, { unit: chapter.unit ?? null, chapters: [chapter] });
+  }
+  return [...groups.values()].sort((left, right) => {
+    const a = left.unit ? UNIT_ORDER[left.unit.roman] ?? 98 : 99;
+    const b = right.unit ? UNIT_ORDER[right.unit.roman] ?? 98 : 99;
+    return a - b;
+  });
+}
+
+function chapterUnitLine(unit?: PyqChapterUnit | null) {
+  if (!unit) return null;
+  return `Unit ${unit.roman} · ${unit.marks} marks`;
 }
 
 function ChapterPicker({
@@ -311,17 +340,34 @@ function ChapterPicker({
         {!loading && !failed && !(chapters ?? []).length ? (
           <p className="study-area__empty">No chapters for this class yet.</p>
         ) : null}
-        <div className="study-area__cards">
-          {(chapters ?? []).map((chapter) => (
-            <button className="study-card" key={chapter.id} onClick={() => setChapterId(chapter.id)} type="button">
-              <h2>
-                {chapter.chapterNumber ? `${chapter.chapterNumber}. ` : ''}
-                {chapter.title}
-              </h2>
-              <p>Select questions</p>
-            </button>
+        {!loading && !failed && (chapters ?? []).length ? (
+        <div className="study-pyq-units">
+          {groupChaptersByUnit(chapters ?? []).map((group) => (
+            <section className="study-pyq-unit" key={group.unit?.roman ?? 'other'}>
+              <header className="study-pyq-unit__header">
+                <h2>{group.unit ? `Unit ${group.unit.roman} · ${group.unit.name}` : 'Other'}</h2>
+                {group.unit ? (
+                  <p>
+                    {group.unit.marks} marks of {group.unit.totalMarks}
+                  </p>
+                ) : null}
+              </header>
+              <div className="study-area__cards">
+                {group.chapters.map((chapter) => (
+                  <button className="study-card" key={chapter.id} onClick={() => setChapterId(chapter.id)} type="button">
+                    <h2>
+                      {chapter.chapterNumber ? `${chapter.chapterNumber}. ` : ''}
+                      {chapter.title}
+                    </h2>
+                    <p>Select questions</p>
+                    {chapter.unit ? <p className="study-card__unit">{chapterUnitLine(chapter.unit)}</p> : null}
+                  </button>
+                ))}
+              </div>
+            </section>
           ))}
         </div>
+        ) : null}
         {previewBar}
       </>
     );
@@ -334,10 +380,18 @@ function ChapterPicker({
         <span>All chapters</span>
       </button>
       {openChapter ? (
-        <h2>
-          {openChapter.chapterNumber ? `${openChapter.chapterNumber}. ` : ''}
-          {openChapter.title}
-        </h2>
+        <>
+          <h2>
+            {openChapter.chapterNumber ? `${openChapter.chapterNumber}. ` : ''}
+            {openChapter.title}
+          </h2>
+          {openChapter.unit ? (
+            <p className="study-area__hint">
+              Unit {openChapter.unit.roman} · {openChapter.unit.name} · {openChapter.unit.marks} marks of{' '}
+              {openChapter.unit.totalMarks}
+            </p>
+          ) : null}
+        </>
       ) : null}
       <p className="study-area__hint">Tick the questions you want in your paper.</p>
       {questions.isLoading ? <p className="study-area__empty">Loading questions…</p> : null}
