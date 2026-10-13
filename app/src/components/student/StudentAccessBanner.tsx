@@ -1,16 +1,8 @@
-import { formatTrialCountdown, useStudentAccess } from '../../lib/student-access';
+import { useStudentAccess } from '../../lib/student-access';
 import './student-access.css';
 
 export function StudentAccessBanner() {
-  const { readOnly, showTrialDate, trialEndsAt } = useStudentAccess();
-
-  if (showTrialDate && trialEndsAt) {
-    return (
-      <p className="student-access-note" role="status">
-        {formatTrialCountdown(trialEndsAt)}
-      </p>
-    );
-  }
+  const { readOnly } = useStudentAccess();
 
   if (readOnly) {
     return (
