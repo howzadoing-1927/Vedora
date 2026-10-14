@@ -23,6 +23,7 @@ import { StudentSettingsScreen } from '../components/student/StudentSettingsScre
 import { StudentClassRoutes, StudentHomeEntry } from './student/StudentAppRoutes';
 import StudyRoutes from './student/StudyArea';
 import { StudentAwareScreen, StudentOnlyRedirect } from './student/StudentRouteGuards';
+import { WhatsAppSignupInvite } from '../components/student/WhatsAppCommunityInvite';
 import '../styles/student-shell.css';
 
 function StudentProfilePage() {
@@ -44,6 +45,7 @@ function StudentSettingsPage() {
 export default function MainAppPage() {
   return (
     <div className="edvera-main-app mathema-app">
+      <WhatsAppSignupInvite />
       <div className="mathema-viewport">
         <div className="mathema-workspace">
           <div className="mathema-stage">
