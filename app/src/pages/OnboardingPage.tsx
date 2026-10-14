@@ -33,6 +33,7 @@ import {
   type OnboardingGradeLevel,
   type StudentStream,
 } from '../lib/student-onboarding';
+import { markWhatsAppAfterSignup } from '../lib/whatsapp-community';
 import '../styles/auth.css';
 import '../styles/onboarding.css';
 
@@ -308,6 +309,9 @@ export default function OnboardingPage() {
       promoCode: code || undefined,
     });
     await completeOnboarding(nextRole, nextName, extras);
+    if (nextRole === 'STUDENT') {
+      markWhatsAppAfterSignup();
+    }
     track('onboarding.complete', { role: nextRole, language: flowLang });
     clearPendingDraft();
     clearSchoolOnboardingMode();
