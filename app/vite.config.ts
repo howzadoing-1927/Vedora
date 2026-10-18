@@ -32,6 +32,8 @@ function marketingHomepage(): Plugin {
         req.url = `/marketing.html${search}`;
       } else if (pathname === '/schools/') {
         req.url = `/schools/index.html${search}`;
+      } else if (pathname === '/curiosity-test' || pathname === '/curiosity-test/') {
+        req.url = `/curiosity-test/index.html${search}`;
       }
       next();
     });
@@ -71,6 +73,7 @@ export default defineConfig(({ mode }) => {
           'vendor/**',
           'fonts/**',
           'schools/**',
+          'curiosity-test/**',
           'reports/**',
           'app.js',
           'board-practice.js',
@@ -92,7 +95,7 @@ export default defineConfig(({ mode }) => {
         ],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/schools(?:\/|$)/, /^\/reports(?:\/|$)/],
+        navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/schools(?:\/|$)/, /^\/reports(?:\/|$)/, /^\/curiosity-test(?:\/|$)/],
         navigationPreload: true,
         runtimeCaching: [
           {
