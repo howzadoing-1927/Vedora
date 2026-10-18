@@ -8,6 +8,7 @@
       "/fonts/*",
       "/vendor/*",
       "/schools/*",
+      "/curiosity-test/*",
       "/reports/*",
       "*.{css,js,mjs,svg,png,gif,jpg,jpeg,webp,ico,woff,woff2,ttf,otf,map,json,txt,xml,pdf,html}"
     ]
@@ -20,6 +21,10 @@
     {
       "route": "/schools",
       "rewrite": "/schools/index.html"
+    },
+    {
+      "route": "/curiosity-test",
+      "rewrite": "/curiosity-test/index.html"
     },
     {
       "route": "/index.html",

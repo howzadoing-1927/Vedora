@@ -298,10 +298,39 @@ export default function App() {
           <Route path="/learn/:code" element={<Navigate to="/app" replace />} />
           <Route path="/settings" element={<Navigate to="/app/me/settings" replace />} />
           <Route path="/app-legacy" element={<Navigate to="/app" replace />} />
+          <Route path="/curiosity-test/*" element={<PublicStaticPage href="/curiosity-test/" />} />
           <Route path="*" element={<Navigate to="/app" replace />} />
         </Routes>
       </Suspense>
       <ToastHost />
+    </div>
+  );
+}
+
+/**
+ * Public static pages (e.g. /curiosity-test) are served by the host, not the SPA. If an older
+ * service worker still answers the navigation with the SPA shell, refresh the worker and reload
+ * once so the visitor lands on the static page instead of the login wall.
+ */
+function PublicStaticPage({ href }: { href: string }) {
+  useEffect(() => {
+    const key = `vedora-static-reload:${href}`;
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+    const go = () => window.location.replace(href);
+    const sw = navigator.serviceWorker;
+    if (!sw) {
+      go();
+      return;
+    }
+    sw.getRegistration()
+      .then((reg) => reg?.update())
+      .catch(() => undefined)
+      .finally(go);
+  }, [href]);
+  return (
+    <div style={{ padding: 24, textAlign: 'center' }}>
+      <a href={href}>Open the page</a>
     </div>
   );
 }
