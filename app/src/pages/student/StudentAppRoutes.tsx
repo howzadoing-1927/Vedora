@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Navigate, Route, Routes } from 'react-router-dom';
-import { fetchMe, fetchStudentClasses } from '../../lib/queries';
-import { individualStudyPath } from '../../lib/student-onboarding';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { fetchMe } from '../../lib/queries';
 import { HomeScreen } from '../../components/main/HomeScreen';
 import ClassHubPage from './ClassHubPage';
 import ClassDashboardPage from './ClassDashboardPage';
@@ -10,29 +9,20 @@ import ClassHomeworkAttemptPage from './ClassHomeworkAttemptPage';
 import ClassResultsPage from './ClassResultsPage';
 import { StudentLearningReflectionPage } from '../../components/student/StudentLearningReflectionPage';
 import { ClassLibraryPage } from './ClassToolPages';
+import { VEDORA_CLASSROOM_ID } from '../../lib/student-onboarding';
+import VedoraClassroomPage from './VedoraClassroomPage';
 
 function StudentHomeEntry() {
   const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
-  const isStudent = me.data?.role === 'STUDENT' && !me.data.adminConsoleAccess;
-  const classes = useQuery({
-    queryKey: ['student-classes'],
-    queryFn: fetchStudentClasses,
-    enabled: isStudent,
-  });
-  if (me.isLoading || (isStudent && classes.isLoading)) {
-    return <div className="student-class-page">Loading…</div>;
-  }
+  if (me.isLoading) return <div className="student-class-page">Loading…</div>;
   if (me.data?.adminConsoleAccess) return <Navigate to="/app/admin/review" replace />;
-  if (me.data?.role === 'STUDENT') {
-    if (!classes.data?.length) {
-      return <Navigate to={individualStudyPath(me.data.gradeLevel)} replace />;
-    }
-    return <ClassHubPage />;
-  }
+  if (me.data?.role === 'STUDENT') return <ClassHubPage />;
   return <HomeScreen />;
 }
 
 export function StudentClassRoutes() {
+  const { classId = '' } = useParams();
+  if (classId === VEDORA_CLASSROOM_ID) return <VedoraClassroomPage />;
   return (
     <Routes>
       <Route index element={<ClassDashboardPage />} />

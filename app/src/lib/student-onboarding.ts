@@ -34,6 +34,30 @@ export function needsSeniorStream(gradeLevel: OnboardingGradeLevel | '' | null |
   return gradeLevel === 'CLASS_11' || gradeLevel === 'CLASS_12';
 }
 
+/** Reserved class-list id for the Vedora classroom. Not a teacher class. */
+export const VEDORA_CLASSROOM_ID = 'vedora';
+
+export function classNumberFromGrade(gradeLevel?: string | null): string {
+  const match = gradeLevel?.match(/(\d{1,2})/);
+  return match ? String(Number(match[1])) : '';
+}
+
+export function vedoraClassroomTitle(gradeLevel?: string | null): string {
+  const classLevel = classNumberFromGrade(gradeLevel);
+  return classLevel ? `Vedora classroom — Class ${classLevel}` : 'Vedora classroom';
+}
+
+/** Study page opened from the Vedora classroom. Class 10 and 12 have papers; other classes see the coming-soon page. */
+export function vedoraPracticePath(
+  gradeLevel: string | null | undefined,
+  section: 'pyqs' | 'personalized',
+): string {
+  const classLevel = classNumberFromGrade(gradeLevel);
+  if (classLevel === '10' || classLevel === '12') return `/app/study/${classLevel}/maths/${section}`;
+  if (classLevel) return `/app/study/${classLevel}`;
+  return '/app/study';
+}
+
 /** Individual study account for the class chosen at signup. */
 export function individualStudyPath(gradeLevel?: string | null): string {
   const match = gradeLevel?.match(/(\d{1,2})/);

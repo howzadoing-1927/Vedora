@@ -5,7 +5,7 @@ import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } fr
 import { AppScaffold } from '../../components/main/AppScaffold';
 import { StudyBackButton, StudyIdentityHeader } from '../../components/student/StudyChrome';
 import { fetchMe } from '../../lib/queries';
-import { individualStudyPath } from '../../lib/student-onboarding';
+import { individualStudyPath, VEDORA_CLASSROOM_ID } from '../../lib/student-onboarding';
 import { studyClassLevel, StudyPyqAttemptPage, StudyPyqDemoPage, StudyPyqHome, StudyPyqPaperPage, StudyPyqPreviewPage, StudyPyqReportPage } from './StudyPyq';
 import '../../styles/study-area.css';
 
@@ -107,9 +107,9 @@ function StudyComingSoonPage() {
     return <Navigate to="/app" replace />;
   }
   return (
-    <StudyHome eyebrow={`Class ${number}`} title="Your study account">
+    <StudyFrame backLabel="classroom" backTo={`/app/classes/${VEDORA_CLASSROOM_ID}`} eyebrow={`Class ${number}`} title="Your study account">
       <ComingSoonCard />
-    </StudyHome>
+    </StudyFrame>
   );
 }
 
@@ -150,7 +150,7 @@ function StudyMathsPage() {
 function StudyPersonalizedPage() {
   const classLevel = studyClassLevel(useParams().classLevel);
   return (
-    <StudyFrame backLabel="Maths" backTo={`/app/study/${classLevel}/maths`} title="Personalized practice">
+    <StudyFrame backLabel="classroom" backTo={`/app/classes/${VEDORA_CLASSROOM_ID}`} title="Personalized practice">
       <p>Practice questions based on your mistakes</p>
     </StudyFrame>
   );

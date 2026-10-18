@@ -1,8 +1,11 @@
-import { ChevronLeft, ClipboardList, Home, Library, Settings } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { ChevronLeft, ClipboardList, FileText, Home, Library, Settings, Sparkles } from 'lucide-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { cn } from '@/lib/utils';
+import { fetchMe } from '../../lib/queries';
+import { VEDORA_CLASSROOM_ID, vedoraPracticePath } from '../../lib/student-onboarding';
 
-type ClassTabId = 'dashboard' | 'homework' | 'library';
+type ClassTabId = 'dashboard' | 'homework' | 'library' | 'pyqs' | 'personalized';
 
 const classTabs: Array<{
   id: ClassTabId;
@@ -13,6 +16,17 @@ const classTabs: Array<{
   { id: 'dashboard', label: 'Dashboard', segment: '', icon: Home },
   { id: 'homework', label: 'Homework', segment: 'homework', icon: ClipboardList },
   { id: 'library', label: 'Library', segment: 'notes', icon: Library },
+];
+
+const vedoraTabs: Array<{
+  id: ClassTabId;
+  label: string;
+  section?: 'pyqs' | 'personalized';
+  icon: typeof Home;
+}> = [
+  { id: 'dashboard', label: 'Dashboard', icon: Home },
+  { id: 'pyqs', label: 'Previous year questions', section: 'pyqs', icon: FileText },
+  { id: 'personalized', label: 'Personalized practice', section: 'personalized', icon: Sparkles },
 ];
 
 function resolveActiveTab(pathname: string, classId: string): ClassTabId {
@@ -27,13 +41,35 @@ export function ClassSidebar() {
   const navigate = useNavigate();
   const location = useLocation();
   const { classId = '' } = useParams();
-  const active = resolveActiveTab(location.pathname, classId);
+  const isVedora = classId === VEDORA_CLASSROOM_ID;
+  const me = useQuery({ queryKey: ['me'], queryFn: fetchMe, enabled: isVedora });
+  const active: ClassTabId = isVedora
+    ? 'dashboard'
+    : resolveActiveTab(location.pathname, classId);
   const isSettingsRoute = location.pathname.startsWith('/app/me');
 
-  const navigateToTab = (tab: typeof classTabs[number]) => {
-    const suffix = tab.segment ? `/${tab.segment}` : '';
-    navigate(`/app/classes/${classId}${suffix}`);
-  };
+  const items = isVedora
+    ? vedoraTabs.map((tab) => ({
+      id: tab.id,
+      label: tab.label,
+      icon: tab.icon,
+      onClick: () => {
+        if (!tab.section) {
+          navigate(`/app/classes/${VEDORA_CLASSROOM_ID}`);
+          return;
+        }
+        navigate(vedoraPracticePath(me.data?.gradeLevel, tab.section));
+      },
+    }))
+    : classTabs.map((tab) => ({
+      id: tab.id,
+      label: tab.label,
+      icon: tab.icon,
+      onClick: () => {
+        const suffix = tab.segment ? `/${tab.segment}` : '';
+        navigate(`/app/classes/${classId}${suffix}`);
+      },
+    }));
 
   return (
     <>
@@ -48,7 +84,7 @@ export function ClassSidebar() {
         </button>
 
         <div className="stitch-classic-rail__items">
-          {classTabs.map((tab) => {
+          {items.map((tab) => {
             const Icon = tab.icon;
             const isActive = tab.id === active && !isSettingsRoute;
 
@@ -56,7 +92,7 @@ export function ClassSidebar() {
               <button
                 key={tab.id}
                 className={cn('stitch-classic-rail__item', isActive && 'stitch-classic-rail__item--active')}
-                onClick={() => navigateToTab(tab)}
+                onClick={tab.onClick}
                 type="button"
               >
                 <span className="stitch-classic-rail__item-icon">
@@ -81,7 +117,7 @@ export function ClassSidebar() {
       </aside>
 
       <nav className="stitch-mobile-nav student-class-mobile-nav" aria-label="Class navigation">
-        {classTabs.map((tab) => {
+        {items.map((tab) => {
           const Icon = tab.icon;
           const isActive = tab.id === active && !isSettingsRoute;
 
@@ -89,7 +125,7 @@ export function ClassSidebar() {
             <button
               key={tab.id}
               className={cn('stitch-mobile-nav__item', isActive && 'stitch-mobile-nav__item--active')}
-              onClick={() => navigateToTab(tab)}
+              onClick={tab.onClick}
               type="button"
             >
               <div className="stitch-mobile-nav__icon">

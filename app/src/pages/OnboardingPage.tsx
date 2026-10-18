@@ -23,7 +23,6 @@ import { track } from '../lib/analytics';
 import type { Lang } from '../lib/i18n';
 import { captureSchoolOnboardingFromSearch, clearSchoolOnboardingMode } from '../lib/onboarding-mode';
 import {
-  individualStudyPath,
   needsSeniorStream,
   ONBOARDING_GRADE_LABELS,
   ONBOARDING_GRADE_LEVELS,
@@ -37,7 +36,7 @@ import { markWhatsAppAfterSignup } from '../lib/whatsapp-community';
 import '../styles/auth.css';
 import '../styles/onboarding.css';
 
-type StepKey = 'account' | 'verify' | 'profile' | 'role' | 'stream' | 'promo';
+type StepKey = 'account' | 'verify' | 'profile' | 'role' | 'stream';
 
 type OnboardingSession = {
   currentStep: string;
@@ -82,7 +81,6 @@ function loggedOutOnboardingStart(): {
   gradeLevel: OnboardingGradeLevel | '';
   schoolName: string;
   stream: StudentStream | '';
-  promoCode: string;
 } {
   const pending = loadPendingDraft();
   const identifier = pending.email ?? '';
@@ -98,7 +96,6 @@ function loggedOutOnboardingStart(): {
     gradeLevel: parseOnboardingGradeLevel(pending.gradeLevel),
     schoolName: pending.schoolName ?? '',
     stream: parseStudentStream(pending.stream),
-    promoCode: pending.promoCode ?? '',
   };
 }
 
@@ -120,7 +117,6 @@ export default function OnboardingPage() {
   const [gradeLevel, setGradeLevel] = useState<OnboardingGradeLevel | ''>(loggedOutStart?.gradeLevel ?? '');
   const [schoolName, setSchoolName] = useState(loggedOutStart?.schoolName ?? '');
   const [stream, setStream] = useState<StudentStream | ''>(loggedOutStart?.stream ?? '');
-  const [promoCode, setPromoCode] = useState(loggedOutStart?.promoCode ?? '');
   const flowLang = DEFAULT_ONBOARDING_LANG;
   const needsPassword = !user;
   const suppressSessionBootRef = useRef(false);
@@ -140,7 +136,6 @@ export default function OnboardingPage() {
       setGradeLevel(parseOnboardingGradeLevel(pending.gradeLevel));
       setSchoolName(pending.schoolName ?? '');
       setStream(parseStudentStream(pending.stream));
-      setPromoCode(pending.promoCode ?? '');
 
       if (!user) {
         if (pending.ticket) {
@@ -177,7 +172,6 @@ export default function OnboardingPage() {
       const mergedGrade = parseOnboardingGradeLevel(draft.gradeLevel ?? pending.gradeLevel);
       const mergedSchool = readDraftString(draft, pending.schoolName, 'schoolName');
       const mergedStream = parseStudentStream(draft.stream ?? pending.stream);
-      const mergedPromo = readDraftString(draft, pending.promoCode, 'promoCode');
       const mergedRole = draft.role === 'TEACHER' || draft.role === 'STUDENT'
         ? (draft.role as OnboardingRole)
         : normalizeRole(pending.role);
@@ -185,21 +179,18 @@ export default function OnboardingPage() {
       setGradeLevel(mergedGrade);
       setSchoolName(mergedSchool);
       setStream(mergedStream);
-      setPromoCode(mergedPromo);
       setRole(mergedRole);
 
       const profileComplete = !looksLikeMissingName(mergedName) && !!mergedGrade && !!mergedSchool.trim();
       const pickedRole = draft.role === 'STUDENT' || draft.role === 'TEACHER';
       if (!profileComplete) {
         setStep('profile');
-      } else if (schoolMode && (session?.currentStep === 'role' || !pickedRole)) {
+      } else if (!pickedRole || mergedRole === 'TEACHER') {
         setStep('role');
-      } else if ((schoolMode ? mergedRole : 'STUDENT') === 'STUDENT' && needsSeniorStream(mergedGrade) && !mergedStream) {
+      } else if (needsSeniorStream(mergedGrade)) {
         setStep('stream');
-      } else if (schoolMode && mergedRole === 'TEACHER') {
-        setStep('role');
       } else {
-        setStep('promo');
+        setStep('role');
       }
       setBooting(false);
     };
@@ -240,19 +231,12 @@ export default function OnboardingPage() {
       gradeLevel: gradeLevel || null,
       schoolName: schoolName.trim() || null,
       stream: stream || null,
-      promoCode: promoCode.trim() || null,
       language: flowLang,
-      ...(schoolMode ? {} : { role: 'STUDENT' as const }),
       ...extra,
     };
   }
 
-  async function completeOnboarding(
-    nextRole: OnboardingRole,
-    nextName: string,
-    extras?: { promoCode?: string | null },
-  ) {
-    const code = extras && 'promoCode' in extras ? (extras.promoCode ?? '') : promoCode.trim();
+  async function completeOnboarding(nextRole: OnboardingRole, nextName: string) {
     const payload: Record<string, unknown> = {
       name: nextName.trim(),
       role: nextRole,
@@ -262,7 +246,6 @@ export default function OnboardingPage() {
       payload.gradeLevel = gradeLevel;
       payload.schoolName = schoolName.trim();
       if (needsSeniorStream(gradeLevel) && stream) payload.stream = stream;
-      if (code) payload.promoCode = code;
     }
     try {
       await post('/onboarding/complete', payload);
@@ -277,7 +260,7 @@ export default function OnboardingPage() {
     });
   }
 
-  async function finishAndEnter(nextRole: OnboardingRole, extras?: { promoCode?: string | null }) {
+  async function finishAndEnter(nextRole: OnboardingRole) {
     const nextName = name.trim() || user?.name || '';
     if (!nextName) {
       setStep('profile');
@@ -297,7 +280,6 @@ export default function OnboardingPage() {
         throw new Error('Please pick your stream.');
       }
     }
-    const code = extras && 'promoCode' in extras ? (extras.promoCode ?? '') : promoCode.trim();
     track('onboarding.step.complete', { step, role: nextRole });
     savePendingDraft({
       role: nextRole,
@@ -306,9 +288,8 @@ export default function OnboardingPage() {
       gradeLevel: gradeLevel || undefined,
       schoolName: schoolName.trim() || undefined,
       stream: stream || undefined,
-      promoCode: code || undefined,
     });
-    await completeOnboarding(nextRole, nextName, extras);
+    await completeOnboarding(nextRole, nextName);
     if (nextRole === 'STUDENT') {
       markWhatsAppAfterSignup();
     }
@@ -321,10 +302,7 @@ export default function OnboardingPage() {
     if (access && refresh) {
       await establishSession(access, refresh);
     }
-    navigate(
-      nextRole === 'TEACHER' ? '/app/teacher' : individualStudyPath(gradeLevel),
-      { replace: true },
-    );
+    navigate(nextRole === 'TEACHER' ? '/app/teacher' : '/app', { replace: true });
   }
 
   const stepHero =
@@ -337,9 +315,7 @@ export default function OnboardingPage() {
         ? { title: 'Your details', subtitle: 'Tell us who you are at school.' }
         : step === 'stream'
           ? { title: 'Pick your stream', subtitle: 'This helps us show the right subjects.' }
-          : step === 'promo'
-            ? { title: 'Have a promo code?', subtitle: 'Optional — you can skip this.' }
-            : { title: 'How will you use Vedora?', subtitle: 'Choose the account type.' };
+          : { title: 'How will you use Vedora?', subtitle: 'Choose the account type.' };
 
   if (!ready || booting) return <AuthLoadingScreen />;
 
@@ -444,7 +420,7 @@ export default function OnboardingPage() {
               });
             }
 
-            const onward = schoolMode ? 'role' : needsSeniorStream(gradeLevel) ? 'stream' : 'promo';
+            const onward = 'role' as const;
             await persistSession({
               currentStep: onward,
               screensViewed: ['profile', onward],
@@ -473,13 +449,16 @@ export default function OnboardingPage() {
               await finishAndEnter('TEACHER');
               return;
             }
-            const onward = needsSeniorStream(gradeLevel) ? 'stream' : 'promo';
+            if (!needsSeniorStream(gradeLevel)) {
+              await finishAndEnter('STUDENT');
+              return;
+            }
             await persistSession({
-              currentStep: onward,
-              screensViewed: ['role', onward],
+              currentStep: 'stream',
+              screensViewed: ['role', 'stream'],
               draft: studentDraft({ role: 'STUDENT' }),
             });
-            setStep(onward);
+            setStep('stream');
           }}
         />
       )}
@@ -487,44 +466,17 @@ export default function OnboardingPage() {
       {step === 'stream' && (
         <StreamStep
           stream={stream}
-          onBack={() => setStep(schoolMode ? 'role' : 'profile')}
+          onBack={() => setStep('role')}
           onChange={setStream}
           onNext={async () => {
             if (!stream) throw new Error('Please pick your stream.');
-            savePendingDraft({ stream });
+            savePendingDraft({ stream, role: 'STUDENT' });
             await persistSession({
-              currentStep: 'promo',
-              screensViewed: ['stream', 'promo'],
-              draft: studentDraft({ stream }),
-            });
-            setStep('promo');
-          }}
-        />
-      )}
-
-      {step === 'promo' && (
-        <PromoStep
-          promoCode={promoCode}
-          onBack={() => setStep(needsSeniorStream(gradeLevel) ? 'stream' : schoolMode ? 'role' : 'profile')}
-          onChange={setPromoCode}
-          onContinue={async () => {
-            savePendingDraft({ promoCode: promoCode.trim() || undefined });
-            await persistSession({
-              currentStep: 'promo',
-              screensViewed: ['promo'],
-              draft: studentDraft(),
+              currentStep: 'stream',
+              screensViewed: ['stream'],
+              draft: studentDraft({ stream, role: 'STUDENT' }),
             });
             await finishAndEnter('STUDENT');
-          }}
-          onSkip={async () => {
-            setPromoCode('');
-            savePendingDraft({ promoCode: undefined });
-            await persistSession({
-              currentStep: 'promo',
-              screensViewed: ['promo'],
-              draft: studentDraft({ promoCode: null }),
-            });
-            await finishAndEnter('STUDENT', { promoCode: null });
           }}
         />
       )}
@@ -809,78 +761,6 @@ function StreamStep({
         </div>
         <VedoraError>{err}</VedoraError>
         <VedoraCta busy={busy}>{busy ? 'Saving…' : 'Continue'}</VedoraCta>
-      </VedoraForm>
-    </>
-  );
-}
-
-function PromoStep({
-  promoCode,
-  onChange,
-  onBack,
-  onContinue,
-  onSkip,
-}: {
-  promoCode: string;
-  onChange: (value: string) => void;
-  onBack: () => void;
-  onContinue: () => Promise<void>;
-  onSkip: () => Promise<void>;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-
-  return (
-    <>
-      <div className="vedora-gate__top">
-        <VedoraBrand />
-        <VedoraBackButton onClick={onBack} />
-        <VedoraHeading subtitle="Optional — you can skip this." title="Have a promo code?" />
-      </div>
-      <VedoraForm
-        onSubmit={async (event) => {
-          event.preventDefault();
-          setErr(null);
-          setBusy(true);
-          try {
-            await onContinue();
-          } catch (error: any) {
-            setErr(apiErrorMessage(error, 'Could not finish setup'));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <VedoraField label="Promo code">
-          <input
-            autoComplete="off"
-            onChange={(event) => onChange(event.target.value)}
-            placeholder="Enter code"
-            type="text"
-            value={promoCode}
-          />
-        </VedoraField>
-        <VedoraError>{err}</VedoraError>
-        <VedoraCta busy={busy}>{busy ? 'Saving…' : 'Continue'}</VedoraCta>
-        <VedoraCta
-          busy={busy}
-          className="vedora-gate__cta--ghost"
-          disabled={busy}
-          type="button"
-          onClick={async () => {
-            setErr(null);
-            setBusy(true);
-            try {
-              await onSkip();
-            } catch (error: any) {
-              setErr(apiErrorMessage(error, 'Could not finish setup'));
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          Skip
-        </VedoraCta>
       </VedoraForm>
     </>
   );

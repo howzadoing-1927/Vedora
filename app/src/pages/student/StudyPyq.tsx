@@ -9,6 +9,7 @@ import { get, patch, post } from '../../lib/api';
 import { expandTopLevelOr, formatPyqNumber, formatSelectedMarkCounts, groupPyqMarkBands, preparePyqStem, PYQ_MARK_BANDS, pyqBandHeading, withPaperNumber } from '../../lib/pyq-stem';
 import { AppScaffold } from '../../components/main/AppScaffold';
 import { StudyBackButton } from '../../components/student/StudyChrome';
+import { VEDORA_CLASSROOM_ID } from '../../lib/student-onboarding';
 
 type PyqPaper = {
   id: string;
@@ -162,7 +163,7 @@ export function StudyPyqHome() {
     retry: false,
   });
   return (
-    <Frame backLabel="Maths" backTo={studyBase(classLevel)} title={`Class ${classLevel} past papers`}>
+    <Frame backLabel="classroom" backTo={`/app/classes/${VEDORA_CLASSROOM_ID}`} title={`Class ${classLevel} past papers`}>
       {demo.data ? <DemoCard classLevel={classLevel} /> : null}
       <div className="study-toggle" role="tablist" aria-label="Past paper view">
         <button className={mode === 'sets' ? 'is-active' : ''} onClick={() => setMode('sets')} type="button">

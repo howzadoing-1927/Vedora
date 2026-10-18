@@ -4,12 +4,13 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { HubLayout } from '../../components/student/HubLayout';
 import { SupportCallStrip } from '../../components/support/SupportCallStrip';
+import { vedoraLogoUrl } from '../../lib/brandAssets';
 import { useStudentAccess } from '../../lib/student-access';
-import { fetchStudentClasses } from '../../lib/queries';
+import { fetchMe, fetchStudentClasses } from '../../lib/queries';
+import { VEDORA_CLASSROOM_ID, classNumberFromGrade } from '../../lib/student-onboarding';
 import { buildTeacherClassName, formatClassTeacherName, formatSubjectLabel } from '../../lib/teacherClassroom';
 
 function JoinClassModal({
@@ -94,10 +95,11 @@ export default function ClassHubPage() {
   const { readOnly } = useStudentAccess();
   const [joinCode, setJoinCode] = useState('');
   const [joinOpen, setJoinOpen] = useState(false);
+  const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
   const classes = useQuery({ queryKey: ['student-classes'], queryFn: fetchStudentClasses });
 
   const classRows = classes.data ?? [];
-  const hasClasses = classRows.length > 0;
+  const vedoraClassLevel = classNumberFromGrade(me.data?.gradeLevel);
 
   const handleJoinCode = () => {
     if (readOnly) return;
@@ -118,35 +120,34 @@ export default function ClassHubPage() {
           </div>
         ) : null}
 
-        {!classes.isLoading && !hasClasses ? (
-          <section className="student-class-hub student-class-hub--join-only">
-            <div className="student-class-hub__join">
-              <span className="student-class-hub__eyebrow">Join a class</span>
-              <h2>Join a class to start learning</h2>
-              <div className="student-class-hub__join-row">
-                <Input
-                  disabled={readOnly}
-                  onChange={(event) => setJoinCode(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') handleJoinCode();
-                  }}
-                  placeholder="Enter join code (e.g. MAT-A3K7)"
-                  style={{ textTransform: 'uppercase' }}
-                  value={joinCode}
-                />
-                <Button disabled={readOnly || !joinCode.trim()} onClick={handleJoinCode} type="button">
-                  Join class
-                </Button>
-              </div>
-              <div className="student-class-hub__join-note">
-                Use the join code from your teacher — not the class name.
-              </div>
-            </div>
-          </section>
-        ) : null}
-
-        {!classes.isLoading && hasClasses ? (
+        {!classes.isLoading ? (
           <section className="student-class-hub-page__grid">
+            <button
+              className="vedora-class-card"
+              onClick={() => navigate(`/app/classes/${VEDORA_CLASSROOM_ID}`)}
+              type="button"
+            >
+              <div className="vedora-class-card__top">
+                <img alt="" aria-hidden="true" className="vedora-class-card__mark" src={vedoraLogoUrl} />
+                <span className="vedora-class-card__eyebrow">From Vedora</span>
+              </div>
+              <div className="vedora-class-card__copy">
+                <span className="vedora-class-card__kicker">Vedora classroom</span>
+                <strong>{vedoraClassLevel ? `Class ${vedoraClassLevel}` : 'Your classroom'}</strong>
+                <span>Maths, prepared for you</span>
+              </div>
+              <div className="vedora-class-card__foot">
+                <span className="vedora-class-card__offers">
+                  <span>Previous year questions</span>
+                  <span>Personalized practice</span>
+                </span>
+                <span className="vedora-class-card__action">
+                  Open classroom
+                  <ArrowRight size={14} />
+                </span>
+              </div>
+            </button>
+
             {classRows.map((classRoom) => (
               <button
                 key={classRoom.id}
