@@ -9,6 +9,9 @@
 .school-hero .eyebrow{margin-bottom:18px}
 .school-lead{margin-top:18px;max-width:38rem;font-size:1.125rem;line-height:1.7;color:var(--text)}
 .school-caption{margin-top:16px;font-size:.875rem;line-height:1.6;color:var(--muted)}
+.founder-line{margin:12px 0 0;font-size:.875rem;line-height:1.6;color:var(--muted)}
+.founder-line a{text-decoration:underline;text-underline-offset:3px}
+.school-end .founder-line{margin-top:0}
 .school-hero .hero-actions{margin-top:28px;align-items:center}
 
 .button-outline{background:transparent;color:var(--ink);border-color:var(--line)}
@@ -73,6 +76,7 @@
 .start-list p{margin-top:6px;color:var(--muted);font-size:.9375rem;line-height:1.65}
 
 .school-faq{margin-top:12px}
+.school-faq a{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
 .school-end{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:36px;align-items:center;margin:12px auto 64px;padding:40px 44px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .school-end .eyebrow{margin-bottom:12px}
 .school-end h2{font-size:clamp(2rem,3vw,2.8rem)}
