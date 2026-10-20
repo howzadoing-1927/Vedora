@@ -83,6 +83,7 @@ _PAPER_NEUTRAL_VALUE = 200.0
 class PreprocessResult:
     png_bytes: bytes
     meta: dict[str, Any] = field(default_factory=dict)
+    unwhitened_png_bytes: bytes | None = None
 
 
 class ImagePreprocessError(ValueError):
@@ -558,6 +559,18 @@ def _encode_png(image: np.ndarray) -> bytes:
     return buf.tobytes()
 
 
+def _match_geometry(source: np.ndarray, final: np.ndarray) -> np.ndarray:
+    """Pad and scale the pre-whiten page so a box on the whitened page still fits."""
+    pad_px = max(24, int(round(source.shape[0] * 0.03)))
+    padded = cv2.copyMakeBorder(
+        source, 0, pad_px, 0, 0, cv2.BORDER_CONSTANT, value=(255, 255, 255)
+    )
+    target_h, target_w = final.shape[:2]
+    if padded.shape[0] == target_h and padded.shape[1] == target_w:
+        return padded
+    return cv2.resize(padded, (target_w, target_h), interpolation=cv2.INTER_AREA)
+
+
 def preprocess_student_image(
     data: bytes,
     *,
@@ -622,6 +635,7 @@ def preprocess_student_image(
             steps.append("resize_skipped")
 
     png_bytes = _encode_png(final)
+    unwhitened_png = _encode_png(_match_geometry(deskewed, final))
     h, w = final.shape[:2]
     meta: dict[str, Any] = {
         "width": w,
@@ -646,4 +660,4 @@ def preprocess_student_image(
         h,
         len(png_bytes),
     )
-    return PreprocessResult(png_bytes=png_bytes, meta=meta)
+    return PreprocessResult(png_bytes=png_bytes, unwhitened_png_bytes=unwhitened_png, meta=meta)

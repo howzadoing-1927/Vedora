@@ -11,6 +11,7 @@ from app.ai_marking import mark_with_ai
 from app.answer_extractor import extract_answers
 from app.answer_slicer import build_slice_hints, slice_answer_sheet
 from app.prompt_pack import is_hindi_maths
+from app.subject import uses_physics_pipeline
 from app.concurrency_limits import clamp_int
 from app.extraction_validator import apply_grounding_and_merge, ensure_coverage
 from app.ocr import ocr_files, question_stems_for_ocr, OcrProgressCallback
@@ -161,6 +162,7 @@ async def run_homework_ocr_stage(
         question_stems=stems,
         on_progress=on_progress,
         subject=subject,
+        choice_sources=questions if uses_physics_pipeline(subject) else None,
         **_hindi_maths_kwargs(language, subject),
     )
     return HomeworkOcrStageResult(
@@ -362,6 +364,7 @@ async def run_candidate_marking_stream(
             document_type="answer_sheet",
             question_stems=stems,
             subject=setup.subject,
+            choice_sources=setup.questions if uses_physics_pipeline(setup.subject) else None,
             **_hindi_maths_kwargs(setup.language, setup.subject),
         ),
         message=f"OCR answer sheet for {candidate_name}…",

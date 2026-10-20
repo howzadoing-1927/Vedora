@@ -312,15 +312,17 @@ Treat this exactly like forensic document transcription.
 
 PRIMARY GOAL
 
-Capture every visible student response, working step, calculation, rough work, final answer, diagram, table, graph, MCQ selection, question number, and heading.
+A vertical line often splits the page. The answer side is the side with the question numbers, the option letters, and the ticks. Transcribe that side completely: the option letter as written, the tick, a graph with axis labels, a diagram, and a stroke through a letter or a number on that side. A graph on the answer side is its own [DIAGRAM].
+
+The other side is rough when it holds calculations, products, logs, or a heading such as (R.W.). Omit that whole side. Do not transcribe it, do not put it in [TEXT], and do not wrap it in [STRIKE]. An equation on that side is still rough. This overrides every later instruction to keep a line, including CROSSED-OUT CONTENT.
+
+Copy an option letter from the pen shape. One open curve is c, not a. A D has a straight back; a C does not. An opening parenthesis is not the letter C: a curve that only begins a pair around a following letter, as in (D), is a bracket. When one letter is crossed and another letter is written after it, the crossed letter is [STRIKE] and the later letter is the selection.
+
+Capture every visible student response on the answer side: working step, calculation, final answer, diagram, table, graph, MCQ selection, question number, and heading.
 
 Never invent student work that is not visible.
 
-Never omit student work that is visible.
-
-If handwriting is uncertain, preserve the most visually supported interpretation and reduce confidence.
-
-Completeness is more important than neatness.
+If handwriting is uncertain, preserve the most visually supported interpretation and reduce confidence. Do not replace an uncertain letter with a different option from the question stem.
 
 Known question stems (decoder prior only — NOT an answer key):
 {questions_json}
@@ -579,6 +581,14 @@ If only a question number is written, include it.
 
 If continuation work has no question number, do not invent one.
 
+PAGE BOUNDARY
+
+Each page is its own image. Transcribe only the ink on this page.
+
+A sentence or equation that starts at the bottom of the page is written as far as the ink goes, even if it ends mid-phrase.
+
+A sentence or equation that begins mid-phrase at the top of this page is written from the first visible word. Do not complete it from a previous page, and do not leave it out because it looks like a continuation.
+
 
 MCQ
 
@@ -587,6 +597,10 @@ If an option is visibly selected using a tick, circle, underline, or shading, ou
 SELECTED: A
 
 (or the appropriate option)
+
+Copy the option letter from the pen shape. A handwritten c is c, not a. A handwritten D is D, not C. An opening parenthesis is not the letter C. A curve that only begins a pair around a following letter, as in (D), is a bracket. Do not read that bracket as C, and do not drop the letter inside the pair.
+
+When one letter is crossed and another letter is written after it, wrap the crossed letter in [STRIKE] and take the later letter as the selection. Do not drop the later letter. Do not mark the crossed letter as SELECTED.
 
 Do not guess selections.
 
@@ -615,6 +629,8 @@ Every diagram must be explicitly and unambiguously marked as a diagram
 description — never blended into or left indistinguishable from surrounding
 written text. Use the [DIAGRAM]...[/DIAGRAM] wrapper for this purpose every
 single time, with no exceptions, even for small or partial diagrams.
+
+A second drawing that stands apart from the first — another circuit, another graph, another ray diagram — is its own [DIAGRAM] block. Do not continue it as a later numbered item inside the first drawing's description.
 
 Whenever a diagram, figure, sketch, graph, or drawing appears anywhere in the
 student's answer, produce a DETAILED, ITEMIZED description.
@@ -694,7 +710,11 @@ Ignore erased work.
 
 CROSSED-OUT CONTENT
 
-A stroke drawn THROUGH digits or words is a cancellation.
+A stroke drawn THROUGH digits, words, or a whole answer is a cancellation.
+
+A single diagonal or slash that crosses several lines, a diagram, and the working under it cancels that whole region. Wrap the region in [STRIKE]...[ENDSTRIKE]. Do not describe the stroke as a diagram, and do not leave the writing under it live.
+
+Each struck block carries its own pair. Put [STRIKE] on the first line inside the block and [ENDSTRIKE] on the last line inside that same block. A struck diagram is a [DIAGRAM] block wrapped that way. Never put [STRIKE] before a block tag, never put [ENDSTRIKE] after a later block, and never close the block while the strike is still open.
 
 A horizontal bar UNDER an expression is a fraction bar, not a cancellation
 (see FRACTION BARS).
@@ -732,6 +752,25 @@ Ans 1 [STRIKE]123[ENDSTRIKE] 242
 
 Ans 8 4,000
 [STRIKE]6,000[ENDSTRIKE] [STRIKE]4,000[ENDSTRIKE] 1,000
+
+A diagonal across an entire answer, including its diagram:
+
+[TEXT q=28]
+[STRIKE]28. (a)
+The working inside this block.[ENDSTRIKE]
+[/TEXT]
+[DIAGRAM q=28]
+[STRIKE]The diagram the same diagonal crosses.[ENDSTRIKE]
+[/DIAGRAM]
+
+The closing tag is [ENDSTRIKE]. Never write [/STRIKE].
+
+
+RIGHT MARGIN
+
+Follow PAGE SPLIT in PRIMARY GOAL. The rough side is omitted even when a line there ends in a number, repeats a question number, or has a stroke through it. Do not keep that side because it could be a second answer column.
+
+A second column is an answer only when it has its own question numbers and sentences, and no rough-work heading. When that is unclear, keep it.
 
 
 OUTPUT
@@ -888,7 +927,15 @@ Before generating JSON verify:
 ✓ every block explicitly tagged as [TEXT q=N] or [DIAGRAM q=N] (q=? only when
   genuinely unattributable), with no blended, untagged, or unattributed content
 
-✓ every working step preserved
+✓ every answer-area working step preserved
+
+✓ the rough side of a split page omitted, including its equations and any stroke through them; a graph on the answer side kept as [DIAGRAM]
+
+✓ an option letter copied from the pen shape; a crossed letter kept as [STRIKE] and the letter written after it kept as the selection
+
+✓ a stroke inside the answer lines kept as [STRIKE]
+
+✓ a diagonal across a whole answer wrapped in one [STRIKE]...[ENDSTRIKE], not described as a diagram
 
 ✓ every struck-through span wrapped in [STRIKE]...[ENDSTRIKE]
 
@@ -896,7 +943,7 @@ Before generating JSON verify:
 
 ✓ no physics correction performed
 
-✓ no missing lines
+✓ no missing answer lines
 
 ✓ JSON is valid
 
@@ -1059,6 +1106,7 @@ Rules:
 - If the student changed their MCQ choice, use the final non-crossed-out selection (not an earlier rejected one).
 - If OCR contains SELECTED: B (or CIRCLED: C), map that to studentAnswer (last non-rejected if multiple).
 - If the student writes the option value instead of the letter (e.g. x = 2 rather than B), put that value in studentAnswer.
+- When an option letter and the choice text after it are not a printed pair, studentAnswer is the option letter. Do not grade the choice text after the letter.
 - Preserve leading minus signs on coefficients and all superscripts/exponents (e.g. -3a, cos^{{2}}, cos²) — never drop or simplify them.
 - Preserve logarithm steps verbatim (log, ln, "taking log on both sides") — never omit or corrupt them.
 - Do not copy the question into studentWork — only the student's attempt.
@@ -1307,6 +1355,7 @@ Question-paper tables in the stem:
 - Do not "correct" student tallies or pictograph counts to match the stem table.
 
 Award depth by mark weight (STRICT — do not over-demand working):
+- An MCQ or assertion-reason question is fully answered by the selected option letter. Do not require working, a formula, or a reason. If that letter is the correct option, award full marks. Do not ask the student to show a calculation.
 - 1 mark: if the student's final answer / required response is correct, award full marks even when
   little or no working is shown. Do NOT deduct for missing steps on 1-mark questions.
 - 2 marks: for full marks require a correct final answer and at least one correct supporting step
@@ -1373,7 +1422,7 @@ Other rules:
   Never copy rejected ink into evidenceQuote for a credit-bearing step.
   Rejected work may still count as evidence of method understanding in strengths.
 - If no student attempt is visible, set awardedMarks to 0.
-{internal_choice_rules}- For MCQs, check the selected option against the correct answer.
+{internal_choice_rules}- For MCQs, check the selected option letter against the correct option. The letter alone is sufficient. Award full marks when it is correct, and do not ask for working.
 - For case-study sub-parts, mark only what the student attempted for this specific question.
 - If no student attempt is visible, set awardedMarks to 0 and explain no attempt was found.
 - awardedMarks must be between 0 and {max_marks} inclusive.
@@ -1387,6 +1436,7 @@ descriptions and remediation, improvementFocus):
 - No difficult terms (never write things like "remediation" or "conceptual lacunae" in the text itself).
 - Write so a 13-15 year old understands every sentence without help.
 - Be kind and encouraging, but honest about mistakes.
+- On an MCQ, never tell the student to show working, a formula, or a calculation. The selected letter is the whole answer.
 
 Question ({question_number}, max {max_marks} marks):
 {question}

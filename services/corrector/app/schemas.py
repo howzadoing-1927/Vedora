@@ -424,6 +424,7 @@ class UploadFileMeta(BaseModel):
     filename: str
     content_type: str
     data: bytes
+    unwhitened: Optional[bytes] = None
 
     model_config = {"arbitrary_types_allowed": True}
 

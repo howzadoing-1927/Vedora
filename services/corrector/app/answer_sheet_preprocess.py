@@ -62,6 +62,7 @@ def _preprocess_image_bytes(
         filename=_png_filename(filename),
         content_type="image/png",
         data=result.png_bytes,
+        unwhitened=result.unwhitened_png_bytes,
     )
 
 

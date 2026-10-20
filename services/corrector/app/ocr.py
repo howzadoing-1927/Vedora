@@ -17,6 +17,7 @@ from pydantic import ValidationError
 from app.concurrency_limits import clamp_int
 from app.llm import QUESTION_PAPER_OCR_DEPLOYMENT, get_ocr_config, settings
 from app.prompt_pack import prompts_for
+from app.subject import uses_physics_pipeline
 from app.schemas import OcrAggregate, OcrFileResult, OcrResult, UploadFileMeta
 from app.trace import get_trace_label, write_trace
 from app.utils import dedupe_text, format_prompt_template
@@ -413,7 +414,10 @@ def _prompt_for_document_type(
         prompt = build_answer_sheet_ocr_prompt(
             question_stems, subject=subject, language=language
         )
-        if settings.math_ocr_deployment.strip() == "gpt-6.1-sol":
+        if (
+            settings.math_ocr_deployment.strip() == "gpt-6.1-sol"
+            and not uses_physics_pipeline(subject)
+        ):
             return sol_answer_sheet_prompt(question_stems)
         return prompt
     return prompts_for(subject, language=language).ocr
@@ -780,6 +784,7 @@ async def ocr_files(
     on_progress: OcrProgressCallback | None = None,
     subject: str | None = None,
     language: str | None = None,
+    choice_sources: Sequence[Any] | None = None,
 ) -> tuple[list[OcrResult], OcrAggregate]:
     validate_files(files)
     await _notify_ocr_progress(on_progress, 0, 0, "")
@@ -814,6 +819,14 @@ async def ocr_files(
                     exc,
                 )
                 raise RuntimeError(f"OCR failed for file {file.filename}: {exc}") from exc
+            if (
+                document_type == "answer_sheet"
+                and choice_sources
+                and uses_physics_pipeline(subject)
+            ):
+                from app.option_recrop import repair_option_mismatches
+
+                ocr = await repair_option_mismatches(file, ocr, list(choice_sources))
             elapsed_ms = int((time.perf_counter() - started) * 1000)
             logger.info(
                 "OCR completed file=%s document_type=%s elapsed_ms=%s",

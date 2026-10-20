@@ -30,3 +30,8 @@ def corrector_subject(value: Optional[str] = None) -> CorrectorSubject:
     if canonical in {"science", "physics"}:
         return "physics"
     return "math"
+
+
+def uses_physics_pipeline(value: Optional[str] = None) -> bool:
+    """True when answer-sheet OCR, recrop, and grading should use the physics pack."""
+    return corrector_subject(value) == "physics"
