@@ -72,6 +72,25 @@ def test_sol_prompt_replaces_the_mini_answer_sheet_prompt(monkeypatch):
     assert "Do not put them inside" in sol
     assert "stem text" in sol
     assert "TRANSCRIBE INK ONLY" not in sol
+    physics_on_sol = _prompt_for_document_type(
+        "answer_sheet",
+        question_stems=[{"questionNumber": "4", "question": "Find the field"}],
+        subject="physics",
+    )
+    assert "CORRECT PHYSICS" in physics_on_sol
+    assert "Find the field" in physics_on_sol
+    assert not physics_on_sol.startswith(
+        "You are a document transcriber for handwritten mathematics"
+    )
+    science_on_sol = _prompt_for_document_type(
+        "answer_sheet",
+        question_stems=[{"questionNumber": "4", "question": "Find the field"}],
+        subject="science",
+    )
+    assert "CORRECT PHYSICS" in science_on_sol
+    assert not science_on_sol.startswith(
+        "You are a document transcriber for handwritten mathematics"
+    )
     assert _prompt_for_document_type("default").startswith("Convert this math image")
     monkeypatch.setattr(settings, "math_ocr_deployment", "gpt-5.4-mini")
     assert "TRANSCRIBE INK ONLY" in _prompt_for_document_type("answer_sheet")
