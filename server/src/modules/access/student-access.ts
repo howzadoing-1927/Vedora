@@ -1,7 +1,6 @@
 export const SIGNUP_PROMO_CODE = 'YEC_STUDENT';
 /** Monday 12 Oct 2026, 12:00 PM IST */
 export const SIGNUP_PROMO_ENDS_AT = new Date('2026-10-12T06:30:00.000Z');
-export const STUDENT_TRIAL_MS = 7 * 24 * 60 * 60 * 1000;
 export const INACTIVE_PROMO_MESSAGE = 'This promo code is not active.';
 export const STUDENT_READ_ONLY_MESSAGE = 'Free access has ended';
 
@@ -25,33 +24,18 @@ export function resolveSignupPromo(raw: string | null | undefined, now = new Dat
   return { kind: 'invalid' as const };
 }
 
-export function trialEndsFromCreatedAt(createdAt: Date) {
-  return new Date(createdAt.getTime() + STUDENT_TRIAL_MS);
-}
-
 export function describeStudentAccess(
   user: {
     role?: string | null;
     complimentaryAccess?: boolean | null;
     trialEndsAt?: Date | string | null;
   },
-  now = new Date(),
+  _now?: Date,
 ): StudentAccess {
-  if (user.role !== 'STUDENT') {
-    return { status: 'open', trialEndsAt: null };
-  }
-  if (user.complimentaryAccess) {
+  if (user.role === 'STUDENT' && user.complimentaryAccess) {
     return { status: 'complimentary', trialEndsAt: null };
   }
-  if (!user.trialEndsAt) {
-    return { status: 'open', trialEndsAt: null };
-  }
-  const trialEndsAt = user.trialEndsAt instanceof Date ? user.trialEndsAt : new Date(user.trialEndsAt);
-  const iso = trialEndsAt.toISOString();
-  if (now.getTime() >= trialEndsAt.getTime()) {
-    return { status: 'read_only', trialEndsAt: iso };
-  }
-  return { status: 'trial', trialEndsAt: iso };
+  return { status: 'open', trialEndsAt: null };
 }
 
 export function isStudentWriteAllowed(method: string, path: string) {

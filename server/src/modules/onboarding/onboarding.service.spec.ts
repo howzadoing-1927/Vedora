@@ -61,7 +61,7 @@ describe('OnboardingService.complete', () => {
     }
   });
 
-  it('starts a 7-day trial when the student skips a promo code', async () => {
+  it('does not start a trial when the student skips a promo code', async () => {
     const createdAt = new Date('2026-10-10T12:00:00.000Z');
     const userUpdate = jest.fn();
     const { prisma } = mockPrisma(userUpdate, createdAt);
@@ -79,7 +79,7 @@ describe('OnboardingService.complete', () => {
       data: expect.objectContaining({
         complimentaryAccess: false,
         promoCode: null,
-        trialEndsAt: new Date('2026-10-17T12:00:00.000Z'),
+        trialEndsAt: null,
       }),
     });
   });

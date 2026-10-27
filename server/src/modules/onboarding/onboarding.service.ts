@@ -5,7 +5,6 @@ import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import {
   INACTIVE_PROMO_MESSAGE,
   resolveSignupPromo,
-  trialEndsFromCreatedAt,
 } from '../access/student-access';
 import { CompleteOnboardingDto, StudentStream } from './dto/complete-onboarding.dto';
 import { UpdateOnboardingSessionDto } from './dto/update-onboarding-session.dto';
@@ -100,8 +99,6 @@ export class OnboardingService {
       studentGrade && needsStream(studentGrade) ? (dto.stream ?? null) : null;
     const complimentaryAccess = promo.kind === 'complimentary';
     const promoCode = promo.kind === 'complimentary' ? promo.code : null;
-    const trialEndsAt =
-      isStudent && !complimentaryAccess ? trialEndsFromCreatedAt(existing.createdAt) : null;
 
     const completedAt = new Date();
 
@@ -118,7 +115,7 @@ export class OnboardingService {
                 stream,
                 promoCode,
                 complimentaryAccess,
-                trialEndsAt,
+                trialEndsAt: null,
                 schoolLevel: schoolLevelFromGrade(studentGrade),
               }
             : {

@@ -423,7 +423,7 @@ model User {
   promoCode       String?
   /// True when a valid signup promo granted complimentary access (no trial clock).
   complimentaryAccess Boolean @default(false)
-  /// When set, the student becomes read-only after this instant. Null means no trial lock (legacy or complimentary).
+  /// Cleared. The 7-day trial no longer locks any account.
   trialEndsAt     DateTime?
   /// User country — determines curriculum / currency / date format. Defaults to GLOBAL when unspecified.
   country         CountryCode  @default(IN)

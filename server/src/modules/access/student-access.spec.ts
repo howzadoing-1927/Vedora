@@ -3,7 +3,6 @@ import {
   isStudentWriteAllowed,
   resolveSignupPromo,
   SIGNUP_PROMO_ENDS_AT,
-  trialEndsFromCreatedAt,
 } from './student-access';
 
 describe('resolveSignupPromo', () => {
@@ -49,11 +48,16 @@ describe('describeStudentAccess', () => {
     ).toEqual({ status: 'complimentary', trialEndsAt: null });
   });
 
-  it('switches trial students to read-only after trialEndsAt', () => {
-    const createdAt = new Date('2026-10-10T12:00:00.000Z');
-    const trialEndsAt = trialEndsFromCreatedAt(createdAt);
-    expect(describeStudentAccess({ role: 'STUDENT', trialEndsAt }, new Date('2026-10-16T12:00:00.000Z')).status).toBe('trial');
-    expect(describeStudentAccess({ role: 'STUDENT', trialEndsAt }, trialEndsAt).status).toBe('read_only');
+  it('leaves students open when an old trial date is still stored', () => {
+    const trialEndsAt = new Date('2026-10-17T12:00:00.000Z');
+    expect(describeStudentAccess({ role: 'STUDENT', trialEndsAt }, new Date('2026-10-16T12:00:00.000Z'))).toEqual({
+      status: 'open',
+      trialEndsAt: null,
+    });
+    expect(describeStudentAccess({ role: 'STUDENT', trialEndsAt }, trialEndsAt)).toEqual({
+      status: 'open',
+      trialEndsAt: null,
+    });
   });
 });
 

@@ -1,4 +1,4 @@
-import { ExecutionContext, ForbiddenException } from '@nestjs/common';
+import { ExecutionContext } from '@nestjs/common';
 import { StudentTrialGuard } from './student-trial.guard';
 
 function fakeJwt(sub: string) {
@@ -31,7 +31,7 @@ describe('StudentTrialGuard', () => {
     expect(prisma.user.findUnique).not.toHaveBeenCalled();
   });
 
-  it('blocks learning writes after the trial ends', async () => {
+  it('allows learning writes when an old trial date is still stored', async () => {
     const prisma = {
       user: {
         findUnique: jest.fn().mockResolvedValue({
@@ -44,7 +44,7 @@ describe('StudentTrialGuard', () => {
     const guard = new StudentTrialGuard(prisma as any);
     await expect(
       guard.canActivate(mockCtx('POST', '/api/v1/classes/join-code/ABC/join', fakeJwt('u1'))),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    ).resolves.toBe(true);
   });
 
   it('lets complimentary and still-active trial students write', async () => {
