@@ -28,13 +28,21 @@ export class StudentsController {
   }
 
   @Get('study/pyqs')
-  studyPyqs(@CurrentUser('id') userId: string, @Query('class') classLevel?: string) {
-    return this.service.listStudyPyqs(userId, classLevel);
+  studyPyqs(
+    @CurrentUser('id') userId: string,
+    @Query('class') classLevel?: string,
+    @Query('subject') subject?: string,
+  ) {
+    return this.service.listStudyPyqs(userId, classLevel, subject);
   }
 
   @Get('study/pyqs/chapters')
-  studyPyqChapters(@CurrentUser('id') userId: string, @Query('class') classLevel?: string) {
-    return this.service.listStudyPyqChapters(userId, classLevel);
+  studyPyqChapters(
+    @CurrentUser('id') userId: string,
+    @Query('class') classLevel?: string,
+    @Query('subject') subject?: string,
+  ) {
+    return this.service.listStudyPyqChapters(userId, classLevel, subject);
   }
 
   @Get('study/pyqs/chapters/:chapterId/questions')
@@ -42,13 +50,17 @@ export class StudentsController {
     @CurrentUser('id') userId: string,
     @Param('chapterId') chapterId: string,
     @Query('class') classLevel?: string,
+    @Query('subject') subject?: string,
   ) {
-    return this.service.listStudyPyqChapterQuestions(userId, chapterId, classLevel);
+    return this.service.listStudyPyqChapterQuestions(userId, chapterId, classLevel, subject);
   }
 
   @Post('study/pyqs/questions')
-  studyPyqQuestions(@CurrentUser('id') userId: string, @Body() body: { ids?: string[]; class?: string }) {
-    return this.service.listStudyPyqQuestions(userId, body.ids ?? [], body.class);
+  studyPyqQuestions(
+    @CurrentUser('id') userId: string,
+    @Body() body: { ids?: string[]; class?: string; subject?: string },
+  ) {
+    return this.service.listStudyPyqQuestions(userId, body.ids ?? [], body.class, body.subject);
   }
 
   @Patch('study/pyqs/questions/:questionId/solution')
@@ -56,13 +68,14 @@ export class StudentsController {
   saveStudyPyqSolution(
     @CurrentUser('id') userId: string,
     @Param('questionId') questionId: string,
-    @Body() body: { solution?: string; finalAnswer?: string; keyIdea?: string | null; class?: string },
+    @Body() body: { solution?: string; finalAnswer?: string; keyIdea?: string | null; class?: string; subject?: string },
   ) {
     return this.service.saveStudyPyqSolution(userId, questionId, {
       solution: body.solution ?? '',
       finalAnswer: body.finalAnswer ?? '',
       keyIdea: body.keyIdea,
       classLevel: body.class,
+      subject: body.subject,
     });
   }
 
@@ -77,6 +90,7 @@ export class StudentsController {
     @Body('mode') mode?: string,
     @Body('pageNumbers') pageNumbersRaw?: string,
     @Body('classLevel') classLevel?: string,
+    @Body('subject') subject?: string,
   ) {
     return this.service.submitStudyPyqAttempt(userId, {
       source: source ?? '',
@@ -86,6 +100,7 @@ export class StudentsController {
       pageNumbers: parseJsonNumbers(pageNumbersRaw),
       files: files ?? [],
       classLevel,
+      subject,
     });
   }
 
@@ -159,8 +174,9 @@ export class StudentsController {
     @CurrentUser('id') userId: string,
     @Param('paperId') paperId: string,
     @Query('class') classLevel?: string,
+    @Query('subject') subject?: string,
   ) {
-    return this.service.getStudyPyq(userId, paperId, classLevel);
+    return this.service.getStudyPyq(userId, paperId, classLevel, subject);
   }
 
   /** 명세서 §5 — GET /api/students/:studentId/next-problem. 본인만 호출 가능 (다음 문제 추천). */

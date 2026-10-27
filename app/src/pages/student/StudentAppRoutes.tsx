@@ -22,7 +22,15 @@ function StudentHomeEntry() {
 
 export function StudentClassRoutes() {
   const { classId = '' } = useParams();
-  if (classId === VEDORA_CLASSROOM_ID) return <VedoraClassroomPage />;
+  if (classId === VEDORA_CLASSROOM_ID) {
+    return (
+      <Routes>
+        <Route index element={<VedoraClassroomPage />} />
+        <Route path=":subject" element={<VedoraClassroomPage />} />
+        <Route path="*" element={<Navigate to="." replace />} />
+      </Routes>
+    );
+  }
   return (
     <Routes>
       <Route index element={<ClassDashboardPage />} />

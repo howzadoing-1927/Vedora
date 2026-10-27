@@ -134,7 +134,6 @@ export default function ClassHubPage() {
               <div className="vedora-class-card__copy">
                 <span className="vedora-class-card__kicker">Vedora classroom</span>
                 <strong>{vedoraClassLevel ? `Class ${vedoraClassLevel}` : 'Your classroom'}</strong>
-                <span>Maths, prepared for you</span>
               </div>
               <div className="vedora-class-card__foot">
                 <span className="vedora-class-card__offers">

@@ -9,7 +9,7 @@ import { get, patch, post } from '../../lib/api';
 import { expandTopLevelOr, formatPyqNumber, formatSelectedMarkCounts, groupPyqMarkBands, preparePyqStem, PYQ_MARK_BANDS, pyqBandHeading, withPaperNumber } from '../../lib/pyq-stem';
 import { AppScaffold } from '../../components/main/AppScaffold';
 import { StudyBackButton } from '../../components/student/StudyChrome';
-import { VEDORA_CLASSROOM_ID } from '../../lib/student-onboarding';
+import { VEDORA_CLASSROOM_ID, vedoraClassroomPath, type VedoraSubject } from '../../lib/student-onboarding';
 
 type PyqPaper = {
   id: string;
@@ -53,8 +53,24 @@ export function studyClassLevel(value: string | undefined): '10' | '12' {
   return value === '10' ? '10' : '12';
 }
 
-function studyBase(classLevel: string) {
-  return `/app/study/${studyClassLevel(classLevel)}/maths`;
+function studySubject(value: string | undefined): VedoraSubject {
+  return value === 'physics' ? 'physics' : 'maths';
+}
+
+function useStudyScope() {
+  const params = useParams();
+  return {
+    classLevel: studyClassLevel(params.classLevel),
+    subject: studySubject(params.subject),
+  };
+}
+
+function studyBase(classLevel: string, subject: VedoraSubject) {
+  return `/app/study/${studyClassLevel(classLevel)}/${subject}`;
+}
+
+function classroomBack(classLevel: string, subject: VedoraSubject) {
+  return classLevel === '12' ? vedoraClassroomPath(subject) : `/app/classes/${VEDORA_CLASSROOM_ID}`;
 }
 /** This item's diagram is a scan of the whole question. Each choice already has its own diagram. */
 const STEM_DIAGRAM_HIDDEN = new Set(['9e0525d8-1c9b-5f81-a099-a8311225f69e']);
@@ -62,14 +78,16 @@ const READ_SECONDS = 15 * 60;
 const WRITE_SECONDS = 3 * 60 * 60;
 const PHOTO_SECONDS = 15 * 60;
 
-const fetchPapers = (classLevel: string) => get<PyqPaper[]>('/students/study/pyqs', { class: classLevel });
-const fetchPaper = (paperId: string, classLevel: string) =>
-  get<PyqPaperDetail>(`/students/study/pyqs/${paperId}`, { class: classLevel });
-const fetchPyqChapters = (classLevel: string) => get<PyqChapter[]>('/students/study/pyqs/chapters', { class: classLevel });
-const fetchChapterQuestions = (chapterId: string, classLevel: string) =>
-  get<PyqQuestion[]>(`/students/study/pyqs/chapters/${chapterId}/questions`, { class: classLevel });
-const fetchQuestions = (ids: string[], classLevel: string) =>
-  post<PyqQuestion[]>('/students/study/pyqs/questions', { ids, class: classLevel });
+const fetchPapers = (classLevel: string, subject: VedoraSubject) =>
+  get<PyqPaper[]>('/students/study/pyqs', { class: classLevel, subject });
+const fetchPaper = (paperId: string, classLevel: string, subject: VedoraSubject) =>
+  get<PyqPaperDetail>(`/students/study/pyqs/${paperId}`, { class: classLevel, subject });
+const fetchPyqChapters = (classLevel: string, subject: VedoraSubject) =>
+  get<PyqChapter[]>('/students/study/pyqs/chapters', { class: classLevel, subject });
+const fetchChapterQuestions = (chapterId: string, classLevel: string, subject: VedoraSubject) =>
+  get<PyqQuestion[]>(`/students/study/pyqs/chapters/${chapterId}/questions`, { class: classLevel, subject });
+const fetchQuestions = (ids: string[], classLevel: string, subject: VedoraSubject) =>
+  post<PyqQuestion[]>('/students/study/pyqs/questions', { ids, class: classLevel, subject });
 
 type PyqDemoSample = { id: string; label: string; thumbnailUrl: string };
 type PyqDemoView = {
@@ -80,30 +98,30 @@ type PyqDemoView = {
 };
 const fetchDemo = (classLevel: string) => get<PyqDemoView>('/students/study/pyqs/demo', { class: classLevel });
 
-function basketKey(classLevel: string) {
-  return `${BASKET_KEY}.${studyClassLevel(classLevel)}`;
+function basketKey(classLevel: string, subject: VedoraSubject) {
+  return `${BASKET_KEY}.${studyClassLevel(classLevel)}.${subject}`;
 }
 
-function readBasket(classLevel: string): string[] {
+function readBasket(classLevel: string, subject: VedoraSubject): string[] {
   try {
-    const parsed = JSON.parse(sessionStorage.getItem(basketKey(classLevel)) || '[]') as unknown;
+    const parsed = JSON.parse(sessionStorage.getItem(basketKey(classLevel, subject)) || '[]') as unknown;
     return Array.isArray(parsed) ? parsed.filter((id) => typeof id === 'string') : [];
   } catch {
     return [];
   }
 }
 
-function writeBasket(classLevel: string, ids: string[]) {
-  sessionStorage.setItem(basketKey(classLevel), JSON.stringify(ids));
+function writeBasket(classLevel: string, subject: VedoraSubject, ids: string[]) {
+  sessionStorage.setItem(basketKey(classLevel, subject), JSON.stringify(ids));
 }
 
-function marksKey(classLevel: string) {
-  return `${basketKey(classLevel)}.marks`;
+function marksKey(classLevel: string, subject: VedoraSubject) {
+  return `${basketKey(classLevel, subject)}.marks`;
 }
 
-function readBasketMarks(classLevel: string): Record<string, number> {
+function readBasketMarks(classLevel: string, subject: VedoraSubject): Record<string, number> {
   try {
-    const parsed = JSON.parse(sessionStorage.getItem(marksKey(classLevel)) || '{}') as unknown;
+    const parsed = JSON.parse(sessionStorage.getItem(marksKey(classLevel, subject)) || '{}') as unknown;
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
     const marks: Record<string, number> = {};
     for (const [id, value] of Object.entries(parsed)) {
@@ -115,8 +133,8 @@ function readBasketMarks(classLevel: string): Record<string, number> {
   }
 }
 
-function writeBasketMarks(classLevel: string, marks: Record<string, number>) {
-  sessionStorage.setItem(marksKey(classLevel), JSON.stringify(marks));
+function writeBasketMarks(classLevel: string, subject: VedoraSubject, marks: Record<string, number>) {
+  sessionStorage.setItem(marksKey(classLevel, subject), JSON.stringify(marks));
 }
 
 function Frame({
@@ -143,28 +161,32 @@ function Frame({
 }
 
 export function StudyPyqHome() {
-  const { classLevel: classParam } = useParams();
-  const classLevel = studyClassLevel(classParam);
+  const { classLevel, subject } = useStudyScope();
+  const subjectName = subject === 'physics' ? 'physics' : 'maths';
   const [mode, setMode] = useState<'sets' | 'chapters'>('sets');
   const papers = useQuery({
-    queryKey: ['study-pyqs', classLevel],
-    queryFn: () => fetchPapers(classLevel),
+    queryKey: ['study-pyqs', classLevel, subject],
+    queryFn: () => fetchPapers(classLevel, subject),
     enabled: mode === 'sets',
   });
   const chapters = useQuery({
-    queryKey: ['study-pyq-chapters', classLevel],
-    queryFn: () => fetchPyqChapters(classLevel),
+    queryKey: ['study-pyq-chapters', classLevel, subject],
+    queryFn: () => fetchPyqChapters(classLevel, subject),
     enabled: mode === 'chapters',
   });
   const demo = useQuery({
     queryKey: ['study-pyq-demo', classLevel],
     queryFn: () => fetchDemo(classLevel),
-    enabled: classLevel === '10',
+    enabled: classLevel === '10' && subject === 'maths',
     retry: false,
   });
   return (
-    <Frame backLabel="classroom" backTo={`/app/classes/${VEDORA_CLASSROOM_ID}`} title={`Class ${classLevel} past papers`}>
-      {demo.data ? <DemoCard classLevel={classLevel} /> : null}
+    <Frame
+      backLabel="classroom"
+      backTo={classroomBack(classLevel, subject)}
+      title={`Class ${classLevel} ${subjectName} papers`}
+    >
+      {demo.data ? <DemoCard classLevel={classLevel} subject={subject} /> : null}
       <div className="study-toggle" role="tablist" aria-label="Past paper view">
         <button className={mode === 'sets' ? 'is-active' : ''} onClick={() => setMode('sets')} type="button">
           Set wise
@@ -173,30 +195,37 @@ export function StudyPyqHome() {
           Chapter wise
         </button>
       </div>
-      {mode === 'chapters' ? (
+      {mode === 'chapters' && subject === 'maths' ? (
         <p className="study-area__hint">
           Chapters are grouped by CBSE board units. The marks are theory weightage out of 80. Choose a chapter, select
           questions, then preview your paper.
         </p>
       ) : null}
       {mode === 'sets' ? (
-        <SetList classLevel={classLevel} papers={papers.data} loading={papers.isLoading} failed={papers.isError} />
+        <SetList
+          classLevel={classLevel}
+          failed={papers.isError}
+          loading={papers.isLoading}
+          papers={papers.data}
+          subject={subject}
+        />
       ) : null}
       {mode === 'chapters' ? (
         <ChapterPicker
           chapters={chapters.data}
           classLevel={classLevel}
-          loading={chapters.isLoading}
           failed={chapters.isError}
+          loading={chapters.isLoading}
+          subject={subject}
         />
       ) : null}
     </Frame>
   );
 }
 
-function DemoCard({ classLevel }: { classLevel: string }) {
+function DemoCard({ classLevel, subject }: { classLevel: string; subject: VedoraSubject }) {
   return (
-    <Link className="study-card study-card--launch" to={`${studyBase(classLevel)}/pyqs/demo`}>
+    <Link className="study-card study-card--launch" to={`${studyBase(classLevel, subject)}/pyqs/demo`}>
       <span className="study-card__icon study-card__icon--demo" aria-hidden="true">
         <PenLine size={22} />
       </span>
@@ -210,11 +239,13 @@ function DemoCard({ classLevel }: { classLevel: string }) {
 
 function SetList({
   classLevel,
+  subject,
   papers,
   loading,
   failed,
 }: {
   classLevel: string;
+  subject: VedoraSubject;
   papers?: PyqPaper[];
   loading: boolean;
   failed: boolean;
@@ -226,13 +257,13 @@ function SetList({
     <div className="study-area__cards">
       {papers.map((paper) => (
         <article className="study-card" key={paper.id}>
-          <Link to={`${studyBase(classLevel)}/pyqs/${paper.id}`}>
+          <Link to={`${studyBase(classLevel, subject)}/pyqs/${paper.id}`}>
             <h2>{paper.title}</h2>
           </Link>
           {paper.attempt ? (
             <p className="study-card__attempt">
               <span>Attempted · {paper.attempt.scoreEarned}/{paper.attempt.scorePossible}</span>
-              <Link to={`${studyBase(classLevel)}/pyqs/${paper.id}/report`}>View report</Link>
+              <Link to={`${studyBase(classLevel, subject)}/pyqs/${paper.id}/report`}>View report</Link>
             </p>
           ) : null}
         </article>
@@ -268,31 +299,33 @@ function chapterUnitLine(unit?: PyqChapterUnit | null) {
 
 function ChapterPicker({
   classLevel,
+  subject,
   chapters,
   loading,
   failed,
 }: {
   classLevel: string;
+  subject: VedoraSubject;
   chapters?: PyqChapter[];
   loading: boolean;
   failed: boolean;
 }) {
   const [chapterId, setChapterId] = useState('');
-  const [selected, setSelected] = useState<string[]>(() => readBasket(classLevel));
-  const [marksById, setMarksById] = useState<Record<string, number>>(() => readBasketMarks(classLevel));
+  const [selected, setSelected] = useState<string[]>(() => readBasket(classLevel, subject));
+  const [marksById, setMarksById] = useState<Record<string, number>>(() => readBasketMarks(classLevel, subject));
   const questions = useQuery({
-    queryKey: ['study-pyq-chapter-questions', classLevel, chapterId],
-    queryFn: () => fetchChapterQuestions(chapterId, classLevel),
+    queryKey: ['study-pyq-chapter-questions', classLevel, subject, chapterId],
+    queryFn: () => fetchChapterQuestions(chapterId, classLevel, subject),
     enabled: Boolean(chapterId),
   });
-  useEffect(() => writeBasket(classLevel, selected), [classLevel, selected]);
+  useEffect(() => writeBasket(classLevel, subject, selected), [classLevel, selected, subject]);
   useEffect(() => {
     const kept: Record<string, number> = {};
     for (const id of selected) {
       if (marksById[id] != null) kept[id] = marksById[id];
     }
-    writeBasketMarks(classLevel, kept);
-  }, [classLevel, marksById, selected]);
+    writeBasketMarks(classLevel, subject, kept);
+  }, [classLevel, marksById, selected, subject]);
 
   function toggle(id: string, marks: number | null) {
     const removing = selected.includes(id);
@@ -330,6 +363,7 @@ function ChapterPicker({
       count={selected.length}
       kinds={formatSelectedMarkCounts(selected.map((id) => marksById[id]))}
       showWhenEmpty={Boolean(chapterId)}
+      subject={subject}
     />
   );
 
@@ -411,11 +445,13 @@ function ChapterPicker({
 
 function PreviewBar({
   classLevel,
+  subject,
   count,
   kinds,
   showWhenEmpty,
 }: {
   classLevel: string;
+  subject: VedoraSubject;
   count: number;
   kinds: string;
   showWhenEmpty: boolean;
@@ -435,7 +471,7 @@ function PreviewBar({
             {kinds ? <p className="study-preview-bar__kinds">{kinds}</p> : null}
           </div>
           {count ? (
-            <Link to={`${studyBase(classLevel)}/pyqs/custom/preview`}>{label}</Link>
+            <Link to={`${studyBase(classLevel, subject)}/pyqs/custom/preview`}>{label}</Link>
           ) : (
             <button disabled type="button">Select questions to continue</button>
           )}
@@ -447,20 +483,20 @@ function PreviewBar({
 }
 
 export function StudyPyqPaperPage() {
-  const { paperId = '', classLevel: classParam } = useParams();
-  const classLevel = studyClassLevel(classParam);
+  const { paperId = '' } = useParams();
+  const { classLevel, subject } = useStudyScope();
   const paper = useQuery({
-    queryKey: ['study-pyq', classLevel, paperId],
-    queryFn: () => fetchPaper(paperId, classLevel),
+    queryKey: ['study-pyq', classLevel, subject, paperId],
+    queryFn: () => fetchPaper(paperId, classLevel, subject),
   });
   const questions = paper.data?.questions ?? [];
   return (
-    <Frame backLabel="Past papers" backTo={`${studyBase(classLevel)}/pyqs`} title={paper.data?.title ?? 'Past paper'}>
+    <Frame backLabel="Past papers" backTo={`${studyBase(classLevel, subject)}/pyqs`} title={paper.data?.title ?? 'Past paper'}>
       {paper.isLoading ? <p className="study-area__empty">Loading this paper…</p> : null}
       {paper.isError ? <p className="study-area__empty">This paper could not be loaded.</p> : null}
       {paper.data ? <PaperInstructions questions={questions} /> : null}
       {paper.data ? (
-        <AttemptChoices to={(mode) => `${studyBase(classLevel)}/pyqs/${paperId}/attempt?mode=${mode}`} />
+        <AttemptChoices to={(mode) => `${studyBase(classLevel, subject)}/pyqs/${paperId}/attempt?mode=${mode}`} />
       ) : null}
     </Frame>
   );
@@ -524,16 +560,15 @@ function PaperInstructions({ questions }: { questions: PyqQuestion[] }) {
 }
 
 export function StudyPyqPreviewPage() {
-  const { classLevel: classParam } = useParams();
-  const classLevel = studyClassLevel(classParam);
-  const ids = readBasket(classLevel);
+  const { classLevel, subject } = useStudyScope();
+  const ids = readBasket(classLevel, subject);
   const questions = useQuery({
-    queryKey: ['study-pyq-preview', classLevel, ids.join(',')],
-    queryFn: () => fetchQuestions(ids, classLevel),
+    queryKey: ['study-pyq-preview', classLevel, subject, ids.join(',')],
+    queryFn: () => fetchQuestions(ids, classLevel, subject),
     enabled: ids.length > 0,
   });
   return (
-    <Frame backLabel="chapters" backTo={`${studyBase(classLevel)}/pyqs`} title="Your paper">
+    <Frame backLabel="chapters" backTo={`${studyBase(classLevel, subject)}/pyqs`} title="Your paper">
       {!ids.length ? <p className="study-area__empty">No questions selected yet.</p> : null}
       {ids.length ? (
         <>
@@ -549,7 +584,7 @@ export function StudyPyqPreviewPage() {
       {ids.length ? (
         <>
           <h2>Attempt</h2>
-          <AttemptChoices to={(mode) => `${studyBase(classLevel)}/pyqs/custom/attempt?mode=${mode}`} />
+          <AttemptChoices to={(mode) => `${studyBase(classLevel, subject)}/pyqs/custom/attempt?mode=${mode}`} />
         </>
       ) : null}
     </Frame>
@@ -568,14 +603,14 @@ function AttemptChoices({ to }: { to: (mode: 'exam' | 'casual') => string }) {
 }
 
 export function StudyPyqReportPage() {
-  const { paperId = '', classLevel: classParam } = useParams();
-  const classLevel = studyClassLevel(classParam);
+  const { paperId = '' } = useParams();
+  const { classLevel, subject } = useStudyScope();
   const attempt = useQuery({
-    queryKey: ['study-pyq-latest', classLevel, paperId],
+    queryKey: ['study-pyq-latest', classLevel, subject, paperId],
     queryFn: () => get<PyqAttemptView>(`/students/study/pyqs/${paperId}/latest-attempt`, { class: classLevel }),
   });
   return (
-    <Frame backLabel="Past papers" backTo={`${studyBase(classLevel)}/pyqs`} title={attempt.data?.title ?? 'Report'}>
+    <Frame backLabel="Past papers" backTo={`${studyBase(classLevel, subject)}/pyqs`} title={attempt.data?.title ?? 'Report'}>
       {attempt.isLoading ? <p className="study-area__empty">Loading your report…</p> : null}
       {attempt.isError ? <p className="study-area__empty">This report could not be loaded.</p> : null}
       {attempt.data?.report ? (
@@ -586,8 +621,7 @@ export function StudyPyqReportPage() {
 }
 
 export function StudyPyqDemoPage() {
-  const { classLevel: classParam } = useParams();
-  const classLevel = studyClassLevel(classParam);
+  const { classLevel, subject } = useStudyScope();
   const storageKey = `vedora.study.pyq.grade.demo.${classLevel}`;
   const [attemptId, setAttemptId] = useState(() => sessionStorage.getItem(storageKey));
   const [hidePaper, setHidePaper] = useState(false);
@@ -618,7 +652,7 @@ export function StudyPyqDemoPage() {
   const demoView = demo.data;
   const showQuestion = Boolean(demoView) && !hidePaper && !grading;
   return (
-    <Frame backLabel="past papers" backTo={`${studyBase(classLevel)}/pyqs`} title={demoView?.title ?? 'Sample question'}>
+    <Frame backLabel="past papers" backTo={`${studyBase(classLevel, subject)}/pyqs`} title={demoView?.title ?? 'Sample question'}>
       {demo.isLoading ? <p className="study-area__empty">Loading sample question…</p> : null}
       {demo.isError ? <p className="study-area__empty">Sample question is not available.</p> : null}
       {showQuestion && demoView ? (
@@ -668,6 +702,7 @@ export function StudyPyqDemoPage() {
           onActivity={setHidePaper}
           questionIds={[demoView.questionId]}
           source="custom"
+          subject={subject}
         />
       ) : null}
     </Frame>
@@ -675,29 +710,29 @@ export function StudyPyqDemoPage() {
 }
 
 export function StudyPyqAttemptPage({ source }: { source: 'paper' | 'custom' }) {
-  const { paperId = '', classLevel: classParam } = useParams();
-  const classLevel = studyClassLevel(classParam);
+  const { paperId = '' } = useParams();
+  const { classLevel, subject } = useStudyScope();
   const [params] = useSearchParams();
   const [hidePaper, setHidePaper] = useState(false);
   const mode = params.get('mode') === 'exam' ? 'exam' : 'casual';
-  const ids = source === 'custom' ? readBasket(classLevel) : [];
+  const ids = source === 'custom' ? readBasket(classLevel, subject) : [];
   const attemptKey = source === 'paper' ? paperId : ids.join(',');
   const phase = useExamPhase(mode === 'exam', attemptKey);
   const paper = useQuery({
-    queryKey: ['study-pyq', classLevel, paperId],
-    queryFn: () => fetchPaper(paperId, classLevel),
+    queryKey: ['study-pyq', classLevel, subject, paperId],
+    queryFn: () => fetchPaper(paperId, classLevel, subject),
     enabled: source === 'paper' && Boolean(paperId),
   });
   const custom = useQuery({
-    queryKey: ['study-pyq-preview', classLevel, ids.join(',')],
-    queryFn: () => fetchQuestions(ids, classLevel),
+    queryKey: ['study-pyq-preview', classLevel, subject, ids.join(',')],
+    queryFn: () => fetchQuestions(ids, classLevel, subject),
     enabled: source === 'custom' && ids.length > 0,
   });
   const questions = source === 'paper' ? paper.data?.questions ?? [] : custom.data ?? [];
   const title = source === 'paper' ? paper.data?.title ?? 'Past paper' : 'Your question paper';
   const backTo = source === 'paper'
-    ? `${studyBase(classLevel)}/pyqs/${paperId}`
-    : `${studyBase(classLevel)}/pyqs/custom/preview`;
+    ? `${studyBase(classLevel, subject)}/pyqs/${paperId}`
+    : `${studyBase(classLevel, subject)}/pyqs/custom/preview`;
   const showUpload = mode === 'casual' || phase?.id === 'photo';
   return (
     <Frame backLabel={source === 'paper' ? 'the paper' : 'preview'} backTo={backTo} title={title}>
@@ -716,6 +751,7 @@ export function StudyPyqAttemptPage({ source }: { source: 'paper' | 'custom' }) 
           paperId={source === 'paper' ? paperId : undefined}
           questionIds={ids}
           source={source}
+          subject={subject}
         />
       ) : null}
     </Frame>
@@ -866,6 +902,7 @@ function AnswerSheet({
   mode,
   attemptKey,
   classLevel,
+  subject,
   onActivity,
 }: {
   source: 'paper' | 'custom';
@@ -874,6 +911,7 @@ function AnswerSheet({
   mode: 'exam' | 'casual';
   attemptKey: string;
   classLevel: string;
+  subject: VedoraSubject;
   onActivity: (hidePaper: boolean) => void;
 }) {
   const storageKey = `vedora.study.pyq.grade.${source}.${attemptKey}`;
@@ -896,6 +934,7 @@ function AnswerSheet({
       formData.set('source', source);
       formData.set('mode', mode);
       formData.set('classLevel', classLevel);
+      formData.set('subject', subject);
       if (paperId) formData.set('paperId', paperId);
       formData.set('questionIds', JSON.stringify(questionIds));
       if (pdfFile) {
@@ -925,8 +964,8 @@ function AnswerSheet({
     onActivity(grading || status === 'COMPLETED');
   }, [grading, onActivity, status]);
   useEffect(() => {
-    if (status === 'COMPLETED') void queryClient.invalidateQueries({ queryKey: ['study-pyqs', classLevel] });
-  }, [classLevel, queryClient, status]);
+    if (status === 'COMPLETED') void queryClient.invalidateQueries({ queryKey: ['study-pyqs', classLevel, subject] });
+  }, [classLevel, queryClient, status, subject]);
 
   const validate = (file: File) => {
     const extension = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`;
@@ -1205,6 +1244,7 @@ function SolutionEditor({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
+  const params = useParams();
   const [working, setWorking] = useState(question.solution?.solution ?? '');
   const [finalAnswer, setFinalAnswer] = useState(question.solution?.finalAnswer ?? '');
   const [saving, setSaving] = useState(false);
@@ -1218,6 +1258,8 @@ function SolutionEditor({
         solution: working,
         finalAnswer,
         keyIdea: question.solution?.keyIdea ?? null,
+        class: params.classLevel,
+        subject: params.subject === 'physics' ? 'physics' : 'maths',
       });
       await queryClient.invalidateQueries({ queryKey: ['study-pyq', paperId] });
       onClose();

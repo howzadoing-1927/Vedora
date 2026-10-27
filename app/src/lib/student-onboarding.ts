@@ -37,6 +37,19 @@ export function needsSeniorStream(gradeLevel: OnboardingGradeLevel | '' | null |
 /** Reserved class-list id for the Vedora classroom. Not a teacher class. */
 export const VEDORA_CLASSROOM_ID = 'vedora';
 
+export type VedoraSubject = 'maths' | 'physics';
+
+export function vedoraSubjectFromPath(pathname: string): VedoraSubject | null {
+  if (/\/physics(\/|$)/.test(pathname)) return 'physics';
+  if (/\/maths(\/|$)/.test(pathname)) return 'maths';
+  return null;
+}
+
+export function vedoraClassroomPath(subject?: VedoraSubject | null): string {
+  if (!subject) return `/app/classes/${VEDORA_CLASSROOM_ID}`;
+  return `/app/classes/${VEDORA_CLASSROOM_ID}/${subject}`;
+}
+
 export function classNumberFromGrade(gradeLevel?: string | null): string {
   const match = gradeLevel?.match(/(\d{1,2})/);
   return match ? String(Number(match[1])) : '';
@@ -51,9 +64,11 @@ export function vedoraClassroomTitle(gradeLevel?: string | null): string {
 export function vedoraPracticePath(
   gradeLevel: string | null | undefined,
   section: 'pyqs' | 'personalized',
+  subject: VedoraSubject = 'maths',
 ): string {
   const classLevel = classNumberFromGrade(gradeLevel);
-  if (classLevel === '10' || classLevel === '12') return `/app/study/${classLevel}/maths/${section}`;
+  const chosen = classLevel === '12' && subject === 'physics' ? 'physics' : 'maths';
+  if (classLevel === '10' || classLevel === '12') return `/app/study/${classLevel}/${chosen}/${section}`;
   if (classLevel) return `/app/study/${classLevel}`;
   return '/app/study';
 }

@@ -3,7 +3,12 @@ import { ChevronLeft, ClipboardList, FileText, Home, Library, Settings, Sparkles
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { fetchMe } from '../../lib/queries';
-import { VEDORA_CLASSROOM_ID, vedoraPracticePath } from '../../lib/student-onboarding';
+import {
+  classNumberFromGrade,
+  VEDORA_CLASSROOM_ID,
+  vedoraPracticePath,
+  vedoraSubjectFromPath,
+} from '../../lib/student-onboarding';
 
 type ClassTabId = 'dashboard' | 'homework' | 'library' | 'pyqs' | 'personalized';
 
@@ -58,7 +63,13 @@ export function ClassSidebar() {
           navigate(`/app/classes/${VEDORA_CLASSROOM_ID}`);
           return;
         }
-        navigate(vedoraPracticePath(me.data?.gradeLevel, tab.section));
+        const classLevel = classNumberFromGrade(me.data?.gradeLevel);
+        const subject = vedoraSubjectFromPath(location.pathname);
+        if (classLevel === '12' && !subject) {
+          navigate(`/app/classes/${VEDORA_CLASSROOM_ID}`);
+          return;
+        }
+        navigate(vedoraPracticePath(me.data?.gradeLevel, tab.section, subject ?? 'maths'));
       },
     }))
     : classTabs.map((tab) => ({

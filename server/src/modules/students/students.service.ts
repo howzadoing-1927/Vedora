@@ -8,7 +8,7 @@ import { KbQuestionRepository } from '../kb/kb-question.repository';
 import { KbQuickCanonicalRepository } from '../kb/kb-quick-canonical.repository';
 import { PyqDemoService } from '../pyq/pyq-demo.service';
 import { PyqGradingService } from '../pyq/pyq-grading.service';
-import { PyqRepository } from '../pyq/pyq.repository';
+import { PyqRepository, pyqStudySubject } from '../pyq/pyq.repository';
 
 /** Student data uses the shared owner / assigned teacher / school principal gate. */
 @Injectable()
@@ -48,9 +48,10 @@ export class StudentsService {
     return this.pyqGrading.askStudyDoubt(userId, attemptId, input);
   }
 
-  async listStudyPyqs(userId: string, requestedClass?: string | null) {
+  async listStudyPyqs(userId: string, requestedClass?: string | null, requestedSubject?: string | null) {
     const classLevel = await this.studyClassLevelFor(userId, requestedClass);
-    const papers = await this.pyq.listPapers(classLevel);
+    const subject = this.studySubjectFor(classLevel, requestedSubject);
+    const papers = await this.pyq.listPapers(classLevel, subject);
     if (!papers.length) return papers;
     const attempts = await this.prisma.pyqAttempt.findMany({
       where: {
@@ -79,36 +80,47 @@ export class StudentsService {
     }));
   }
 
-  async getStudyPyq(userId: string, paperId: string, requestedClass?: string | null) {
-    const paper = await this.pyq.getPaper(await this.studyClassLevelFor(userId, requestedClass), paperId);
+  async getStudyPyq(userId: string, paperId: string, requestedClass?: string | null, requestedSubject?: string | null) {
+    const classLevel = await this.studyClassLevelFor(userId, requestedClass);
+    const paper = await this.pyq.getPaper(classLevel, paperId, this.studySubjectFor(classLevel, requestedSubject));
     if (!paper) throw new NotFoundException('Past paper not found');
     return paper;
   }
 
-  async listStudyPyqChapters(userId: string, requestedClass?: string | null) {
-    return this.pyq.listChapters(await this.studyClassLevelFor(userId, requestedClass));
+  async listStudyPyqChapters(userId: string, requestedClass?: string | null, requestedSubject?: string | null) {
+    const classLevel = await this.studyClassLevelFor(userId, requestedClass);
+    return this.pyq.listChapters(classLevel, this.studySubjectFor(classLevel, requestedSubject));
   }
 
-  async listStudyPyqChapterQuestions(userId: string, chapterId: string, requestedClass?: string | null) {
-    return this.pyq.questionsForChapter(await this.studyClassLevelFor(userId, requestedClass), chapterId);
+  async listStudyPyqChapterQuestions(
+    userId: string,
+    chapterId: string,
+    requestedClass?: string | null,
+    requestedSubject?: string | null,
+  ) {
+    const classLevel = await this.studyClassLevelFor(userId, requestedClass);
+    return this.pyq.questionsForChapter(classLevel, chapterId, this.studySubjectFor(classLevel, requestedSubject));
   }
 
-  async listStudyPyqQuestions(userId: string, ids: string[], requestedClass?: string | null) {
-    return this.pyq.questionsByIds(await this.studyClassLevelFor(userId, requestedClass), ids);
+  async listStudyPyqQuestions(userId: string, ids: string[], requestedClass?: string | null, requestedSubject?: string | null) {
+    const classLevel = await this.studyClassLevelFor(userId, requestedClass);
+    return this.pyq.questionsByIds(classLevel, ids, this.studySubjectFor(classLevel, requestedSubject));
   }
 
   async saveStudyPyqSolution(
     userId: string,
     questionId: string,
-    input: { solution: string; finalAnswer: string; keyIdea?: string | null; classLevel?: string | null },
+    input: { solution: string; finalAnswer: string; keyIdea?: string | null; classLevel?: string | null; subject?: string | null },
   ) {
     if (!input.solution.trim() && !input.finalAnswer.trim()) {
       throw new BadRequestException('Write the working or the final answer before saving');
     }
+    const classLevel = await this.studyClassLevelFor(userId, input.classLevel);
     const saved = await this.pyq.saveEditedSolution(
-      await this.studyClassLevelFor(userId, input.classLevel),
+      classLevel,
       questionId,
       input,
+      this.studySubjectFor(classLevel, input.subject),
     );
     if (!saved) throw new NotFoundException('Past paper question not found');
     return saved.solution;
@@ -124,9 +136,14 @@ export class StudentsService {
       pageNumbers: number[];
       files: Array<{ buffer: Buffer; originalname: string; mimetype: string; size: number }>;
       classLevel?: string | null;
+      subject?: string | null;
     },
   ) {
-    return this.pyqGrading.submit(userId, await this.studyClassLevelFor(userId, input.classLevel), input);
+    const classLevel = await this.studyClassLevelFor(userId, input.classLevel);
+    return this.pyqGrading.submit(userId, classLevel, {
+      ...input,
+      subject: this.studySubjectFor(classLevel, input.subject),
+    });
   }
 
   getStudyPyqAttempt(userId: string, attemptId: string) {
@@ -169,6 +186,11 @@ export class StudentsService {
       select: { gradeLevel: true },
     });
     return this.studyClassLevel(user?.gradeLevel);
+  }
+
+  /** Physics papers are Class 12 only. Every other class stays on maths. */
+  private studySubjectFor(classLevel: string, requested?: string | null) {
+    return classLevel === '12' ? pyqStudySubject(requested) : 'maths';
   }
 
   /** Chapters for an individual student's own class. Same source as teacher quick worksheets. */

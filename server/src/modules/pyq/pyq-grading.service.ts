@@ -11,7 +11,7 @@ import { StorageService } from '../../infrastructure/storage/storage.service';
 import { CorrectorService } from '../assignment-grading/corrector.service';
 import { buildGradingSummary, type PerQuestionMarking } from '../assignment-grading/grading-summary.builder';
 import { buildPyqGradingSetup } from './pyq-grading-setup';
-import { PyqRepository } from './pyq.repository';
+import { PyqRepository, pyqStudySubject } from './pyq.repository';
 
 type UploadedPage = {
   buffer: Buffer;
@@ -60,6 +60,7 @@ export class PyqGradingService {
       mode: string;
       pageNumbers: number[];
       files: UploadedPage[];
+      subject?: string | null;
     },
   ) {
     if (!classLevel) throw new BadRequestException('Set your class before submitting a past paper');
@@ -73,6 +74,7 @@ export class PyqGradingService {
       source,
       input.paperId ?? null,
       input.questionIds,
+      input.subject ? pyqStudySubject(input.subject) : undefined,
     );
     if (!loaded) throw new NotFoundException('Past paper not found');
 

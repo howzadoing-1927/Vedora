@@ -61,20 +61,36 @@ type QuestionRow = {
   paper_id: string;
 };
 
-const PAPER_SCOPE = `
-  p.ingestion_status = 'approved'
-  AND p.class_level::text = $1
-  AND (
-    LOWER(p.subject_name) IN ('mathematics', 'maths', 'math')
-    OR LOWER(p.subject_code) IN ('041', 'math', 'maths', 'mathematics')
-  )
-`;
+type PyqStudySubject = 'maths' | 'physics';
+
+export function pyqStudySubject(value?: string | null): PyqStudySubject {
+  return value === 'physics' ? 'physics' : 'maths';
+}
+
+function paperScope(classPlaceholder: '$1' | '$2', subject: PyqStudySubject): string {
+  const subjectMatch = subject === 'physics'
+    ? "LOWER(btrim(p.subject_name)) = 'physics' OR LOWER(btrim(p.subject_code)) IN ('042', 'physics')"
+    : "LOWER(p.subject_name) IN ('mathematics', 'maths', 'math') OR LOWER(p.subject_code) IN ('041', 'math', 'maths', 'mathematics')";
+  return `
+    p.ingestion_status = 'approved'
+    AND p.class_level::text = ${classPlaceholder}
+    AND (${subjectMatch})
+  `;
+}
+
+/** Approved papers in the class, without a subject filter. Used when a paper id is already known. */
+function approvedClassScope(classPlaceholder: '$1' | '$2'): string {
+  return `
+    p.ingestion_status = 'approved'
+    AND p.class_level::text = ${classPlaceholder}
+  `;
+}
 
 @Injectable()
 export class PyqRepository {
   constructor(private readonly db: PyqDbProvider) {}
 
-  async listPapers(classLevel: string): Promise<PyqPaperRow[]> {
+  async listPapers(classLevel: string, subject: PyqStudySubject = 'maths'): Promise<PyqPaperRow[]> {
     if (!classLevel || !this.db.isEnabled()) return [];
     const rows = await this.db.query<{
       id: string;
@@ -86,7 +102,7 @@ export class PyqRepository {
       `
       SELECT id, exam_year, exam_type, paper_code, set_label
       FROM pyq_papers p
-      WHERE ${PAPER_SCOPE}
+      WHERE ${paperScope('$1', subject)}
         AND (
           $1 = '10'
           OR regexp_replace(p.paper_code, '.*/', '') = '1'
@@ -98,8 +114,9 @@ export class PyqRepository {
     return rows.map(toPaper);
   }
 
-  async getPaper(classLevel: string, paperId: string) {
+  async getPaper(classLevel: string, paperId: string, subject?: PyqStudySubject) {
     if (!classLevel || !this.db.isEnabled()) return null;
+    const scope = subject ? paperScope('$1', subject) : approvedClassScope('$1');
     const papers = await this.db.query<{
       id: string;
       exam_year: number;
@@ -110,7 +127,7 @@ export class PyqRepository {
       `
       SELECT id, exam_year, exam_type, paper_code, set_label
       FROM pyq_papers p
-      WHERE p.id = $2 AND ${PAPER_SCOPE}
+      WHERE p.id = $2 AND ${scope}
       `,
       [classLevel, paperId],
     );
@@ -132,7 +149,7 @@ export class PyqRepository {
     };
   }
 
-  async listChapters(classLevel: string) {
+  async listChapters(classLevel: string, subject: PyqStudySubject = 'maths') {
     if (!classLevel || !this.db.isEnabled()) return [];
     const rows = await this.db.query<{ id: string; chapterNumber: number | null; title: string }>(
       `
@@ -147,7 +164,7 @@ export class PyqRepository {
           WHERE qc.chapter_id = c.id
             AND q.review_status = 'approved'
             AND q.parent_question_id IS NULL
-            AND ${PAPER_SCOPE}
+            AND ${paperScope('$1', subject)}
         )
       ORDER BY c.chapter_number NULLS LAST, c.chapter_name
       `,
@@ -159,7 +176,7 @@ export class PyqRepository {
     });
   }
 
-  async questionsForChapter(classLevel: string, chapterId: string): Promise<PyqQuestionNode[]> {
+  async questionsForChapter(classLevel: string, chapterId: string, subject: PyqStudySubject = 'maths'): Promise<PyqQuestionNode[]> {
     if (!classLevel || !this.db.isEnabled()) return [];
     const roots = await this.questionRows(
       `
@@ -184,7 +201,7 @@ export class PyqRepository {
       )
       AND EXISTS (
         SELECT 1 FROM pyq_papers p
-        WHERE p.id = q.paper_id AND ${PAPER_SCOPE.replaceAll('$1', '$2')}
+        WHERE p.id = q.paper_id AND ${paperScope('$2', subject)}
       )
       `,
       [chapterId, classLevel],
@@ -192,7 +209,7 @@ export class PyqRepository {
     return this.withChildren(roots);
   }
 
-  async questionsByIds(classLevel: string, ids: string[]): Promise<PyqQuestionNode[]> {
+  async questionsByIds(classLevel: string, ids: string[], subject?: PyqStudySubject): Promise<PyqQuestionNode[]> {
     if (!classLevel || !ids.length || !this.db.isEnabled()) return [];
     const unique = [...new Set(ids)].filter((id) =>
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id),
@@ -204,7 +221,7 @@ export class PyqRepository {
       AND q.review_status = 'approved'
       AND EXISTS (
         SELECT 1 FROM pyq_papers p
-        WHERE p.id = q.paper_id AND ${PAPER_SCOPE.replaceAll('$1', '$2')}
+        WHERE p.id = q.paper_id AND ${subject ? paperScope('$2', subject) : approvedClassScope('$2')}
       )
       `,
       [unique, classLevel],
@@ -220,14 +237,15 @@ export class PyqRepository {
     source: 'paper' | 'custom',
     paperId: string | null,
     ids: string[],
+    subject?: PyqStudySubject,
   ): Promise<{ title: string; questions: PyqQuestionNode[] } | null> {
     if (source === 'paper') {
       if (!paperId) return null;
-      const paper = await this.getPaper(classLevel, paperId);
+      const paper = await this.getPaper(classLevel, paperId, subject);
       if (!paper?.questions.length) return null;
       return { title: paper.title, questions: paper.questions };
     }
-    const questions = await this.questionsByIds(classLevel, ids);
+    const questions = await this.questionsByIds(classLevel, ids, subject);
     if (!questions.length) return null;
     await this.attachSolutions(questions);
     await this.fillAncestorSolutions(questions);
@@ -462,6 +480,7 @@ export class PyqRepository {
     classLevel: string,
     questionId: string,
     input: { solution: string; finalAnswer: string; keyIdea?: string | null },
+    subject: PyqStudySubject = 'maths',
   ): Promise<{ paperId: string; solution: PyqStoredSolution } | null> {
     await this.ensureSolutionTable();
     const rows = await this.db.query<{ paper_id: string }>(
@@ -472,7 +491,7 @@ export class PyqRepository {
       WHERE q.id = $1
         AND q.review_status = 'approved'
         AND q.parent_question_id IS NULL
-        AND ${PAPER_SCOPE.replaceAll('$1', '$2')}
+        AND ${paperScope('$2', subject)}
       `,
       [questionId, classLevel],
     );

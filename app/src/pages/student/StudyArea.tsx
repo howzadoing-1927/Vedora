@@ -5,13 +5,15 @@ import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } fr
 import { AppScaffold } from '../../components/main/AppScaffold';
 import { StudyBackButton, StudyIdentityHeader } from '../../components/student/StudyChrome';
 import { fetchMe } from '../../lib/queries';
-import { individualStudyPath, VEDORA_CLASSROOM_ID } from '../../lib/student-onboarding';
+import { individualStudyPath, VEDORA_CLASSROOM_ID, vedoraClassroomPath } from '../../lib/student-onboarding';
 import { studyClassLevel, StudyPyqAttemptPage, StudyPyqDemoPage, StudyPyqHome, StudyPyqPaperPage, StudyPyqPreviewPage, StudyPyqReportPage } from './StudyPyq';
 import '../../styles/study-area.css';
 
-function ClassMathsRoute({ page }: { page: ReactNode }) {
-  const { classLevel } = useParams();
+function ClassSubjectRoute({ page }: { page: ReactNode }) {
+  const { classLevel, subject } = useParams();
   if (classLevel !== '10' && classLevel !== '12') return <Navigate to="/app/study" replace />;
+  if (subject !== 'maths' && subject !== 'physics') return <Navigate to={`/app/study/${classLevel}/maths`} replace />;
+  if (subject === 'physics' && classLevel !== '12') return <Navigate to={`/app/study/${classLevel}/maths`} replace />;
   return page;
 }
 
@@ -113,16 +115,19 @@ function StudyComingSoonPage() {
   );
 }
 
-function StudyMathsPage() {
-  const classLevel = studyClassLevel(useParams().classLevel);
+function StudySubjectHome() {
+  const { classLevel: classParam, subject: subjectParam } = useParams();
+  const classLevel = studyClassLevel(classParam);
+  const subject = subjectParam === 'physics' ? 'physics' : 'maths';
+  const title = subject === 'physics' ? 'Physics' : 'Maths';
   return (
     <StudyHome
       eyebrow={`Class ${classLevel}`}
       lede="Pick a paper or a chapter. Either one counts."
-      title="Maths"
+      title={title}
     >
       <div className="study-area__cards">
-        <Link className="study-card study-card--launch" to={`/app/study/${classLevel}/maths/pyqs`}>
+        <Link className="study-card study-card--launch" to={`/app/study/${classLevel}/${subject}/pyqs`}>
           <span className="study-card__icon" aria-hidden="true">
             <FileText size={22} />
           </span>
@@ -132,7 +137,7 @@ function StudyMathsPage() {
           </span>
           <ArrowRight aria-hidden="true" className="study-card__arrow" size={18} />
         </Link>
-        <Link className="study-card study-card--launch" to={`/app/study/${classLevel}/maths/personalized`}>
+        <Link className="study-card study-card--launch" to={`/app/study/${classLevel}/${subject}/personalized`}>
           <span className="study-card__icon study-card__icon--practice" aria-hidden="true">
             <Sparkles size={22} />
           </span>
@@ -148,9 +153,15 @@ function StudyMathsPage() {
 }
 
 function StudyPersonalizedPage() {
-  const classLevel = studyClassLevel(useParams().classLevel);
+  const { classLevel: classParam, subject: subjectParam } = useParams();
+  const classLevel = studyClassLevel(classParam);
+  const subject = subjectParam === 'physics' ? 'physics' : 'maths';
   return (
-    <StudyFrame backLabel="classroom" backTo={`/app/classes/${VEDORA_CLASSROOM_ID}`} title="Personalized practice">
+    <StudyFrame
+      backLabel="classroom"
+      backTo={classLevel === '12' ? vedoraClassroomPath(subject) : vedoraClassroomPath()}
+      title="Personalized practice"
+    >
       <p>Practice questions based on your mistakes</p>
     </StudyFrame>
   );
@@ -165,15 +176,15 @@ export default function StudyRoutes() {
       <Route index element={<StudySubjectsPage />} />
       <Route path="maths/*" element={<LegacyMathsRedirect />} />
       <Route path=":classLevel" element={<StudyComingSoonPage />} />
-      <Route path=":classLevel/maths" element={<ClassMathsRoute page={<StudyMathsPage />} />} />
-      <Route path=":classLevel/maths/pyqs" element={<ClassMathsRoute page={<StudyPyqHome />} />} />
-      <Route path=":classLevel/maths/pyqs/demo" element={<ClassMathsRoute page={<StudyPyqDemoPage />} />} />
-      <Route path=":classLevel/maths/pyqs/custom/preview" element={<ClassMathsRoute page={<StudyPyqPreviewPage />} />} />
-      <Route path=":classLevel/maths/pyqs/custom/attempt" element={<ClassMathsRoute page={<StudyPyqAttemptPage source="custom" />} />} />
-      <Route path=":classLevel/maths/pyqs/:paperId" element={<ClassMathsRoute page={<StudyPyqPaperPage />} />} />
-      <Route path=":classLevel/maths/pyqs/:paperId/attempt" element={<ClassMathsRoute page={<StudyPyqAttemptPage source="paper" />} />} />
-      <Route path=":classLevel/maths/pyqs/:paperId/report" element={<ClassMathsRoute page={<StudyPyqReportPage />} />} />
-      <Route path=":classLevel/maths/personalized" element={<ClassMathsRoute page={<StudyPersonalizedPage />} />} />
+      <Route path=":classLevel/:subject" element={<ClassSubjectRoute page={<StudySubjectHome />} />} />
+      <Route path=":classLevel/:subject/pyqs" element={<ClassSubjectRoute page={<StudyPyqHome />} />} />
+      <Route path=":classLevel/:subject/pyqs/demo" element={<ClassSubjectRoute page={<StudyPyqDemoPage />} />} />
+      <Route path=":classLevel/:subject/pyqs/custom/preview" element={<ClassSubjectRoute page={<StudyPyqPreviewPage />} />} />
+      <Route path=":classLevel/:subject/pyqs/custom/attempt" element={<ClassSubjectRoute page={<StudyPyqAttemptPage source="custom" />} />} />
+      <Route path=":classLevel/:subject/pyqs/:paperId" element={<ClassSubjectRoute page={<StudyPyqPaperPage />} />} />
+      <Route path=":classLevel/:subject/pyqs/:paperId/attempt" element={<ClassSubjectRoute page={<StudyPyqAttemptPage source="paper" />} />} />
+      <Route path=":classLevel/:subject/pyqs/:paperId/report" element={<ClassSubjectRoute page={<StudyPyqReportPage />} />} />
+      <Route path=":classLevel/:subject/personalized" element={<ClassSubjectRoute page={<StudyPersonalizedPage />} />} />
       <Route path="*" element={<Navigate to="/app/study" replace />} />
     </Routes>
   );
