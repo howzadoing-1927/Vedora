@@ -453,6 +453,11 @@
   color: var(--stitch-accent-strong);
 }
 
+.edvera-main-app .stitch-classic-rail__item--closed:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
 .edvera-main-app .stitch-classic-rail__item--active::after {
   background: var(--stitch-accent);
   border-radius: 999px;
@@ -652,6 +657,11 @@
 .edvera-main-app .stitch-mobile-nav__item--active {
   background: rgba(243, 235, 228, 0.88);
   color: var(--stitch-accent-strong);
+}
+
+.edvera-main-app .stitch-mobile-nav__item--closed:disabled {
+  cursor: default;
+  opacity: 0.45;
 }
 
 .edvera-main-app .stitch-mobile-nav__icon {
@@ -4582,6 +4592,57 @@
   font-weight: 700;
 }
 
+.edvera-main-app .student-class-grade {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(125, 91, 69, 0.16);
+  border-radius: 18px;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.04);
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 10px 10px 10px 18px;
+}
+
+.edvera-main-app .student-class-grade__copy {
+  color: #0f172a;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0;
+  min-width: 0;
+}
+
+.edvera-main-app .student-class-grade__change {
+  align-items: center;
+  background: #1e293b;
+  border: 0;
+  border-radius: 14px;
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: 15px;
+  font-weight: 650;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+}
+
+.edvera-main-app .student-class-grade__change:hover:not(:disabled) {
+  background: #0f172a;
+}
+
+.edvera-main-app .student-class-grade__change:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.edvera-main-app .student-class-grade__change:focus-visible {
+  outline: 2px solid #1e293b;
+  outline-offset: 3px;
+}
+
 .edvera-main-app .student-hub-page__grid,
 .edvera-main-app .student-class-hub-page__grid {
   display: grid;
@@ -4966,6 +5027,57 @@
   margin: 0;
 }
 
+.student-grade-picker__choices {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.student-grade-picker__choice {
+  background: #fff;
+  border: 1px solid rgba(125, 91, 69, 0.22);
+  border-radius: 14px;
+  color: #0f172a;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 650;
+  min-height: 48px;
+  padding: 10px 12px;
+}
+
+.student-grade-picker__choice.is-selected {
+  background: #1e293b;
+  border-color: #1e293b;
+  color: #fff;
+}
+
+.student-grade-picker__choice:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.student-grade-picker__choice:focus-visible {
+  outline: 2px solid #1e293b;
+  outline-offset: 2px;
+}
+
+.student-grade-picker__save {
+  width: 100%;
+}
+
+.student-grade-picker__error {
+  color: #9f1239;
+  font-size: 14px;
+  line-height: 1.4;
+  margin: 0;
+}
+
+@media (min-width: 560px) {
+  .student-grade-picker__choices {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 560px) {
   .student-join-modal {
     padding: 22px;
@@ -5078,6 +5190,33 @@
   width: 100%;
 }
 
+.edvera-main-app .vedora-all-subjects {
+  align-items: center;
+  align-self: flex-start;
+  background: #fff;
+  border: 1px solid rgba(36, 62, 114, 0.22);
+  border-radius: 999px;
+  color: #243e72;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 14px;
+  font-weight: 650;
+  gap: 2px;
+  min-height: 40px;
+  padding: 0 14px 0 8px;
+  width: auto;
+}
+
+.edvera-main-app .vedora-all-subjects:hover {
+  background: #f3f6fb;
+  border-color: rgba(36, 62, 114, 0.4);
+}
+
+.edvera-main-app .vedora-all-subjects:focus-visible {
+  outline: 2px solid #243e72;
+  outline-offset: 3px;
+}
+
 .edvera-main-app .vedora-choice-card {
   align-items: center;
   appearance: none;
@@ -5149,6 +5288,17 @@
 
 .edvera-main-app .vedora-choice-card:hover {
   border-color: rgba(70, 72, 212, 0.28);
+}
+
+.edvera-main-app .vedora-choice-card--closed,
+.edvera-main-app .vedora-choice-card--closed:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+
+.edvera-main-app .vedora-choice-card--closed:hover,
+.edvera-main-app .vedora-choice-card--closed:disabled:hover {
+  border-color: rgba(28, 32, 48, 0.08);
 }
 
 .edvera-main-app .vedora-choice-card:focus-visible {

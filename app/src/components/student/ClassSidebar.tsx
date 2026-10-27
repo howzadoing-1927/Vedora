@@ -48,34 +48,40 @@ export function ClassSidebar() {
   const { classId = '' } = useParams();
   const isVedora = classId === VEDORA_CLASSROOM_ID;
   const me = useQuery({ queryKey: ['me'], queryFn: fetchMe, enabled: isVedora });
+  const classLevel = classNumberFromGrade(me.data?.gradeLevel);
+  const boardPractice = classLevel === '10' || classLevel === '12';
   const active: ClassTabId = isVedora
     ? 'dashboard'
     : resolveActiveTab(location.pathname, classId);
   const isSettingsRoute = location.pathname.startsWith('/app/me');
 
   const items = isVedora
-    ? vedoraTabs.map((tab) => ({
-      id: tab.id,
-      label: tab.label,
-      icon: tab.icon,
-      onClick: () => {
-        if (!tab.section) {
-          navigate(`/app/classes/${VEDORA_CLASSROOM_ID}`);
-          return;
-        }
-        const classLevel = classNumberFromGrade(me.data?.gradeLevel);
-        const subject = vedoraSubjectFromPath(location.pathname);
-        if (classLevel === '12' && !subject) {
-          navigate(`/app/classes/${VEDORA_CLASSROOM_ID}`);
-          return;
-        }
-        navigate(vedoraPracticePath(me.data?.gradeLevel, tab.section, subject ?? 'maths'));
-      },
-    }))
+    ? vedoraTabs.map((tab) => {
+      const closed = Boolean(tab.section) && me.isFetched && !boardPractice;
+      return {
+        id: tab.id,
+        label: closed && tab.section === 'pyqs' ? 'Practice sessions' : tab.label,
+        icon: tab.icon,
+        disabled: closed,
+        onClick: () => {
+          if (closed || !tab.section) {
+            if (!tab.section) navigate(`/app/classes/${VEDORA_CLASSROOM_ID}`);
+            return;
+          }
+          const subject = vedoraSubjectFromPath(location.pathname);
+          if (classLevel === '12' && !subject) {
+            navigate(`/app/classes/${VEDORA_CLASSROOM_ID}`);
+            return;
+          }
+          navigate(vedoraPracticePath(me.data?.gradeLevel, tab.section, subject ?? 'maths'));
+        },
+      };
+    })
     : classTabs.map((tab) => ({
       id: tab.id,
       label: tab.label,
       icon: tab.icon,
+      disabled: false,
       onClick: () => {
         const suffix = tab.segment ? `/${tab.segment}` : '';
         navigate(`/app/classes/${classId}${suffix}`);
@@ -102,7 +108,12 @@ export function ClassSidebar() {
             return (
               <button
                 key={tab.id}
-                className={cn('stitch-classic-rail__item', isActive && 'stitch-classic-rail__item--active')}
+                className={cn(
+                  'stitch-classic-rail__item',
+                  isActive && 'stitch-classic-rail__item--active',
+                  tab.disabled && 'stitch-classic-rail__item--closed',
+                )}
+                disabled={tab.disabled}
                 onClick={tab.onClick}
                 type="button"
               >
@@ -135,7 +146,12 @@ export function ClassSidebar() {
           return (
             <button
               key={tab.id}
-              className={cn('stitch-mobile-nav__item', isActive && 'stitch-mobile-nav__item--active')}
+              className={cn(
+                'stitch-mobile-nav__item',
+                isActive && 'stitch-mobile-nav__item--active',
+                tab.disabled && 'stitch-mobile-nav__item--closed',
+              )}
+              disabled={tab.disabled}
               onClick={tab.onClick}
               type="button"
             >
