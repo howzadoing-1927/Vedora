@@ -64,6 +64,7 @@ describe('buildPyqGradingSetup', () => {
     expect(setup.questions[1].question).toContain('(i)');
     expect(setup.questions[1].referenceImageUrls).toEqual(['https://example.test/figure.png']);
     expect(setup.questions[1].solution?.finalAnswer).toBe('12');
+    expect(setup.subject).toBe('math');
 
     const extracted = toExtractSetupQuestions(setup.questions);
     expect(extracted[0]).not.toHaveProperty('solution');
@@ -84,5 +85,13 @@ describe('buildPyqGradingSetup', () => {
       { classLevel: 12, renumber: true },
     );
     expect(setup.questions.map((question) => question.questionNumber)).toEqual(['1', '2']);
+  });
+
+  it('sends a physics paper to the physics corrector', () => {
+    const setup = buildPyqGradingSetup(
+      [node({ questionKey: '1', contentMd: 'Find the field.' })],
+      { classLevel: 12, renumber: false, subject: 'physics' },
+    );
+    expect(setup.subject).toBe('physics');
   });
 });

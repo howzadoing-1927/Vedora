@@ -31,7 +31,7 @@ function maxMarks(node: PyqQuestionNode): number {
  */
 export function buildPyqGradingSetup(
   questions: PyqQuestionNode[],
-  options: { classLevel: number; renumber: boolean },
+  options: { classLevel: number; renumber: boolean; subject?: 'math' | 'physics' | 'chemistry' },
 ): CorrectorGradingSetup {
   const extracted: CorrectorExtractedQuestion[] = [];
   const marks: CorrectorGradingSetup['marks'] = [];
@@ -60,7 +60,7 @@ export function buildPyqGradingSetup(
 
   return {
     classLevel: options.classLevel,
-    subject: 'math',
+    subject: options.subject ?? 'math',
     questions: extracted,
     marks,
   };

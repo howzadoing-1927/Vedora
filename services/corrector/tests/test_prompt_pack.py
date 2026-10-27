@@ -30,6 +30,8 @@ def test_corrector_subject_maps_science_to_physics_pack():
     assert corrector_subject("history") == "math"
     assert corrector_subject("chemistry") == "chemistry"
     assert corrector_subject("chem") == "chemistry"
+    assert corrector_subject("biology") == "chemistry"
+    assert corrector_subject("bio") == "chemistry"
 
 
 def test_prompts_for_keeps_maths_pack_by_default():
@@ -109,6 +111,21 @@ def test_sol_prompt_replaces_the_mini_answer_sheet_prompt(monkeypatch):
     assert not physics_on_sol.startswith(
         "You are a document transcriber for handwritten mathematics"
     )
+    chemistry_on_sol = _prompt_for_document_type(
+        "answer_sheet",
+        question_stems=[{"questionNumber": "4", "question": "Balance the equation"}],
+        subject="chemistry",
+    )
+    assert "Do not solve the chemistry" in chemistry_on_sol
+    assert "Balance the equation" in chemistry_on_sol
+    assert not chemistry_on_sol.startswith(
+        "You are a document transcriber for handwritten mathematics"
+    )
+    biology_on_sol = _prompt_for_document_type(
+        "answer_sheet",
+        subject="biology",
+    )
+    assert "Do not solve the chemistry" in biology_on_sol
     science_on_sol = _prompt_for_document_type(
         "answer_sheet",
         question_stems=[{"questionNumber": "4", "question": "Find the field"}],

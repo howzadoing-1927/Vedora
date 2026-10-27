@@ -17,7 +17,7 @@ from pydantic import ValidationError
 from app.concurrency_limits import clamp_int
 from app.llm import QUESTION_PAPER_OCR_DEPLOYMENT, get_ocr_config, settings
 from app.prompt_pack import prompts_for
-from app.subject import uses_physics_pipeline
+from app.subject import corrector_subject, uses_physics_pipeline
 from app.schemas import OcrAggregate, OcrFileResult, OcrResult, UploadFileMeta
 from app.trace import get_trace_label, write_trace
 from app.utils import dedupe_text, format_prompt_template
@@ -416,7 +416,7 @@ def _prompt_for_document_type(
         )
         if (
             settings.math_ocr_deployment.strip() == "gpt-6.1-sol"
-            and not uses_physics_pipeline(subject)
+            and corrector_subject(subject) == "math"
         ):
             return sol_answer_sheet_prompt(question_stems)
         return prompt

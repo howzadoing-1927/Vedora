@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { correctorSubjectFromPaper, type CorrectorSubject } from '../../common/subject';
 import { PyqDbProvider } from './pyq-db.provider';
 import { writePyqAnswerFile, type PyqAnswerLine } from './pyq-answer-file';
 import { cbseUnitForChapter } from './cbse-unit-weightage';
@@ -123,9 +124,11 @@ export class PyqRepository {
       exam_type: string;
       paper_code: string;
       set_label: string | null;
+      subject_name: string | null;
+      subject_code: string | null;
     }>(
       `
-      SELECT id, exam_year, exam_type, paper_code, set_label
+      SELECT id, exam_year, exam_type, paper_code, set_label, subject_name, subject_code
       FROM pyq_papers p
       WHERE p.id = $2 AND ${scope}
       `,
@@ -145,6 +148,7 @@ export class PyqRepository {
       title: paperTitle(paper),
       examYear: paper.exam_year,
       paperCode: paper.paper_code,
+      subject: correctorSubjectFromPaper(paper.subject_name, paper.subject_code),
       questions,
     };
   }
@@ -238,18 +242,37 @@ export class PyqRepository {
     paperId: string | null,
     ids: string[],
     subject?: PyqStudySubject,
-  ): Promise<{ title: string; questions: PyqQuestionNode[] } | null> {
+  ): Promise<{ title: string; questions: PyqQuestionNode[]; subject: CorrectorSubject } | null> {
     if (source === 'paper') {
       if (!paperId) return null;
       const paper = await this.getPaper(classLevel, paperId, subject);
       if (!paper?.questions.length) return null;
-      return { title: paper.title, questions: paper.questions };
+      return { title: paper.title, questions: paper.questions, subject: paper.subject };
     }
     const questions = await this.questionsByIds(classLevel, ids, subject);
     if (!questions.length) return null;
     await this.attachSolutions(questions);
     await this.fillAncestorSolutions(questions);
-    return { title: 'Your question paper', questions };
+    return { title: 'Your question paper', questions, subject: await this.subjectForQuestionIds(ids) };
+  }
+
+  private async subjectForQuestionIds(ids: string[]): Promise<CorrectorSubject> {
+    const unique = [...new Set(ids)].filter((id) =>
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id),
+    );
+    if (!unique.length || !this.db.isEnabled()) return 'math';
+    const rows = await this.db.query<{ subject_name: string | null; subject_code: string | null }>(
+      `
+      SELECT DISTINCT p.subject_name, p.subject_code
+      FROM pyq_questions q
+      JOIN pyq_papers p ON p.id = q.paper_id
+      WHERE q.id = ANY($1::uuid[])
+        AND p.ingestion_status = 'approved'
+      `,
+      [unique],
+    );
+    const packs = [...new Set(rows.map((row) => correctorSubjectFromPaper(row.subject_name, row.subject_code)))];
+    return packs.length === 1 ? packs[0] : 'math';
   }
 
   private async questionRows(where: string, params: unknown[]): Promise<QuestionRow[]> {

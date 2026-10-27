@@ -427,7 +427,7 @@ jobs:
             AZURE_OPENAI_CHAT_DEPLOYMENT=gpt-5-mini
             AZURE_OPENAI_API_VERSION=2024-08-01-preview
             AI_LLM_MODEL=gpt-5-mini
-            MATH_OCR_DEPLOYMENT=gpt-5.4-mini
+            MATH_OCR_DEPLOYMENT=gpt-6.1-sol
             MATH_OCR_AZURE_API_VERSION=preview
             MATH_OCR_TIMEOUT_MS=600000
             MATH_OCR_REASONING_TIMEOUT_MS=90000

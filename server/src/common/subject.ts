@@ -44,10 +44,25 @@ export function kbSubject(value: string | null | undefined): string {
 export type CorrectorSubject = 'math' | 'physics' | 'chemistry';
 
 export function correctorSubject(value: string | null | undefined): CorrectorSubject {
+  const raw = value?.trim().toLowerCase();
+  if (raw === 'biology' || raw === 'bio') return 'chemistry';
   const canonical = normalizeSubject(value);
   if (canonical === 'chemistry') return 'chemistry';
   if (canonical === 'science' || canonical === 'physics') return 'physics';
   return 'math';
+}
+
+/** Pack for a published paper. Biology stays on chemistry until its own pack exists. */
+export function correctorSubjectFromPaper(
+  subjectName?: string | null,
+  subjectCode?: string | null,
+): CorrectorSubject {
+  const code = subjectCode?.trim().toLowerCase() ?? '';
+  if (code === '042' || code === 'physics') return 'physics';
+  if (code === '043' || code === '044' || code === 'chemistry' || code === 'chem' || code === 'biology') {
+    return 'chemistry';
+  }
+  return correctorSubject(subjectName);
 }
 
 /** Corrector pack for a Science question's stored stream. Biology uses chemistry until its own pack exists. */

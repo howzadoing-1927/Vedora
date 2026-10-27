@@ -294,6 +294,7 @@ export class PyqGradingService {
     const setup = buildPyqGradingSetup(loaded.questions, {
       classLevel: Number(attempt.classLevel) || 12,
       renumber: attempt.source === 'custom' || attempt.source === 'demo',
+      subject: loaded.subject,
     });
     const byNumber = new Map(setup.questions.map((question) => [question.questionNumber, question.solution]));
     return {
@@ -373,6 +374,7 @@ export class PyqGradingService {
       const setup = buildPyqGradingSetup(loaded.questions, {
         classLevel: Number.isFinite(classLevel) ? classLevel : 12,
         renumber: attempt.source === 'custom',
+        subject: loaded.subject,
       });
       for (const question of setup.questions) {
         const urls = question.referenceImageUrls ?? [];

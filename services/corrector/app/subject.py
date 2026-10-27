@@ -27,7 +27,13 @@ def normalize_subject(value: str | None) -> str | None:
 
 
 def corrector_subject(value: Optional[str] = None) -> CorrectorSubject:
-    """Prompt pack id. Omitted/unknown defaults to math so legacy clients are unchanged."""
+    """Prompt pack id. Omitted/unknown defaults to math so legacy clients are unchanged.
+
+    Biology uses the chemistry pack until a biology pack exists.
+    """
+    raw = (value or "").strip().lower()
+    if raw in {"biology", "bio"}:
+        return "chemistry"
     canonical = normalize_subject(value)
     if canonical == "chemistry":
         return "chemistry"

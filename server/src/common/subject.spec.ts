@@ -3,6 +3,7 @@ import {
   canonicalSubject,
   correctorSubject,
   correctorSubjectForScienceStream,
+  correctorSubjectFromPaper,
   kbSubject,
   normalizeSubject,
   subjectLabel,
@@ -50,12 +51,22 @@ describe('subject helpers', () => {
     expect(correctorSubject('history')).toBe('math');
     expect(correctorSubject('chemistry')).toBe('chemistry');
     expect(correctorSubject('chem')).toBe('chemistry');
+    expect(correctorSubject('biology')).toBe('chemistry');
+    expect(correctorSubject('bio')).toBe('chemistry');
   });
 
   it('marks a Science stream with the matching corrector, and biology with chemistry', () => {
     expect(correctorSubjectForScienceStream('physics')).toBe('physics');
     expect(correctorSubjectForScienceStream('chemistry')).toBe('chemistry');
     expect(correctorSubjectForScienceStream('biology')).toBe('chemistry');
+  });
+
+  it('reads a published paper code into the matching pack', () => {
+    expect(correctorSubjectFromPaper('Physics', '042')).toBe('physics');
+    expect(correctorSubjectFromPaper('Mathematics', '041')).toBe('math');
+    expect(correctorSubjectFromPaper('Chemistry', '043')).toBe('chemistry');
+    expect(correctorSubjectFromPaper('Biology', '044')).toBe('chemistry');
+    expect(correctorSubjectFromPaper('Physics', null)).toBe('physics');
   });
 
   it('rejects Physics below 11 and Science from 11', () => {
