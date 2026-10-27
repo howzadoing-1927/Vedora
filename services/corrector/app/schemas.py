@@ -158,6 +158,8 @@ class ExtractedQuestion(BaseModel):
     # Model solution injected by the caller (Nest) for marking; never produced
     # by question extraction and excluded from extraction prompts.
     solution: Optional[QuestionSolution] = None
+    # Set at Science worksheet publish. Marking uses this pack instead of the class subject.
+    correctorSubject: Optional[str] = None
 
 
 class QuestionExtractResult(BaseModel):

@@ -1,6 +1,6 @@
 from app.ocr import _prompt_for_document_type, build_answer_sheet_ocr_prompt
 from app.prompt_pack import MATH_PACK, PHYSICS_PACK, prompts_for
-from app.subject import corrector_subject, normalize_subject
+from app.subject import corrector_subject, marking_subject_for_stream, normalize_subject
 
 
 def test_normalize_subject_aliases():
@@ -8,8 +8,16 @@ def test_normalize_subject_aliases():
     assert normalize_subject("Mathematics") == "math"
     assert normalize_subject("SCIENCE") == "science"
     assert normalize_subject("physics") == "physics"
+    assert normalize_subject("Chemistry") == "chemistry"
+    assert normalize_subject("chem") == "chemistry"
     assert normalize_subject("") is None
     assert normalize_subject("history") is None
+
+
+def test_science_stream_selects_the_matching_corrector():
+    assert marking_subject_for_stream("physics") == "physics"
+    assert marking_subject_for_stream("chemistry") == "chemistry"
+    assert marking_subject_for_stream("biology") == "chemistry"
 
 
 def test_corrector_subject_maps_science_to_physics_pack():
@@ -20,6 +28,8 @@ def test_corrector_subject_maps_science_to_physics_pack():
     assert corrector_subject("Mathematics") == "math"
     assert corrector_subject(None) == "math"
     assert corrector_subject("history") == "math"
+    assert corrector_subject("chemistry") == "chemistry"
+    assert corrector_subject("chem") == "chemistry"
 
 
 def test_prompts_for_keeps_maths_pack_by_default():
@@ -56,6 +66,23 @@ def test_prompts_for_selects_physics_pack_for_science_and_physics():
     assert "mathematics examiner" not in physics.ai_marking
     assert "kirchhoff_loop" in physics.method_align
     assert "Do not mark this as if it were a mathematics paper" in physics.ai_marking
+
+
+def test_prompts_for_selects_chemistry_question_prompts():
+    chemistry = prompts_for("chemistry")
+    assert chemistry is prompts_for("chem")
+    assert chemistry is prompts_for("chemistry", language="hi")
+    assert "CBSE chemistry question paper" in chemistry.ocr
+    assert "\\ce" in chemistry.question_transcribe
+    assert "Do NOT describe" in chemistry.question_transcribe
+    assert "physics question paper" not in chemistry.ocr.lower()
+    assert chemistry is not prompts_for("physics")
+    assert "\\ce" in chemistry.solver
+    assert "finalAnswer" in chemistry.solver
+    assert "not part of question-paper transcription" not in chemistry.solver
+    assert "{max_marks}" in chemistry.ai_marking
+    assert "selected letter" in chemistry.ai_marking
+    assert "{official_answer_key}" in chemistry.method_align
 
 
 def test_sol_prompt_replaces_the_mini_answer_sheet_prompt(monkeypatch):

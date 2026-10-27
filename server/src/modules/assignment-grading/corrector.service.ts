@@ -519,6 +519,24 @@ export class CorrectorService {
     return { solution: payload.solution, concepts };
   }
 
+  /** Label each Science question once, when the worksheet is published. */
+  async classifyScienceQuestions(
+    questions: Array<{ questionNumber: string; question: string }>,
+  ): Promise<Array<{ questionNumber: string; stream: 'physics' | 'chemistry' | 'biology' }>> {
+    const payload = await this.postJson<{
+      items?: Array<{ questionNumber: string; stream: 'physics' | 'chemistry' | 'biology' }>;
+      error?: string;
+    }>(
+      '/corrector/science/classify',
+      JSON.stringify({ questions }),
+      { contentType: 'application/json', timeoutMs: this.solveTimeoutMs() },
+    );
+    if (payload.error) {
+      throw new Error(parseCorrectorErrorBody(payload.error));
+    }
+    return payload.items ?? [];
+  }
+
   /** Solve every question in the setup once (per assignment, not per student). */
   async solveQuestions(setup: CorrectorGradingSetup): Promise<ModelSolution[]> {
     const payload = await this.postJson<{ items?: ModelSolution[]; error?: string }>(

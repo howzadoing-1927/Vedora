@@ -236,7 +236,7 @@ def map_questions_to_answers(
             "hasInternalChoice": bool(question.hasInternalChoice or question.orBranches),
             "maxMarks": max_marks,
             "classLevel": setup.classLevel,
-            "subject": setup.subject,
+            "subject": getattr(question, "correctorSubject", None) or setup.subject,
             "language": setup.language,
             "ocrSliceText": slice_text,
             "solution": question.solution,

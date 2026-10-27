@@ -23,7 +23,7 @@ from app.layout_pipeline import (
 )
 from app.marks_column import cross_check_marks, extract_marks, learn_marks_band
 from app.ocr import MAX_FILES
-from app.or_choice import detect_or_branches
+from app.or_choice import apply_detected_or, detect_or_branches
 from app.pdf_utils import rasterize_page_files, split_pdf_into_pages
 from app.question_setup_pipeline import (
     _emit,
@@ -363,7 +363,7 @@ def transcription_to_question(
         # trustworthy, but 0.85 stays above the 0.8 review-badge threshold.
         confidence = min(confidence, 0.85)
 
-    return ExtractedQuestion(
+    question = ExtractedQuestion(
         questionNumber=str(segment.number),
         originalQuestionNumber=str(segment.printed_number or segment.number),
         questionLabel=f"Q{segment.number}",
@@ -378,6 +378,7 @@ def transcription_to_question(
         options=options,
         subQuestions=sub_questions,
     )
+    return apply_detected_or(question)
 
 
 def _apply_printed_number_reconciliation(
