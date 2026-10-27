@@ -15,6 +15,7 @@ describe('subject helpers', () => {
     assert.equal(normalizeSubject('Mathematics'), 'math');
     assert.equal(normalizeSubject('SCIENCE'), 'science');
     assert.equal(normalizeSubject('physics'), 'physics');
+    assert.equal(normalizeSubject('Chemistry'), 'chemistry');
     assert.equal(normalizeSubject(''), null);
     assert.equal(normalizeSubject('history'), null);
   });
@@ -23,6 +24,7 @@ describe('subject helpers', () => {
     assert.equal(subjectLabel('math'), 'Mathematics');
     assert.equal(subjectLabel('science'), 'Science');
     assert.equal(subjectLabel('physics'), 'Physics');
+    assert.equal(subjectLabel('chemistry'), 'Chemistry');
     assert.equal(subjectLabel(null), 'Mathematics');
     assert.equal(kbSubject('maths'), 'Mathematics');
     assert.equal(kbSubject('science'), 'Science');
@@ -30,11 +32,11 @@ describe('subject helpers', () => {
     assert.equal(canonicalSubject(undefined), 'math');
   });
 
-  it('offers Science through class 10 and Physics from class 11', () => {
+  it('offers Science through class 10 and Physics and Chemistry from class 11', () => {
     assert.deepEqual(subjectsForGrade('CLASS_10'), ['math', 'science']);
     assert.deepEqual(subjectsForGrade('CLASS_6'), ['math', 'science']);
-    assert.deepEqual(subjectsForGrade('CLASS_11'), ['math', 'physics']);
-    assert.deepEqual(subjectsForGrade('CLASS_12'), ['math', 'physics']);
+    assert.deepEqual(subjectsForGrade('CLASS_11'), ['math', 'physics', 'chemistry']);
+    assert.deepEqual(subjectsForGrade('CLASS_12'), ['math', 'physics', 'chemistry']);
     assert.deepEqual(subjectsForGrade(null), ['math']);
   });
 
@@ -45,6 +47,8 @@ describe('subject helpers', () => {
     assert.equal(assertSubjectForGrade(undefined, 'CLASS_10'), 'math');
     assert.throws(() => assertSubjectForGrade('physics', 'CLASS_10'), /Physics is only available/);
     assert.throws(() => assertSubjectForGrade('science', 'CLASS_11'), /Science is only available/);
-    assert.throws(() => assertSubjectForGrade('history', 'CLASS_10'), /Maths, Science, or Physics/);
+    assert.throws(() => assertSubjectForGrade('chemistry', 'CLASS_10'), /Chemistry is only available/);
+    assert.equal(assertSubjectForGrade('chemistry', 'CLASS_12'), 'chemistry');
+    assert.throws(() => assertSubjectForGrade('history', 'CLASS_10'), /Maths, Science, Physics, or Chemistry/);
   });
 });

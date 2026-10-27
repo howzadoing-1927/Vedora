@@ -1,16 +1,18 @@
-export const CANONICAL_SUBJECTS = ['math', 'science', 'physics'] as const;
+export const CANONICAL_SUBJECTS = ['math', 'science', 'physics', 'chemistry'] as const;
 export type CanonicalSubject = (typeof CANONICAL_SUBJECTS)[number];
 
 const SUBJECT_LABELS: Record<CanonicalSubject, string> = {
   math: 'Mathematics',
   science: 'Science',
   physics: 'Physics',
+  chemistry: 'Chemistry',
 };
 
 const KB_SUBJECTS: Record<CanonicalSubject, string> = {
   math: 'Mathematics',
   science: 'Science',
   physics: 'Physics',
+  chemistry: 'Chemistry',
 };
 
 export function normalizeSubject(value: string | null | undefined): CanonicalSubject | null {
@@ -19,6 +21,7 @@ export function normalizeSubject(value: string | null | undefined): CanonicalSub
   if (lower === 'math' || lower === 'maths' || lower === 'mathematics') return 'math';
   if (lower === 'science') return 'science';
   if (lower === 'physics') return 'physics';
+  if (lower === 'chemistry' || lower === 'chem') return 'chemistry';
   return null;
 }
 
@@ -38,12 +41,21 @@ export function kbSubject(value: string | null | undefined): string {
 }
 
 /** Prompt pack the corrector should use. Science classes upload Physics papers. */
-export type CorrectorSubject = 'math' | 'physics';
+export type CorrectorSubject = 'math' | 'physics' | 'chemistry';
 
 export function correctorSubject(value: string | null | undefined): CorrectorSubject {
   const canonical = normalizeSubject(value);
+  if (canonical === 'chemistry') return 'chemistry';
   if (canonical === 'science' || canonical === 'physics') return 'physics';
   return 'math';
+}
+
+/** Corrector pack for a Science question's stored stream. Biology uses chemistry until its own pack exists. */
+export function correctorSubjectForScienceStream(stream: string | null | undefined): CorrectorSubject {
+  const value = (stream ?? '').trim().toLowerCase();
+  if (value === 'physics') return 'physics';
+  if (value === 'chemistry' || value === 'biology') return 'chemistry';
+  throw new Error(`Unknown science stream: ${stream}`);
 }
 
 export function gradeNumberFromLevel(gradeLevel: string | number | null | undefined): number | null {
@@ -55,7 +67,7 @@ export function gradeNumberFromLevel(gradeLevel: string | number | null | undefi
 export function subjectsForGrade(gradeLevel: string | number | null | undefined): CanonicalSubject[] {
   const grade = gradeNumberFromLevel(gradeLevel);
   if (grade != null && grade <= 10) return ['math', 'science'];
-  if (grade != null && grade >= 11) return ['math', 'physics'];
+  if (grade != null && grade >= 11) return ['math', 'physics', 'chemistry'];
   return ['math'];
 }
 
@@ -75,7 +87,7 @@ export function assertSubjectForGrade(
   const omitted = subject == null || !String(subject).trim();
   const canonical = omitted ? 'math' : normalizeSubject(subject);
   if (!canonical) {
-    throw new Error('Subject must be Maths, Science, or Physics.');
+    throw new Error('Subject must be Maths, Science, Physics, or Chemistry.');
   }
   if (!subjectsForGrade(gradeLevel).includes(canonical)) {
     if (canonical === 'physics') {
@@ -83,6 +95,9 @@ export function assertSubjectForGrade(
     }
     if (canonical === 'science') {
       throw new Error('Science is only available for Class 10 and below.');
+    }
+    if (canonical === 'chemistry') {
+      throw new Error('Chemistry is only available for Class 11 and Class 12.');
     }
     throw new Error('This subject is not available for the selected class.');
   }

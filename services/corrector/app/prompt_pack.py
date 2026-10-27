@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Optional
 
-from app import prompts, prompts_physics
+from app import prompts, prompts_chemistry, prompts_physics
 from app.subject import corrector_subject
 
 
@@ -50,6 +50,20 @@ def _math_pack() -> PromptPack:
     )
 
 
+CHEMISTRY_PACK = PromptPack(
+    ocr=prompts_chemistry.OCR_PROMPT,
+    question_extract=prompts_chemistry.QUESTION_EXTRACT_PROMPT,
+    validation=prompts_chemistry.VALIDATION_PROMPT,
+    question_transcribe=prompts_chemistry.QUESTION_TRANSCRIBE_PROMPT,
+    solver=prompts_chemistry.SOLVER_PROMPT,
+    describe=prompts_chemistry.DESCRIBE_PROMPT,
+    describe_grounded=prompts_chemistry.QUESTION_GROUNDED_DESCRIBE_PROMPT,
+    answer_sheet_ocr=prompts_chemistry.ANSWER_SHEET_OCR_PROMPT,
+    answer_extract=prompts_chemistry.ANSWER_EXTRACT_PROMPT,
+    method_align=prompts_chemistry.METHOD_ALIGN_PROMPT,
+    ai_marking=prompts_chemistry.AI_MARKING_PROMPT,
+)
+
 PHYSICS_PACK = PromptPack(
     ocr=prompts_physics.OCR_PROMPT,
     question_extract=prompts_physics.QUESTION_EXTRACT_PROMPT,
@@ -69,6 +83,8 @@ _MATH_PACK: PromptPack | None = None
 
 def _base_pack(subject: Optional[str]) -> PromptPack:
     global _MATH_PACK
+    if corrector_subject(subject) == "chemistry":
+        return CHEMISTRY_PACK
     if corrector_subject(subject) == "physics":
         return PHYSICS_PACK
     if _MATH_PACK is None:
@@ -86,6 +102,8 @@ def prompts_for(
     language: Optional[str] = None,
 ) -> PromptPack:
     pack = _base_pack(subject)
+    if corrector_subject(subject) == "chemistry":
+        return pack
     if (language or "").strip().lower() == "hi":
         from app import prompts_hindi
 

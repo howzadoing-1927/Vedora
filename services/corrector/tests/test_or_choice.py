@@ -1,5 +1,5 @@
-from app.or_choice import annotate_or_branches, detect_or_branches
-from app.schemas import ExtractedQuestion, OrBranch
+from app.or_choice import annotate_or_branches, apply_detected_or, detect_or_branches
+from app.schemas import ExtractedQuestion, ExtractedSubQuestion, OrBranch
 
 
 SQP_Q31 = (
@@ -181,6 +181,79 @@ def test_lowercase_subparts_are_not_an_or_pair() -> None:
         "(b) Hence find the sum of the next 20 terms of the same progression."
     )
     assert detect_or_branches(text) is None
+
+
+def test_number_only_stem_with_two_subquestion_alternatives_is_or() -> None:
+    item = ExtractedQuestion(
+        questionNumber="33",
+        questionLabel="Q33",
+        question="33.",
+        confidence=0.9,
+        subQuestions=[
+            ExtractedSubQuestion(
+                questionNumber="(a)",
+                body=(
+                    "An amide A undergoes Hoffmann degradation to give amine B. "
+                    "Identify A, B, C, D and E and write the sequence of equations."
+                ),
+            ),
+            ExtractedSubQuestion(
+                questionNumber="(b) (i) (1)",
+                body="What is Hinsberg's reagent?",
+            ),
+            ExtractedSubQuestion(
+                questionNumber="(b) (i) (2)",
+                body="Arrange the amines in increasing order of their basic strength.",
+            ),
+        ],
+    )
+    apply_detected_or(item)
+    assert item.hasInternalChoice is True
+    assert item.subQuestions is None
+    assert item.orBranches is not None
+    assert [branch.label for branch in item.orBranches] == ["a", "b"]
+    assert "Hoffmann" in item.orBranches[0].text
+    assert "Hinsberg" in item.orBranches[1].text
+    assert len(item.orBranches[1].subParts) == 2
+
+
+def test_two_single_parts_stay_compulsory() -> None:
+    item = ExtractedQuestion(
+        questionNumber="24",
+        questionLabel="Q24",
+        question="24.",
+        confidence=0.9,
+        subQuestions=[
+            ExtractedSubQuestion(
+                questionNumber="(a)",
+                body="Write the name and structure of a hexadentate ligand.",
+            ),
+            ExtractedSubQuestion(
+                questionNumber="(b)",
+                body="Why is the cyano complex square planar while the carbonyl complex is tetrahedral?",
+            ),
+        ],
+    )
+    apply_detected_or(item)
+    assert item.orBranches is None
+    assert len(item.subQuestions or []) == 2
+
+
+def test_attempt_any_five_stays_compulsory() -> None:
+    item = ExtractedQuestion(
+        questionNumber="31",
+        questionLabel="Q31",
+        question="31.",
+        passage="Attempt any five of the following :",
+        confidence=0.9,
+        subQuestions=[
+            ExtractedSubQuestion(questionNumber="(a)", body="Why is zinc not a transition element?"),
+            ExtractedSubQuestion(questionNumber="(b)", body="What is lanthanoid contraction?"),
+        ],
+    )
+    apply_detected_or(item)
+    assert item.orBranches is None
+    assert item.subQuestions is not None
 
 
 def test_annotate_overrides_model_supplied_branches() -> None:

@@ -46,6 +46,8 @@ _LOWERCASE_LABEL_RE = re.compile(
 _SUBPART_MARKER_RE = re.compile(r"(?m)^[ \t]*\(\s*([ivx]+)\s*\)")
 
 MIN_BRANCH_LEN = 25
+_NUMBER_ONLY_RE = re.compile(r"^(?:Q\s*)?\d+\.?$", re.IGNORECASE)
+_TOP_LEVEL_LETTER_RE = re.compile(r"^\(?\s*([A-Za-z])\s*\)")
 
 
 def _looks_like_mcq(text: str) -> bool:
@@ -161,6 +163,94 @@ def _split_on_alternative_labels(text: str) -> Optional[list[OrBranch]]:
     ]
 
 
+def _top_level_letter(label: str | None) -> str | None:
+    match = _TOP_LEVEL_LETTER_RE.match((label or "").strip())
+    return match.group(1).lower() if match else None
+
+
+def branches_from_numbered_subquestions(
+    question: str | None,
+    passage: str | None,
+    subquestions,
+) -> Optional[list[OrBranch]]:
+    """Recover a whole-question OR whose printed OR line was dropped.
+
+    The parent text is only the question number, and the parts split into
+    exactly two top-level alternatives, (a) and (b). A longer part list stays
+    compulsory. An OR inside one part is left inside that part.
+    """
+    if not _NUMBER_ONLY_RE.fullmatch((question or "").strip()):
+        return None
+    if (passage or "").strip():
+        return None
+    parts = list(subquestions or [])
+    if len(parts) < 2:
+        return None
+    grouped: dict[str, list] = {}
+    order: list[str] = []
+    for part in parts:
+        letter = _top_level_letter(getattr(part, "questionNumber", None))
+        body = (getattr(part, "body", None) or "").strip()
+        if letter is None or not body:
+            return None
+        if _HAS_OR_RE.search(body):
+            return None
+        if letter not in grouped:
+            order.append(letter)
+            grouped[letter] = []
+        grouped[letter].append(part)
+    if order != ["a", "b"]:
+        return None
+    # Two single parts are a normal (a) and (b). A dropped OR leaves one full
+    # alternative beside another alternative that still has its own parts.
+    if len(grouped["a"]) == 1 and len(grouped["b"]) == 1:
+        return None
+
+    branches: list[OrBranch] = []
+    for letter in order:
+        lines = []
+        sub_parts = []
+        for part in grouped[letter]:
+            label = (part.questionNumber or "").strip()
+            body = part.body.strip()
+            lines.append(f"{label} {body}".strip())
+            sub_parts.append(body)
+        text = "\n".join(lines)
+        if not _is_valid_branch(text):
+            return None
+        branches.append(OrBranch(label=letter, text=text, subParts=sub_parts))
+    return branches
+
+
+def _detect_for_item(item: ExtractedQuestion) -> tuple[Optional[list[OrBranch]], bool]:
+    detected = detect_or_branches(item.question)
+    if detected:
+        return detected, False
+    recovered = branches_from_numbered_subquestions(
+        item.question, item.passage, item.subQuestions
+    )
+    return recovered, recovered is not None
+
+
+def apply_detected_or(item: ExtractedQuestion) -> ExtractedQuestion:
+    """Store a detected whole-question choice on orBranches.
+
+    Existing branches are kept. A choice recovered from subquestions is removed
+    from the compulsory part list so those parts are not required of every student.
+    """
+    if item.orBranches and len(item.orBranches) == 2 and all(
+        (branch.text or "").strip() for branch in item.orBranches
+    ):
+        item.hasInternalChoice = True
+        return item
+    detected, from_parts = _detect_for_item(item)
+    item.orBranches = detected
+    item.hasInternalChoice = bool(detected)
+    if from_parts:
+        item.subQuestions = None
+    return item
+
+
 def detect_or_branches(text: str | None) -> Optional[list[OrBranch]]:
     """Return two OrBranch alternatives when the text holds a true internal choice."""
     if not text:
@@ -182,5 +272,9 @@ def annotate_or_branches(items: list[ExtractedQuestion]) -> list[ExtractedQuesti
     returns is discarded in favour of the parse.
     """
     for item in items:
-        item.orBranches = detect_or_branches(item.question)
+        detected, from_parts = _detect_for_item(item)
+        item.orBranches = detected
+        item.hasInternalChoice = bool(detected)
+        if from_parts:
+            item.subQuestions = None
     return items

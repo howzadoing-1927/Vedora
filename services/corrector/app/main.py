@@ -601,6 +601,30 @@ async def homework_tag_concepts(request: Request):
         return JSONResponse({"error": str(exc)}, status_code=500)
 
 
+@app.post("/corrector/science/classify")
+async def science_classify(request: Request):
+    """Label each question on a published Science worksheet. Called once, at publish."""
+    from app.science_stream import ScienceClassifyItem, classify_science_questions
+
+    timeout_seconds = settings.corrector_timeout_ms / 1000
+    try:
+        body = await request.json()
+        items = [ScienceClassifyItem.model_validate(item) for item in body.get("questions") or []]
+        if not items:
+            raise ValueError("questions must be non-empty")
+    except (ValidationError, json.JSONDecodeError, ValueError) as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    try:
+        async with asyncio.timeout(timeout_seconds):
+            labeled = await classify_science_questions(items)
+        return {"items": [item.model_dump() for item in labeled]}
+    except TimeoutError:
+        return JSONResponse({"error": "Science classification timed out."}, status_code=504)
+    except Exception as exc:
+        logger.exception("science classify failed")
+        return JSONResponse({"error": str(exc)}, status_code=500)
+
+
 @app.post("/corrector/homework/solve")
 async def homework_solve(request: Request):
     """Solve every question in the setup once (per assignment, not per student)."""

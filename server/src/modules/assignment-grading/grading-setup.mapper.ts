@@ -1,4 +1,5 @@
 import type { WorksheetQuestion } from '@prisma/client';
+import { correctorSubjectForScienceStream } from '../../common/subject';
 import { parseCaseStudySubQuestions } from '../teacher-classroom/case-study-parts.util';
 import { parseWorksheetQuestionOptions } from '../teacher-classroom/worksheet-question-options';
 
@@ -176,6 +177,8 @@ export type CorrectorExtractedQuestion = {
   }>;
   /** Injected model solution the marker uses as the answer key. */
   solution?: QuestionSolution | null;
+  /** Corrector pack for this question. Set for Science streams at publish. */
+  correctorSubject?: string | null;
   /**
    * Publish-time paper-figure caption for extract/mark/solve only.
    * Never concatenated into `question` before homework OCR.
@@ -438,6 +441,9 @@ export function buildGradingSetupFromWorksheetQuestions(
       confidence: 1,
       ...(referenceImageUrls.length ? { referenceImageUrls } : {}),
       ...(orBranches ? { hasInternalChoice: true, orBranches } : {}),
+      ...(typeof metadata.scienceStream === 'string' && metadata.scienceStream.trim()
+        ? { correctorSubject: correctorSubjectForScienceStream(metadata.scienceStream) }
+        : {}),
     });
     marks.push({
       questionNumber,

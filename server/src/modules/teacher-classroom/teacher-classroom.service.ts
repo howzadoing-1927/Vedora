@@ -22,7 +22,7 @@ import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { AiService } from '../../infrastructure/ai/ai.service';
 import { StorageService } from '../../infrastructure/storage/storage.service';
 import { MathHelperService } from '../math-helper/math-helper.service';
-import { assertSubjectForGrade, correctorSubject } from '../../common/subject';
+import { assertSubjectForGrade, correctorSubject, normalizeSubject } from '../../common/subject';
 import { CreateClassDto } from './dto/create-class.dto';
 import { CreateKnowledgeItemDto } from './dto/create-knowledge-item.dto';
 import { CreateAssignmentDto } from './dto/create-assignment.dto';
@@ -1891,6 +1891,22 @@ export class TeacherClassroomService {
     };
   }
 
+  private questionTextForScienceStream(question: {
+    prompt: string;
+    options?: unknown;
+  }): string {
+    const options = Array.isArray(question.options) ? question.options : [];
+    const lines = options
+      .map((entry) => {
+        const option = (entry ?? {}) as { key?: unknown; text?: unknown };
+        const key = typeof option.key === 'string' ? option.key : '';
+        const text = typeof option.text === 'string' ? option.text : '';
+        return key || text ? `(${key}) ${text}`.trim() : '';
+      })
+      .filter(Boolean);
+    return [question.prompt, ...lines].filter((line) => line.trim()).join('\n');
+  }
+
   async publishWorksheetWithMarks(
     userId: string,
     classId: string,
@@ -1932,6 +1948,28 @@ export class TeacherClassroomService {
       }
     }
 
+    const scienceStreams = new Map<string, 'physics' | 'chemistry' | 'biology'>();
+    if (normalizeSubject(classRoom.subject) === 'science') {
+      if (!this.corrector) {
+        throw new ServiceUnavailableException(
+          'AI grading service is not running on port 8030. Start it with `docker compose up -d corrector`, then retry.',
+        );
+      }
+      const labeled = await this.corrector.classifyScienceQuestions(
+        worksheet.questions.map((question) => ({
+          questionNumber: question.id,
+          question: this.questionTextForScienceStream(question),
+        })),
+      );
+      for (const item of labeled) {
+        scienceStreams.set(item.questionNumber, item.stream);
+      }
+      const missing = worksheet.questions.filter((question) => !scienceStreams.has(question.id));
+      if (missing.length) {
+        throw new ServiceUnavailableException('Could not classify every Science question. Try publishing again.');
+      }
+    }
+
     const instructions = this.buildAssignmentInstructionsFromWorksheet(worksheet, dto.note);
     const metadata = this.readUploadMetadata(worksheet.metadata);
     const students = await this.prisma.classEnrollment.findMany({
@@ -1942,7 +1980,9 @@ export class TeacherClassroomService {
     const assignment = await this.prisma.$transaction(async (tx) => {
       for (const question of worksheet.questions) {
         const maxMarks = marksByQuestionId.get(question.id)!;
-        const meta = (question.metadata ?? {}) as Record<string, unknown>;
+        const meta = { ...((question.metadata ?? {}) as Record<string, unknown>) };
+        const stream = scienceStreams.get(question.id);
+        if (stream) meta.scienceStream = stream;
         const questionType = meta.questionType ? String(meta.questionType) : undefined;
         const normalized = normalizeQuestionOptionsForStorage(
           question.options,
@@ -1956,11 +1996,13 @@ export class TeacherClassroomService {
             marks: maxMarks,
             prompt: normalized.prompt,
             options: this.jsonValue(normalized.options),
+            ...(stream ? { metadata: this.jsonValue(meta) } : {}),
           },
         });
         question.marks = maxMarks;
         question.prompt = normalized.prompt;
         question.options = normalized.options;
+        question.metadata = meta as typeof question.metadata;
       }
 
       const gradingSetup = buildGradingSetupFromWorksheetQuestions(
