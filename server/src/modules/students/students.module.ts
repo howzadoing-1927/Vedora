@@ -6,10 +6,11 @@ import { StudentsService } from './students.service';
 import { MasteryModule } from '../mastery/mastery.module';
 import { RecommendationsModule } from '../recommendations/recommendations.module';
 import { KbModule } from '../kb/kb.module';
+import { PracticeModule } from '../practice/practice.module';
 import { PyqModule } from '../pyq/pyq.module';
 
 @Module({
-  imports: [MasteryModule, RecommendationsModule, KbModule, PyqModule],
+  imports: [MasteryModule, RecommendationsModule, KbModule, PracticeModule, PyqModule],
   controllers: [StudentsController],
   providers: [StudentsService, StudentDataAccessGuard, AdminGuard],
   exports: [StudentsService],

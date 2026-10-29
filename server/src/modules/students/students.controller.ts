@@ -27,6 +27,53 @@ export class StudentsController {
     return this.service.listStudyChapters(userId, classLevel);
   }
 
+  @Get('study/practice/chapters')
+  physicsPracticeChapters(@CurrentUser('id') userId: string, @Query('subject') subject?: string) {
+    return this.service.listPhysicsPracticeChapters(userId, subject);
+  }
+
+  @Get('study/practice/chapters/:chapterCode')
+  physicsPracticeChapter(@CurrentUser('id') userId: string, @Param('chapterCode') chapterCode: string) {
+    return this.service.getPhysicsPracticeChapter(userId, chapterCode);
+  }
+
+  @Post('study/practice/papers')
+  physicsPracticePaper(
+    @CurrentUser('id') userId: string,
+    @Body() body: { chapterCode?: string; counts?: unknown },
+  ) {
+    return this.service.createPhysicsPracticePaper(userId, body.chapterCode ?? '', body.counts);
+  }
+
+  @Get('study/practice/papers')
+  physicsPracticePapers(@CurrentUser('id') userId: string) {
+    return this.service.listPhysicsPracticePapers(userId);
+  }
+
+  @Get('study/practice/papers/:paperId')
+  physicsPracticePaperRecord(@CurrentUser('id') userId: string, @Param('paperId') paperId: string) {
+    return this.service.getPhysicsPracticePaper(userId, paperId);
+  }
+
+  @Patch('study/practice/papers/:paperId')
+  savePhysicsPracticeTime(
+    @CurrentUser('id') userId: string,
+    @Param('paperId') paperId: string,
+    @Body() body: { elapsedMs?: unknown; questionElapsed?: unknown; activeQuestionId?: unknown },
+  ) {
+    return this.service.savePhysicsPracticeTime(userId, paperId, body);
+  }
+
+  @Post('study/practice/papers/:paperId/reset')
+  resetPhysicsPracticePaper(@CurrentUser('id') userId: string, @Param('paperId') paperId: string) {
+    return this.service.resetPhysicsPracticePaper(userId, paperId);
+  }
+
+  @Post('study/practice/questions')
+  physicsPracticeQuestions(@CurrentUser('id') userId: string, @Body() body: { ids?: string[] }) {
+    return this.service.listPhysicsPracticeQuestions(userId, body.ids ?? []);
+  }
+
   @Get('study/pyqs')
   studyPyqs(
     @CurrentUser('id') userId: string,

@@ -8,6 +8,8 @@ import { KbQuestionRepository } from '../kb/kb-question.repository';
 import { KbQuickCanonicalRepository } from '../kb/kb-quick-canonical.repository';
 import { PyqDemoService } from '../pyq/pyq-demo.service';
 import { PyqGradingService } from '../pyq/pyq-grading.service';
+import { classNinePracticeSubject, practiceQuestionForStudent, parsePracticeCounts } from '../practice/physics-practice';
+import { PhysicsPracticeRepository } from '../practice/physics-practice.repository';
 import { PyqRepository, pyqStudySubject } from '../pyq/pyq.repository';
 
 /** Student data uses the shared owner / assigned teacher / school principal gate. */
@@ -20,6 +22,7 @@ export class StudentsService {
     private readonly kbQuickCanonical: KbQuickCanonicalRepository,
     private readonly kbRepo: KbQuestionRepository,
     private readonly pyq: PyqRepository,
+    private readonly practice: PhysicsPracticeRepository,
     private readonly pyqGrading: PyqGradingService,
     private readonly pyqDemo: PyqDemoService,
     private readonly studentAccess: StudentDataAccessGuard,
@@ -126,6 +129,98 @@ export class StudentsService {
     return saved.solution;
   }
 
+  async listPhysicsPracticeChapters(userId: string, subject?: string | null) {
+    await this.assertClassNineStudent(userId);
+    return this.practice.listChapters(classNinePracticeSubject(subject));
+  }
+
+  async getPhysicsPracticeChapter(userId: string, chapterCode: string) {
+    await this.assertClassNineStudent(userId);
+    return this.practice.chapterDetail(chapterCode);
+  }
+
+  async createPhysicsPracticePaper(userId: string, chapterCode: string, counts: unknown) {
+    await this.assertClassNineStudent(userId);
+    const parsed = parsePracticeCounts(counts);
+    if (!parsed) throw new BadRequestException('Choose how many of each question type');
+    const paper = await this.practice.createPaper(chapterCode, parsed);
+    const saved = await this.prisma.practicePaper.create({
+      data: {
+        studentId: userId,
+        chapterCode: paper.chapterCode,
+        title: paper.title,
+        questionIds: paper.questionIds,
+        elapsedMs: 0,
+        questionElapsed: {},
+        activeQuestionId: paper.questionIds[0] ?? null,
+      },
+    });
+    return {
+      id: saved.id,
+      chapterCode: paper.chapterCode,
+      title: paper.title,
+      questionIds: paper.questionIds,
+      questions: paper.questions.map(practiceQuestionForStudent),
+    };
+  }
+
+  async listPhysicsPracticePapers(userId: string) {
+    await this.assertClassNineStudent(userId);
+    const papers = await this.prisma.practicePaper.findMany({
+      where: { studentId: userId },
+      orderBy: { createdAt: 'desc' },
+    });
+    return papers.map((paper) => this.toPracticePaperRecord(paper));
+  }
+
+  async getPhysicsPracticePaper(userId: string, paperId: string) {
+    const paper = await this.ownedPracticePaper(userId, paperId);
+    return this.toPracticePaperRecord(paper);
+  }
+
+  async savePhysicsPracticeTime(
+    userId: string,
+    paperId: string,
+    body: { elapsedMs?: unknown; questionElapsed?: unknown; activeQuestionId?: unknown },
+  ) {
+    const paper = await this.ownedPracticePaper(userId, paperId);
+    const questionIds = practiceQuestionIdList(paper.questionIds);
+    const elapsedMs = clampPracticeMs(body.elapsedMs);
+    const questionElapsed = parsePracticeQuestionElapsed(body.questionElapsed, questionIds);
+    const activeQuestionId = typeof body.activeQuestionId === 'string' ? body.activeQuestionId : '';
+    if (elapsedMs == null || !questionElapsed || !questionIds.includes(activeQuestionId)) {
+      throw new BadRequestException('Practice time could not be saved');
+    }
+    const saved = await this.prisma.practicePaper.update({
+      where: { id: paper.id },
+      data: { elapsedMs, questionElapsed, activeQuestionId },
+    });
+    return this.toPracticePaperRecord(saved);
+  }
+
+  async resetPhysicsPracticePaper(userId: string, paperId: string) {
+    const paper = await this.ownedPracticePaper(userId, paperId);
+    const questionIds = practiceQuestionIdList(paper.questionIds);
+    const saved = await this.prisma.practicePaper.update({
+      where: { id: paper.id },
+      data: {
+        elapsedMs: 0,
+        questionElapsed: {},
+        activeQuestionId: questionIds[0] ?? null,
+      },
+    });
+    return this.toPracticePaperRecord(saved);
+  }
+
+  async listPhysicsPracticeQuestions(userId: string, ids: string[]) {
+    await this.assertClassNineStudent(userId);
+    const paper = await this.practice.questionsByIds(ids);
+    return {
+      ...paper,
+      questions: paper.questions.map(practiceQuestionForStudent),
+    };
+  }
+
   async submitStudyPyqAttempt(
     userId: string,
     input: {
@@ -139,6 +234,13 @@ export class StudentsService {
       subject?: string | null;
     },
   ) {
+    if (input.source === 'practice') {
+      await this.assertClassNineStudent(userId);
+      return this.pyqGrading.submit(userId, '9', {
+        ...input,
+        source: 'practice',
+      });
+    }
     const classLevel = await this.studyClassLevelFor(userId, input.classLevel);
     return this.pyqGrading.submit(userId, classLevel, {
       ...input,
@@ -186,6 +288,52 @@ export class StudentsService {
       select: { gradeLevel: true },
     });
     return this.studyClassLevel(user?.gradeLevel);
+  }
+
+  private async ownedPracticePaper(userId: string, paperId: string) {
+    await this.assertClassNineStudent(userId);
+    if (!isPracticePaperId(paperId)) throw new NotFoundException('Practice paper not found');
+    const paper = await this.prisma.practicePaper.findFirst({
+      where: { id: paperId, studentId: userId },
+    });
+    if (!paper) throw new NotFoundException('Practice paper not found');
+    return paper;
+  }
+
+  private toPracticePaperRecord(paper: {
+    id: string;
+    chapterCode: string;
+    title: string;
+    questionIds: unknown;
+    elapsedMs: number;
+    questionElapsed: unknown;
+    activeQuestionId: string | null;
+    createdAt: Date;
+  }) {
+    const questionIds = practiceQuestionIdList(paper.questionIds);
+    const activeQuestionId = paper.activeQuestionId && questionIds.includes(paper.activeQuestionId)
+      ? paper.activeQuestionId
+      : questionIds[0] ?? null;
+    return {
+      id: paper.id,
+      chapterCode: paper.chapterCode,
+      title: paper.title,
+      questionIds,
+      elapsedMs: paper.elapsedMs > 0 ? paper.elapsedMs : 0,
+      questionElapsed: readPracticeQuestionElapsed(paper.questionElapsed, questionIds),
+      activeQuestionId,
+      createdAt: paper.createdAt.toISOString(),
+    };
+  }
+
+  private async assertClassNineStudent(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true, gradeLevel: true },
+    });
+    if (!user || user.role !== UserRole.STUDENT || this.studyClassLevel(user.gradeLevel) !== '9') {
+      throw new ForbiddenException('Class 9 physics practice is only for Class 9 students');
+    }
   }
 
   /** Physics papers are Class 12 only. Every other class stays on maths. */
@@ -315,4 +463,41 @@ export class StudentsService {
       orderBy: { createdAt: 'desc' },
     });
   }
+}
+
+const MAX_PRACTICE_MS = 24 * 60 * 60 * 1000;
+
+function isPracticePaperId(value: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+function practiceQuestionIdList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((id): id is string => typeof id === 'string' && id.length > 0);
+}
+
+function clampPracticeMs(value: unknown): number | null {
+  const ms = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(ms) || ms < 0) return null;
+  return Math.min(Math.round(ms), MAX_PRACTICE_MS);
+}
+
+function parsePracticeQuestionElapsed(value: unknown, questionIds: string[]): Record<string, number> | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const allowed = new Set(questionIds);
+  const out: Record<string, number> = {};
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    if (!allowed.has(key)) continue;
+    const ms = clampPracticeMs(raw);
+    if (ms == null) return null;
+    out[key] = ms;
+  }
+  return out;
+}
+
+function readPracticeQuestionElapsed(value: unknown, questionIds: string[]): Record<string, number> {
+  const parsed = parsePracticeQuestionElapsed(value, questionIds) ?? {};
+  const out: Record<string, number> = {};
+  for (const id of questionIds) out[id] = parsed[id] ?? 0;
+  return out;
 }

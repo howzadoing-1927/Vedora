@@ -895,7 +895,7 @@ function gradingPercent(progress: PyqGradingProgress | null, status: string, now
   return Math.max(2, Math.min(99, Math.round(ratio * 100)));
 }
 
-function AnswerSheet({
+export function AnswerSheet({
   source,
   paperId,
   questionIds,
@@ -905,7 +905,7 @@ function AnswerSheet({
   subject,
   onActivity,
 }: {
-  source: 'paper' | 'custom';
+  source: 'paper' | 'custom' | 'practice';
   paperId?: string;
   questionIds: string[];
   mode: 'exam' | 'casual';

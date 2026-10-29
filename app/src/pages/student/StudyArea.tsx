@@ -7,6 +7,13 @@ import { StudyBackButton, StudyIdentityHeader } from '../../components/student/S
 import { fetchMe } from '../../lib/queries';
 import { individualStudyPath, VEDORA_CLASSROOM_ID, vedoraClassroomPath } from '../../lib/student-onboarding';
 import { studyClassLevel, StudyPyqAttemptPage, StudyPyqDemoPage, StudyPyqHome, StudyPyqPaperPage, StudyPyqPreviewPage, StudyPyqReportPage } from './StudyPyq';
+import {
+  ClassNinePhysicsGate,
+  StudyPracticeAttemptPage,
+  StudyPracticeHome,
+  StudyPracticePersonalizedPage,
+  StudyPracticePreviewPage,
+} from './StudyPractice';
 import '../../styles/study-area.css';
 
 function ClassSubjectRoute({ page }: { page: ReactNode }) {
@@ -175,6 +182,10 @@ export default function StudyRoutes() {
     <Routes>
       <Route index element={<StudySubjectsPage />} />
       <Route path="maths/*" element={<LegacyMathsRedirect />} />
+      <Route path="9/:subject/practice" element={<ClassNinePhysicsGate page={<StudyPracticeHome />} />} />
+      <Route path="9/:subject/practice/preview" element={<ClassNinePhysicsGate page={<StudyPracticePreviewPage />} />} />
+      <Route path="9/:subject/practice/attempt" element={<ClassNinePhysicsGate page={<StudyPracticeAttemptPage />} />} />
+      <Route path="9/:subject/personalized" element={<ClassNinePhysicsGate page={<StudyPracticePersonalizedPage />} />} />
       <Route path=":classLevel" element={<StudyComingSoonPage />} />
       <Route path=":classLevel/:subject" element={<ClassSubjectRoute page={<StudySubjectHome />} />} />
       <Route path=":classLevel/:subject/pyqs" element={<ClassSubjectRoute page={<StudyPyqHome />} />} />

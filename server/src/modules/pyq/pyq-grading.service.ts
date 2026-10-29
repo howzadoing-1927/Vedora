@@ -10,6 +10,7 @@ import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { StorageService } from '../../infrastructure/storage/storage.service';
 import { CorrectorService } from '../assignment-grading/corrector.service';
 import { buildGradingSummary, type PerQuestionMarking } from '../assignment-grading/grading-summary.builder';
+import { PhysicsPracticeRepository } from '../practice/physics-practice.repository';
 import { buildPyqGradingSetup } from './pyq-grading-setup';
 import { PyqRepository, pyqStudySubject } from './pyq.repository';
 
@@ -48,6 +49,7 @@ export class PyqGradingService {
     private readonly storage: StorageService,
     private readonly corrector: CorrectorService,
     private readonly pyq: PyqRepository,
+    private readonly practice: PhysicsPracticeRepository,
   ) {}
 
   async submit(
@@ -64,19 +66,24 @@ export class PyqGradingService {
     },
   ) {
     if (!classLevel) throw new BadRequestException('Set your class before submitting a past paper');
-    const source = input.source === 'custom' ? 'custom' : input.source === 'paper' ? 'paper' : '';
+    const source = gradingSource(input.source);
     if (!source) throw new BadRequestException('Choose a past paper or a custom paper');
     const files = input.files ?? [];
     if (!files.length) throw new BadRequestException('Answer sheet upload is required');
+    if (source === 'practice' && !input.questionIds.length) {
+      throw new BadRequestException('Choose questions before submitting');
+    }
 
-    const loaded = await this.pyq.questionsForGrading(
+    const loaded = await this.loadForGrading(
       classLevel,
       source,
       input.paperId ?? null,
       input.questionIds,
-      input.subject ? pyqStudySubject(input.subject) : undefined,
+      input.subject,
     );
-    if (!loaded) throw new NotFoundException('Past paper not found');
+    if (!loaded) {
+      throw new NotFoundException(source === 'practice' ? 'Practice paper not found' : 'Past paper not found');
+    }
 
     const student = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -281,6 +288,7 @@ export class PyqGradingService {
     if (!report || typeof report !== 'object' || Array.isArray(report)) return report;
     const items = (report as { items?: Array<Record<string, unknown>> }).items;
     if (!items?.length) return report;
+    if (attempt.source === 'practice') return report;
     const ids = Array.isArray(attempt.questionIds)
       ? attempt.questionIds.filter((id): id is string => typeof id === 'string')
       : [];
@@ -362,18 +370,20 @@ export class PyqGradingService {
       const questionIds = Array.isArray(attempt.questionIds)
         ? attempt.questionIds.filter((id): id is string => typeof id === 'string')
         : [];
-      const loaded = await this.pyq.questionsForGrading(
-        attempt.classLevel,
-        attempt.source === 'custom' ? 'custom' : 'paper',
-        attempt.paperId,
-        questionIds,
-      );
-      if (!loaded) throw new Error('Past paper questions are no longer available');
+      const source = gradingSource(attempt.source);
+      const loaded = source
+        ? await this.loadForGrading(attempt.classLevel, source, attempt.paperId, questionIds)
+        : null;
+      if (!loaded) {
+        throw new Error(attempt.source === 'practice'
+          ? 'Practice questions are no longer available'
+          : 'Past paper questions are no longer available');
+      }
 
       const classLevel = Number(attempt.classLevel);
       const setup = buildPyqGradingSetup(loaded.questions, {
         classLevel: Number.isFinite(classLevel) ? classLevel : 12,
-        renumber: attempt.source === 'custom',
+        renumber: attempt.source === 'custom' || attempt.source === 'practice',
         subject: loaded.subject,
       });
       for (const question of setup.questions) {
@@ -500,6 +510,26 @@ export class PyqGradingService {
     }
   }
 
+  private async loadForGrading(
+    classLevel: string,
+    source: 'paper' | 'custom' | 'practice',
+    paperId: string | null,
+    ids: string[],
+    subject?: string | null,
+  ) {
+    if (source === 'practice') {
+      if (classLevel !== '9') return null;
+      return this.practice.questionsForGrading(ids);
+    }
+    return this.pyq.questionsForGrading(
+      classLevel,
+      source,
+      paperId,
+      ids,
+      subject ? pyqStudySubject(subject) : undefined,
+    );
+  }
+
   private async markWithRetry(
     input: Parameters<CorrectorService['markCandidate']>[0],
     options: Parameters<CorrectorService['markCandidate']>[1],
@@ -522,6 +552,11 @@ export class PyqGradingService {
     }
     throw lastError;
   }
+}
+
+function gradingSource(source: string): 'paper' | 'custom' | 'practice' | '' {
+  if (source === 'paper' || source === 'custom' || source === 'practice') return source;
+  return '';
 }
 
 function isTransient(message: string) {

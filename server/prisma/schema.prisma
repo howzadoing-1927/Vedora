@@ -2985,3 +2985,20 @@ model PyqAttemptFile {
   @@index([attemptId])
   @@map("pyq_attempt_files")
 }
+
+/// A Class 9 physics paper the student generated, with time spent in exam mode.
+model PracticePaper {
+  id               String   @id @default(uuid())
+  studentId        String   @map("student_id")
+  chapterCode      String   @map("chapter_code")
+  title            String
+  questionIds      Json     @map("question_ids")
+  elapsedMs        Int      @default(0) @map("elapsed_ms")
+  questionElapsed  Json     @default("{}") @map("question_elapsed")
+  activeQuestionId String?  @map("active_question_id")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@index([studentId, createdAt])
+  @@map("practice_papers")
+}

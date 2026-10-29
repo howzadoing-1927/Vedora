@@ -60,15 +60,25 @@ export function vedoraClassroomTitle(gradeLevel?: string | null): string {
   return classLevel ? `Vedora classroom — Class ${classLevel}` : 'Vedora classroom';
 }
 
-/** Study page opened from the Vedora classroom. Class 10 and 12 have papers; other classes see the coming-soon page. */
+export type VedoraStudySection = 'pyqs' | 'personalized' | 'practice';
+
+/** Study page opened from the Vedora classroom. */
 export function vedoraPracticePath(
   gradeLevel: string | null | undefined,
-  section: 'pyqs' | 'personalized',
+  section: VedoraStudySection,
   subject: VedoraSubject = 'maths',
 ): string {
   const classLevel = classNumberFromGrade(gradeLevel);
+  if (classLevel === '9') {
+    const chosen = subject === 'physics' ? 'physics' : 'maths';
+    if (section === 'personalized') return `/app/study/9/${chosen}/personalized`;
+    return `/app/study/9/${chosen}/practice`;
+  }
   const chosen = classLevel === '12' && subject === 'physics' ? 'physics' : 'maths';
-  if (classLevel === '10' || classLevel === '12') return `/app/study/${classLevel}/${chosen}/${section}`;
+  if (classLevel === '10' || classLevel === '12') {
+    const boardSection = section === 'personalized' ? 'personalized' : 'pyqs';
+    return `/app/study/${classLevel}/${chosen}/${boardSection}`;
+  }
   if (classLevel) return `/app/study/${classLevel}`;
   return '/app/study';
 }

@@ -277,7 +277,7 @@ export default function ClassHubPage() {
               </div>
               <div className="vedora-class-card__foot">
                 <span className="vedora-class-card__offers">
-                  <span>Previous year questions</span>
+                  <span>{vedoraClassLevel === '9' ? 'Practice questions' : 'Previous year questions'}</span>
                   <span>Personalized practice</span>
                 </span>
                 <span className="vedora-class-card__action">

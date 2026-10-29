@@ -50,6 +50,7 @@ export function ClassSidebar() {
   const me = useQuery({ queryKey: ['me'], queryFn: fetchMe, enabled: isVedora });
   const classLevel = classNumberFromGrade(me.data?.gradeLevel);
   const boardPractice = classLevel === '10' || classLevel === '12';
+  const classNinePractice = classLevel === '9';
   const active: ClassTabId = isVedora
     ? 'dashboard'
     : resolveActiveTab(location.pathname, classId);
@@ -57,15 +58,28 @@ export function ClassSidebar() {
 
   const items = isVedora
     ? vedoraTabs.map((tab) => {
-      const closed = Boolean(tab.section) && me.isFetched && !boardPractice;
+      const closed = Boolean(tab.section) && me.isFetched && !boardPractice && !classNinePractice;
       return {
         id: tab.id,
-        label: closed && tab.section === 'pyqs' ? 'Practice sessions' : tab.label,
+        label: classNinePractice && tab.section === 'pyqs'
+          ? 'Practice questions'
+          : closed && tab.section === 'pyqs'
+            ? 'Practice sessions'
+            : tab.label,
         icon: tab.icon,
         disabled: closed,
         onClick: () => {
           if (closed || !tab.section) {
             if (!tab.section) navigate(`/app/classes/${VEDORA_CLASSROOM_ID}`);
+            return;
+          }
+          if (classNinePractice) {
+            const practiceSubject = vedoraSubjectFromPath(location.pathname);
+            if (!practiceSubject) {
+              navigate(`/app/classes/${VEDORA_CLASSROOM_ID}`);
+              return;
+            }
+            navigate(vedoraPracticePath(me.data?.gradeLevel, tab.section, practiceSubject));
             return;
           }
           const subject = vedoraSubjectFromPath(location.pathname);
