@@ -48,6 +48,7 @@ export default function TeacherClassHubPage() {
           classId={classId}
           className={identity?.className ?? 'Class'}
           subjectLabel={identity?.subjectLabel ?? 'Mathematics'}
+          board={classRoom.data?.board}
           studentCount={classRoom.data?.studentCount ?? 0}
           joinCode={classRoom.data?.joinCode}
           joinCodeEnabled={classRoom.data?.joinCodeEnabled}

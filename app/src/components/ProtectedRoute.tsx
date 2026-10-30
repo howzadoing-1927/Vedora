@@ -29,6 +29,10 @@ export default function ProtectedRoute({ children }: { children: JSX.Element }) 
   if (session.data && !session.data.completedAt && session.data.currentStep !== 'done') {
     return <Navigate to="/onboarding?resume=1" replace />;
   }
+  const needsBoard = user.role === 'STUDENT' && !user.board;
+  const onBoardStep = location.pathname === '/app/board';
+  if (needsBoard && !onBoardStep) return <Navigate to="/app/board" replace />;
+  if (!needsBoard && onBoardStep) return <Navigate to="/app" replace />;
   return children;
 }
 

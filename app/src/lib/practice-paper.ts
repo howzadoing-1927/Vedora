@@ -1,20 +1,23 @@
-export type PracticeUiSubject = 'maths' | 'physics';
+export type PracticeUiSubject = 'maths' | 'physics' | 'science' | 'chemistry' | 'biology';
 
-export function practiceHome(subject: PracticeUiSubject): string {
-  return `/app/study/9/${subject}/practice`;
+export function practiceHome(subject: PracticeUiSubject, classLevel = '9'): string {
+  return `/app/study/${classLevel}/${subject}/practice`;
 }
 
-export function practiceExamPath(subject: PracticeUiSubject): string {
-  return `${practiceHome(subject)}/attempt?mode=exam`;
+export function practiceExamPath(subject: PracticeUiSubject, classLevel = '9'): string {
+  return `${practiceHome(subject, classLevel)}/attempt?mode=exam`;
 }
 
-export function practiceApiSubject(subject: PracticeUiSubject): 'math' | 'physics' {
-  return subject === 'maths' ? 'math' : 'physics';
+export function practiceApiSubject(subject: string): string {
+  if (subject === 'maths' || subject === 'math') return 'math';
+  return subject;
 }
 
-/** `C9-` chapters are Ganita Manjari. `P9-` chapters are physics. */
-export function practiceUiSubjectFromChapter(chapterCode: string): PracticeUiSubject {
-  return chapterCode.startsWith('C9-') ? 'maths' : 'physics';
+/** `C9-` chapters are maths. `P9-` chapters are physics, shown as Science for CBSE. */
+export function practiceUiSubjectFromChapter(chapterCode: string, board?: string | null): PracticeUiSubject {
+  if (chapterCode.startsWith('C9-')) return 'maths';
+  if (board === 'CBSE') return 'science';
+  return 'physics';
 }
 
 function paperKey(subject: PracticeUiSubject): string {

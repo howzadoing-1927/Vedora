@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Atom, ChevronLeft, FileText, Sparkles, Sigma } from 'lucide-react';
+import { ArrowRight, Atom, ChevronLeft, FileText, FlaskConical, Leaf, Sigma, Sparkles } from 'lucide-react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { ClassLayout } from '../../components/student/ClassLayout';
 import { get, post } from '../../lib/api';
@@ -12,34 +12,26 @@ import {
   type PracticePaperRecord,
 } from '../../lib/practice-paper';
 import { fetchMe } from '../../lib/queries';
+import { studentSubjects } from '../../lib/subject';
 import {
   classNumberFromGrade,
+  hasPastPapers,
+  parseVedoraSubject,
   VEDORA_CLASSROOM_ID,
   type VedoraStudySection,
   type VedoraSubject,
   vedoraClassroomTitle,
   vedoraPracticePath,
+  vedoraSubjectLabel,
 } from '../../lib/student-onboarding';
 
-const subjects: Array<{
-  id: VedoraSubject;
-  title: string;
-  subtitle: string;
-  icon: typeof Sigma;
-}> = [
-  {
-    id: 'maths',
-    title: 'Maths',
-    subtitle: 'Previous year questions and practice.',
-    icon: Sigma,
-  },
-  {
-    id: 'physics',
-    title: 'Physics',
-    subtitle: 'Previous year questions and practice.',
-    icon: Atom,
-  },
-];
+const subjectIcons: Record<VedoraSubject, typeof Sigma> = {
+  maths: Sigma,
+  science: FlaskConical,
+  physics: Atom,
+  chemistry: FlaskConical,
+  biology: Leaf,
+};
 
 const practiceCards: Array<{
   key: string;
@@ -87,31 +79,15 @@ const classNinePracticeCards: Array<{
   },
 ];
 
-const closedPracticeCards = [
-  {
-    key: 'sessions',
-    title: 'Practice sessions',
-    subtitle: 'Chapter by chapter and difficulty wise.',
-    icon: FileText,
-  },
-  {
-    key: 'personalized',
-    title: 'Personalized practice',
-    subtitle: 'Practice questions based on your mistakes.',
-    icon: Sparkles,
-  },
-];
-
 export default function VedoraClassroomPage() {
   const navigate = useNavigate();
   const { subject: subjectParam } = useParams();
   const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
   const classLevel = classNumberFromGrade(me.data?.gradeLevel);
-  const isClass9 = classLevel === '9';
-  const isClass12 = classLevel === '12';
-  const isBoardClass = classLevel === '10' || isClass12;
-  const subject: VedoraSubject | null =
-    subjectParam === 'maths' || subjectParam === 'physics' ? subjectParam : null;
+  const pastPapers = hasPastPapers(classLevel);
+  const offered = studentSubjects(me.data?.board, me.data?.gradeLevel, me.data?.stream)
+    .map((subject) => (subject === 'math' ? 'maths' : subject));
+  const subject = parseVedoraSubject(subjectParam);
   const title = vedoraClassroomTitle(me.data?.gradeLevel);
 
   if (me.isLoading) {
@@ -121,24 +97,23 @@ export default function VedoraClassroomPage() {
       </ClassLayout>
     );
   }
-  if (subjectParam && !subject) {
+  if (subjectParam && (!subject || !offered.includes(subject))) {
     return <Navigate to={`/app/classes/${VEDORA_CLASSROOM_ID}`} replace />;
   }
-  if (subject === 'physics' && !isClass12 && !isClass9) {
-    return <Navigate to={`/app/classes/${VEDORA_CLASSROOM_ID}`} replace />;
-  }
-  const showSubjects = (isClass12 || isClass9) && !subject;
-  const practiceSubject: VedoraSubject = subject === 'physics' ? 'physics' : 'maths';
-  const openCards = isClass9 ? classNinePracticeCards : practiceCards;
+  const showSubjects = !subject;
+  const chosen = subject ?? 'maths';
+  const openCards = pastPapers ? practiceCards : classNinePracticeCards;
+  const subjectSubtitle = pastPapers ? 'Previous year questions and practice.' : 'Practice questions.';
 
   return (
     <ClassLayout>
       <div className="stitch-page stitch-dashboard-page student-class-page">
         <header className="stitch-page-header student-class-page__header">
-          {isBoardClass || isClass9 ? <span className="student-class-hub__eyebrow">Class dashboard</span> : null}
+          <span className="student-class-hub__eyebrow">Class dashboard</span>
           <h1>{title}</h1>
-          {showSubjects ? <p>Choose a subject.</p> : null}
-          {!showSubjects && (isClass12 || isClass9) ? (
+          {showSubjects && offered.length ? <p>Choose a subject.</p> : null}
+          {showSubjects && !offered.length ? <p>Your stream's subjects are not on Vedora yet.</p> : null}
+          {!showSubjects ? (
             <>
               <button
                 className="vedora-all-subjects"
@@ -148,64 +123,40 @@ export default function VedoraClassroomPage() {
                 <ChevronLeft aria-hidden="true" size={16} />
                 All subjects
               </button>
-              <p>{practiceSubject === 'physics' ? 'Physics' : 'Maths'}</p>
+              <p>{vedoraSubjectLabel(chosen)}</p>
             </>
           ) : null}
-          {!showSubjects && classLevel === '10' ? <p>Maths</p> : null}
         </header>
 
         <section className="vedora-choice-list">
           {showSubjects
-            ? subjects.map((item) => {
-                const Icon = item.icon;
-                const subtitle = isClass9 ? 'Practice questions.' : item.subtitle;
+            ? offered.map((item) => {
+                const Icon = subjectIcons[item];
                 return (
                   <button
-                    className={`vedora-choice-card vedora-choice-card--${item.id}`}
-                    key={item.id}
-                    onClick={() => navigate(`/app/classes/${VEDORA_CLASSROOM_ID}/${item.id}`)}
+                    className={`vedora-choice-card vedora-choice-card--${item}`}
+                    key={item}
+                    onClick={() => navigate(`/app/classes/${VEDORA_CLASSROOM_ID}/${item}`)}
                     type="button"
                   >
                     <span className="vedora-choice-card__icon" aria-hidden="true">
                       <Icon size={22} />
                     </span>
                     <span className="vedora-choice-card__copy">
-                      <strong>{item.title}</strong>
-                      <span>{subtitle}</span>
+                      <strong>{vedoraSubjectLabel(item)}</strong>
+                      <span>{subjectSubtitle}</span>
                     </span>
                     <ArrowRight aria-hidden="true" className="vedora-choice-card__arrow" size={18} />
                   </button>
                 );
               })
-            : isClass9 || isBoardClass
-              ? openCards.map((card) => {
+            : openCards.map((card) => {
                   const Icon = card.icon;
                   return (
                     <button
                       className="vedora-choice-card"
                       key={card.key}
-                      onClick={() => navigate(vedoraPracticePath(me.data?.gradeLevel, card.section, practiceSubject))}
-                      type="button"
-                    >
-                      <span className="vedora-choice-card__icon" aria-hidden="true">
-                        <Icon size={22} />
-                      </span>
-                      <span className="vedora-choice-card__copy">
-                        <strong>{card.title}</strong>
-                        <span>{card.subtitle}</span>
-                      </span>
-                      <ArrowRight aria-hidden="true" className="vedora-choice-card__arrow" size={18} />
-                    </button>
-                  );
-                })
-              : closedPracticeCards.map((card) => {
-                  const Icon = card.icon;
-                  return (
-                    <button
-                      aria-disabled="true"
-                      className="vedora-choice-card vedora-choice-card--closed"
-                      disabled
-                      key={card.key}
+                      onClick={() => navigate(vedoraPracticePath(me.data?.gradeLevel, card.section, chosen))}
                       type="button"
                     >
                       <span className="vedora-choice-card__icon" aria-hidden="true">
@@ -220,13 +171,13 @@ export default function VedoraClassroomPage() {
                   );
                 })}
         </section>
-        {showSubjects && isClass9 ? <PracticePaperHistory /> : null}
+        {showSubjects && !pastPapers ? <PracticePaperHistory board={me.data?.board} classLevel={classLevel} /> : null}
       </div>
     </ClassLayout>
   );
 }
 
-function PracticePaperHistory() {
+function PracticePaperHistory({ board, classLevel }: { board?: string | null; classLevel: string }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -237,14 +188,14 @@ function PracticePaperHistory() {
   });
 
   function openPaper(paper: PracticePaperRecord) {
-    const subject = practiceUiSubjectFromChapter(paper.chapterCode);
+    const subject = practiceUiSubjectFromChapter(paper.chapterCode, board);
     writePracticePaper({
       id: paper.id,
       chapterCode: paper.chapterCode,
       title: paper.title,
       ids: paper.questionIds,
     }, subject);
-    navigate(practiceExamPath(subject));
+    navigate(practiceExamPath(subject, classLevel));
   }
 
   async function startAgain(paper: PracticePaperRecord) {

@@ -172,6 +172,12 @@ enum StudentStream {
   ARTS
 }
 
+/// School board. Null on a student until they choose. Teacher classes default to CBSE.
+enum SchoolBoard {
+  CBSE
+  ICSE
+}
+
 /// User role — basis for the spec §1 split UI of student / parent / teacher / admin.
 enum UserRole {
   STUDENT
@@ -419,6 +425,8 @@ model User {
   schoolName      String?
   /// Class 11–12 stream from student signup. Null for Class 6–10 and non-students.
   stream          StudentStream?
+  /// School board from student signup. Null until the student chooses. Not backfilled.
+  board           SchoolBoard?
   /// Promo code typed at signup. Stored as-is; no redemption engine yet.
   promoCode       String?
   /// True when a valid signup promo granted complimentary access (no trial clock).
@@ -1506,6 +1514,8 @@ model TeacherClass {
   teacherId         String?
   name              String
   subject           String      @default("math")
+  /// Existing classes are CBSE. A teacher chooses the board when creating a class.
+  board             SchoolBoard @default(CBSE)
   gradeLevel        GradeLevel?
   section           String?
   currentChapter    String?

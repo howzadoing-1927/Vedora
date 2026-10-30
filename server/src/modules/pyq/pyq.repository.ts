@@ -62,28 +62,58 @@ type QuestionRow = {
   paper_id: string;
 };
 
-type PyqStudySubject = 'maths' | 'physics';
+export type PyqStudySubject = 'maths' | 'physics' | 'chemistry' | 'biology' | 'science';
+export type PyqBoard = 'CBSE' | 'ICSE';
 
-export function pyqStudySubject(value?: string | null): PyqStudySubject {
-  return value === 'physics' ? 'physics' : 'maths';
+export function pyqStudySubject(value?: string | null): PyqStudySubject | null {
+  const raw = value?.trim().toLowerCase();
+  if (raw === 'math' || raw === 'maths' || raw === 'mathematics') return 'maths';
+  if (raw === 'physics') return 'physics';
+  if (raw === 'chemistry' || raw === 'chem') return 'chemistry';
+  if (raw === 'biology' || raw === 'bio') return 'biology';
+  if (raw === 'science') return 'science';
+  return null;
 }
 
-function paperScope(classPlaceholder: '$1' | '$2', subject: PyqStudySubject): string {
-  const subjectMatch = subject === 'physics'
-    ? "LOWER(btrim(p.subject_name)) = 'physics' OR LOWER(btrim(p.subject_code)) IN ('042', 'physics')"
-    : "LOWER(p.subject_name) IN ('mathematics', 'maths', 'math') OR LOWER(p.subject_code) IN ('041', 'math', 'maths', 'mathematics')";
+export function pyqBoard(value?: string | null): PyqBoard {
+  return value === 'ICSE' ? 'ICSE' : 'CBSE';
+}
+
+function subjectMatch(subject: PyqStudySubject): string {
+  if (subject === 'physics') {
+    return "LOWER(btrim(p.subject_name)) = 'physics' OR LOWER(btrim(p.subject_code)) IN ('042', 'physics')";
+  }
+  if (subject === 'chemistry') {
+    return "LOWER(btrim(p.subject_name)) IN ('chemistry', 'chem') OR LOWER(btrim(p.subject_code)) IN ('043', 'chemistry', 'chem')";
+  }
+  if (subject === 'biology') {
+    return "LOWER(btrim(p.subject_name)) IN ('biology', 'bio') OR LOWER(btrim(p.subject_code)) IN ('044', 'biology', 'bio')";
+  }
+  if (subject === 'science') {
+    return "LOWER(btrim(p.subject_name)) = 'science' OR LOWER(btrim(p.subject_code)) IN ('086', 'science')";
+  }
+  return "LOWER(p.subject_name) IN ('mathematics', 'maths', 'math') OR LOWER(p.subject_code) IN ('041', 'math', 'maths', 'mathematics')";
+}
+
+function paperScope(
+  classPlaceholder: '$1' | '$2',
+  subject: PyqStudySubject,
+  board: PyqBoard = 'CBSE',
+): string {
   return `
     p.ingestion_status = 'approved'
     AND p.class_level::text = ${classPlaceholder}
-    AND (${subjectMatch})
+    AND UPPER(btrim(p.board)) = '${board}'
+    AND (${subjectMatch(subject)})
   `;
 }
 
 /** Approved papers in the class, without a subject filter. Used when a paper id is already known. */
-function approvedClassScope(classPlaceholder: '$1' | '$2'): string {
+function approvedClassScope(classPlaceholder: '$1' | '$2', board: PyqBoard = 'CBSE'): string {
   return `
     p.ingestion_status = 'approved'
     AND p.class_level::text = ${classPlaceholder}
+    AND UPPER(btrim(p.board)) = '${board}'
   `;
 }
 
@@ -91,7 +121,7 @@ function approvedClassScope(classPlaceholder: '$1' | '$2'): string {
 export class PyqRepository {
   constructor(private readonly db: PyqDbProvider) {}
 
-  async listPapers(classLevel: string, subject: PyqStudySubject = 'maths'): Promise<PyqPaperRow[]> {
+  async listPapers(classLevel: string, subject: PyqStudySubject = 'maths', board: PyqBoard = 'CBSE'): Promise<PyqPaperRow[]> {
     if (!classLevel || !this.db.isEnabled()) return [];
     const rows = await this.db.query<{
       id: string;
@@ -103,7 +133,7 @@ export class PyqRepository {
       `
       SELECT id, exam_year, exam_type, paper_code, set_label
       FROM pyq_papers p
-      WHERE ${paperScope('$1', subject)}
+      WHERE ${paperScope('$1', subject, board)}
         AND (
           $1 = '10'
           OR regexp_replace(p.paper_code, '.*/', '') = '1'
@@ -115,9 +145,9 @@ export class PyqRepository {
     return rows.map(toPaper);
   }
 
-  async getPaper(classLevel: string, paperId: string, subject?: PyqStudySubject) {
+  async getPaper(classLevel: string, paperId: string, subject?: PyqStudySubject, board: PyqBoard = 'CBSE') {
     if (!classLevel || !this.db.isEnabled()) return null;
-    const scope = subject ? paperScope('$1', subject) : approvedClassScope('$1');
+    const scope = subject ? paperScope('$1', subject, board) : approvedClassScope('$1', board);
     const papers = await this.db.query<{
       id: string;
       exam_year: number;
@@ -153,13 +183,14 @@ export class PyqRepository {
     };
   }
 
-  async listChapters(classLevel: string, subject: PyqStudySubject = 'maths') {
+  async listChapters(classLevel: string, subject: PyqStudySubject = 'maths', board: PyqBoard = 'CBSE') {
     if (!classLevel || !this.db.isEnabled()) return [];
     const rows = await this.db.query<{ id: string; chapterNumber: number | null; title: string }>(
       `
       SELECT c.id, c.chapter_number AS "chapterNumber", c.chapter_name AS title
       FROM pyq_chapters c
       WHERE c.class_level::text = $1
+        AND UPPER(btrim(c.board)) = '${board}'
         AND EXISTS (
           SELECT 1
           FROM pyq_question_chapters qc
@@ -168,7 +199,7 @@ export class PyqRepository {
           WHERE qc.chapter_id = c.id
             AND q.review_status = 'approved'
             AND q.parent_question_id IS NULL
-            AND ${paperScope('$1', subject)}
+            AND ${paperScope('$1', subject, board)}
         )
       ORDER BY c.chapter_number NULLS LAST, c.chapter_name
       `,
@@ -180,7 +211,7 @@ export class PyqRepository {
     });
   }
 
-  async questionsForChapter(classLevel: string, chapterId: string, subject: PyqStudySubject = 'maths'): Promise<PyqQuestionNode[]> {
+  async questionsForChapter(classLevel: string, chapterId: string, subject: PyqStudySubject = 'maths', board: PyqBoard = 'CBSE'): Promise<PyqQuestionNode[]> {
     if (!classLevel || !this.db.isEnabled()) return [];
     const roots = await this.questionRows(
       `
@@ -205,7 +236,7 @@ export class PyqRepository {
       )
       AND EXISTS (
         SELECT 1 FROM pyq_papers p
-        WHERE p.id = q.paper_id AND ${paperScope('$2', subject)}
+        WHERE p.id = q.paper_id AND ${paperScope('$2', subject, board)}
       )
       `,
       [chapterId, classLevel],
@@ -213,7 +244,7 @@ export class PyqRepository {
     return this.withChildren(roots);
   }
 
-  async questionsByIds(classLevel: string, ids: string[], subject?: PyqStudySubject): Promise<PyqQuestionNode[]> {
+  async questionsByIds(classLevel: string, ids: string[], subject?: PyqStudySubject, board: PyqBoard = 'CBSE'): Promise<PyqQuestionNode[]> {
     if (!classLevel || !ids.length || !this.db.isEnabled()) return [];
     const unique = [...new Set(ids)].filter((id) =>
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id),
@@ -225,7 +256,7 @@ export class PyqRepository {
       AND q.review_status = 'approved'
       AND EXISTS (
         SELECT 1 FROM pyq_papers p
-        WHERE p.id = q.paper_id AND ${subject ? paperScope('$2', subject) : approvedClassScope('$2')}
+        WHERE p.id = q.paper_id AND ${subject ? paperScope('$2', subject, board) : approvedClassScope('$2', board)}
       )
       `,
       [unique, classLevel],
@@ -242,14 +273,15 @@ export class PyqRepository {
     paperId: string | null,
     ids: string[],
     subject?: PyqStudySubject,
+    board: PyqBoard = 'CBSE',
   ): Promise<{ title: string; questions: PyqQuestionNode[]; subject: CorrectorSubject } | null> {
     if (source === 'paper') {
       if (!paperId) return null;
-      const paper = await this.getPaper(classLevel, paperId, subject);
+      const paper = await this.getPaper(classLevel, paperId, subject, board);
       if (!paper?.questions.length) return null;
       return { title: paper.title, questions: paper.questions, subject: paper.subject };
     }
-    const questions = await this.questionsByIds(classLevel, ids, subject);
+    const questions = await this.questionsByIds(classLevel, ids, subject, board);
     if (!questions.length) return null;
     await this.attachSolutions(questions);
     await this.fillAncestorSolutions(questions);
@@ -504,6 +536,7 @@ export class PyqRepository {
     questionId: string,
     input: { solution: string; finalAnswer: string; keyIdea?: string | null },
     subject: PyqStudySubject = 'maths',
+    board: PyqBoard = 'CBSE',
   ): Promise<{ paperId: string; solution: PyqStoredSolution } | null> {
     await this.ensureSolutionTable();
     const rows = await this.db.query<{ paper_id: string }>(
@@ -514,7 +547,7 @@ export class PyqRepository {
       WHERE q.id = $1
         AND q.review_status = 'approved'
         AND q.parent_question_id IS NULL
-        AND ${paperScope('$2', subject)}
+        AND ${paperScope('$2', subject, board)}
       `,
       [questionId, classLevel],
     );

@@ -30,6 +30,7 @@ const TeacherStudentAnalyticsPage = lazy(() => import('./pages/TeacherStudentAna
 const TeacherSettingsPage = lazy(() => import('./pages/TeacherSettingsPage'));
 const WorksheetPrintPage = lazy(() => import('./pages/WorksheetPrintPage'));
 const JoinClassPage = lazy(() => import('./pages/JoinClassPage'));
+const BoardPromptPage = lazy(() => import('./pages/BoardPromptPage'));
 const PrincipalDashboardPage = lazy(() => import('./pages/PrincipalDashboardPage'));
 const PrincipalTeachersPage = lazy(() => import('./pages/PrincipalTeachersPage'));
 const PrincipalTeacherActivityPage = lazy(() => import('./pages/PrincipalTeacherActivityPage'));
@@ -268,6 +269,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <JoinClassPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/app/board"
+            element={
+              <ProtectedRoute>
+                <BoardPromptPage />
               </ProtectedRoute>
             }
           />

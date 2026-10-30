@@ -81,6 +81,7 @@ function loggedOutOnboardingStart(): {
   gradeLevel: OnboardingGradeLevel | '';
   schoolName: string;
   stream: StudentStream | '';
+  board: 'CBSE' | 'ICSE' | '';
 } {
   const pending = loadPendingDraft();
   const identifier = pending.email ?? '';
@@ -96,6 +97,7 @@ function loggedOutOnboardingStart(): {
     gradeLevel: parseOnboardingGradeLevel(pending.gradeLevel),
     schoolName: pending.schoolName ?? '',
     stream: parseStudentStream(pending.stream),
+    board: pending.board === 'ICSE' || pending.board === 'CBSE' ? pending.board : '',
   };
 }
 
@@ -117,6 +119,7 @@ export default function OnboardingPage() {
   const [gradeLevel, setGradeLevel] = useState<OnboardingGradeLevel | ''>(loggedOutStart?.gradeLevel ?? '');
   const [schoolName, setSchoolName] = useState(loggedOutStart?.schoolName ?? '');
   const [stream, setStream] = useState<StudentStream | ''>(loggedOutStart?.stream ?? '');
+  const [board, setBoard] = useState<'CBSE' | 'ICSE' | ''>(loggedOutStart?.board ?? '');
   const flowLang = DEFAULT_ONBOARDING_LANG;
   const needsPassword = !user;
   const suppressSessionBootRef = useRef(false);
@@ -136,6 +139,7 @@ export default function OnboardingPage() {
       setGradeLevel(parseOnboardingGradeLevel(pending.gradeLevel));
       setSchoolName(pending.schoolName ?? '');
       setStream(parseStudentStream(pending.stream));
+      setBoard(pending.board === 'ICSE' || pending.board === 'CBSE' ? pending.board : '');
 
       if (!user) {
         if (pending.ticket) {
@@ -172,6 +176,11 @@ export default function OnboardingPage() {
       const mergedGrade = parseOnboardingGradeLevel(draft.gradeLevel ?? pending.gradeLevel);
       const mergedSchool = readDraftString(draft, pending.schoolName, 'schoolName');
       const mergedStream = parseStudentStream(draft.stream ?? pending.stream);
+      const mergedBoard = draft.board === 'CBSE' || draft.board === 'ICSE'
+        ? draft.board
+        : pending.board === 'CBSE' || pending.board === 'ICSE'
+          ? pending.board
+          : '';
       const mergedRole = draft.role === 'TEACHER' || draft.role === 'STUDENT'
         ? (draft.role as OnboardingRole)
         : normalizeRole(pending.role);
@@ -179,9 +188,10 @@ export default function OnboardingPage() {
       setGradeLevel(mergedGrade);
       setSchoolName(mergedSchool);
       setStream(mergedStream);
+      setBoard(mergedBoard);
       setRole(mergedRole);
 
-      const profileComplete = !looksLikeMissingName(mergedName) && !!mergedGrade && !!mergedSchool.trim();
+      const profileComplete = !looksLikeMissingName(mergedName) && !!mergedGrade && !!mergedSchool.trim() && !!mergedBoard;
       const pickedRole = draft.role === 'STUDENT' || draft.role === 'TEACHER';
       if (!profileComplete) {
         setStep('profile');
@@ -231,6 +241,7 @@ export default function OnboardingPage() {
       gradeLevel: gradeLevel || null,
       schoolName: schoolName.trim() || null,
       stream: stream || null,
+      board: board || null,
       language: flowLang,
       ...extra,
     };
@@ -246,6 +257,7 @@ export default function OnboardingPage() {
       payload.gradeLevel = gradeLevel;
       payload.schoolName = schoolName.trim();
       if (needsSeniorStream(gradeLevel) && stream) payload.stream = stream;
+      payload.board = board;
     }
     try {
       await post('/onboarding/complete', payload);
@@ -275,6 +287,10 @@ export default function OnboardingPage() {
         setStep('profile');
         throw new Error('Please enter your school name.');
       }
+      if (board !== 'CBSE' && board !== 'ICSE') {
+        setStep('profile');
+        throw new Error('Please choose your board.');
+      }
       if (needsSeniorStream(gradeLevel) && !stream) {
         setStep('stream');
         throw new Error('Please pick your stream.');
@@ -288,6 +304,7 @@ export default function OnboardingPage() {
       gradeLevel: gradeLevel || undefined,
       schoolName: schoolName.trim() || undefined,
       stream: stream || undefined,
+      board: board || undefined,
     });
     await completeOnboarding(nextRole, nextName);
     if (nextRole === 'STUDENT') {
@@ -371,6 +388,7 @@ export default function OnboardingPage() {
       {step === 'profile' && (
         <ProfileStep
           confirmPassword={confirmPassword}
+          board={board}
           gradeLevel={gradeLevel}
           name={name}
           needsPassword={needsPassword}
@@ -378,6 +396,7 @@ export default function OnboardingPage() {
           schoolName={schoolName}
           showPassword={showPassword}
           onBack={user ? undefined : () => setStep('verify')}
+          onBoardChange={setBoard}
           onConfirmChange={setConfirmPassword}
           onGradeChange={setGradeLevel}
           onNameChange={setName}
@@ -393,11 +412,13 @@ export default function OnboardingPage() {
             }
             if (!gradeLevel) throw new Error('Please choose your class.');
             if (!schoolName.trim()) throw new Error('Please enter your school name.');
+            if (board !== 'CBSE' && board !== 'ICSE') throw new Error('Please choose your board.');
 
             savePendingDraft({
               name: nextName,
               gradeLevel,
               schoolName: schoolName.trim(),
+              board,
             });
 
             if (needsPassword) {
@@ -586,12 +607,14 @@ function ProfileStep({
   needsPassword,
   gradeLevel,
   schoolName,
+  board,
   onNameChange,
   onPasswordChange,
   onConfirmChange,
   onToggleShow,
   onGradeChange,
   onSchoolChange,
+  onBoardChange,
   onBack,
   onNext,
 }: {
@@ -602,12 +625,14 @@ function ProfileStep({
   needsPassword: boolean;
   gradeLevel: OnboardingGradeLevel | '';
   schoolName: string;
+  board: 'CBSE' | 'ICSE' | '';
   onNameChange: (value: string) => void;
   onPasswordChange: (value: string) => void;
   onConfirmChange: (value: string) => void;
   onToggleShow: () => void;
   onGradeChange: (value: OnboardingGradeLevel) => void;
   onSchoolChange: (value: string) => void;
+  onBoardChange: (value: 'CBSE' | 'ICSE') => void;
   onBack?: () => void;
   onNext: () => Promise<void>;
 }) {
@@ -683,6 +708,21 @@ function ProfileStep({
                 </button>
               );
             })}
+          </div>
+        </VedoraField>
+        <VedoraField label="Board">
+          <div className="vedora-gate__chips">
+            {(['CBSE', 'ICSE'] as const).map((option) => (
+              <button
+                className={`vedora-gate__chip${board === option ? ' is-selected' : ''}`}
+                disabled={busy}
+                key={option}
+                onClick={() => onBoardChange(option)}
+                type="button"
+              >
+                {option}
+              </button>
+            ))}
           </div>
         </VedoraField>
         <VedoraField label="School name">

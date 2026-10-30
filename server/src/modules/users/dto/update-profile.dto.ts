@@ -13,4 +13,6 @@ export class UpdateProfileDto {
   @IsOptional() @IsString() @IsIn(STUDY_GOALS as unknown as string[])
   studyGoal?: StudyGoal;
   @IsOptional() @IsDateString() examDate?: string;
+  @IsOptional() @IsString() @IsIn(['CBSE', 'ICSE'])
+  board?: 'CBSE' | 'ICSE';
 }

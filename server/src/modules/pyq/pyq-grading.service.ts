@@ -12,7 +12,7 @@ import { CorrectorService } from '../assignment-grading/corrector.service';
 import { buildGradingSummary, type PerQuestionMarking } from '../assignment-grading/grading-summary.builder';
 import { PhysicsPracticeRepository } from '../practice/physics-practice.repository';
 import { buildPyqGradingSetup } from './pyq-grading-setup';
-import { PyqRepository, pyqStudySubject } from './pyq.repository';
+import { PyqRepository, pyqBoard, pyqStudySubject, type PyqBoard } from './pyq.repository';
 
 type UploadedPage = {
   buffer: Buffer;
@@ -63,6 +63,7 @@ export class PyqGradingService {
       pageNumbers: number[];
       files: UploadedPage[];
       subject?: string | null;
+      board?: string | null;
     },
   ) {
     if (!classLevel) throw new BadRequestException('Set your class before submitting a past paper');
@@ -80,6 +81,7 @@ export class PyqGradingService {
       input.paperId ?? null,
       input.questionIds,
       input.subject,
+      input.board,
     );
     if (!loaded) {
       throw new NotFoundException(source === 'practice' ? 'Practice paper not found' : 'Past paper not found');
@@ -516,9 +518,11 @@ export class PyqGradingService {
     paperId: string | null,
     ids: string[],
     subject?: string | null,
+    board?: string | null,
   ) {
+    const chosenBoard: PyqBoard = pyqBoard(board);
     if (source === 'practice') {
-      if (classLevel !== '9') return null;
+      if (classLevel !== '9' || chosenBoard !== 'CBSE') return null;
       return this.practice.questionsForGrading(ids);
     }
     return this.pyq.questionsForGrading(
@@ -526,7 +530,8 @@ export class PyqGradingService {
       source,
       paperId,
       ids,
-      subject ? pyqStudySubject(subject) : undefined,
+      pyqStudySubject(subject) ?? undefined,
+      chosenBoard,
     );
   }
 

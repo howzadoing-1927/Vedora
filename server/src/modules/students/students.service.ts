@@ -8,9 +8,10 @@ import { KbQuestionRepository } from '../kb/kb-question.repository';
 import { KbQuickCanonicalRepository } from '../kb/kb-quick-canonical.repository';
 import { PyqDemoService } from '../pyq/pyq-demo.service';
 import { PyqGradingService } from '../pyq/pyq-grading.service';
-import { classNinePracticeSubject, practiceQuestionForStudent, parsePracticeCounts } from '../practice/physics-practice';
+import { practiceQuestionForStudent, parsePracticeCounts } from '../practice/physics-practice';
 import { PhysicsPracticeRepository } from '../practice/physics-practice.repository';
 import { PyqRepository, pyqStudySubject } from '../pyq/pyq.repository';
+import { studentSubjects } from '../../common/subject';
 
 /** Student data uses the shared owner / assigned teacher / school principal gate. */
 @Injectable()
@@ -52,9 +53,8 @@ export class StudentsService {
   }
 
   async listStudyPyqs(userId: string, requestedClass?: string | null, requestedSubject?: string | null) {
-    const classLevel = await this.studyClassLevelFor(userId, requestedClass);
-    const subject = this.studySubjectFor(classLevel, requestedSubject);
-    const papers = await this.pyq.listPapers(classLevel, subject);
+    const { classLevel, subject, board } = await this.studyScope(userId, requestedClass, requestedSubject);
+    const papers = await this.pyq.listPapers(classLevel, subject, board);
     if (!papers.length) return papers;
     const attempts = await this.prisma.pyqAttempt.findMany({
       where: {
@@ -84,15 +84,15 @@ export class StudentsService {
   }
 
   async getStudyPyq(userId: string, paperId: string, requestedClass?: string | null, requestedSubject?: string | null) {
-    const classLevel = await this.studyClassLevelFor(userId, requestedClass);
-    const paper = await this.pyq.getPaper(classLevel, paperId, this.studySubjectFor(classLevel, requestedSubject));
+    const { classLevel, subject, board } = await this.studyScope(userId, requestedClass, requestedSubject);
+    const paper = await this.pyq.getPaper(classLevel, paperId, subject, board);
     if (!paper) throw new NotFoundException('Past paper not found');
     return paper;
   }
 
   async listStudyPyqChapters(userId: string, requestedClass?: string | null, requestedSubject?: string | null) {
-    const classLevel = await this.studyClassLevelFor(userId, requestedClass);
-    return this.pyq.listChapters(classLevel, this.studySubjectFor(classLevel, requestedSubject));
+    const { classLevel, subject, board } = await this.studyScope(userId, requestedClass, requestedSubject);
+    return this.pyq.listChapters(classLevel, subject, board);
   }
 
   async listStudyPyqChapterQuestions(
@@ -101,13 +101,13 @@ export class StudentsService {
     requestedClass?: string | null,
     requestedSubject?: string | null,
   ) {
-    const classLevel = await this.studyClassLevelFor(userId, requestedClass);
-    return this.pyq.questionsForChapter(classLevel, chapterId, this.studySubjectFor(classLevel, requestedSubject));
+    const { classLevel, subject, board } = await this.studyScope(userId, requestedClass, requestedSubject);
+    return this.pyq.questionsForChapter(classLevel, chapterId, subject, board);
   }
 
   async listStudyPyqQuestions(userId: string, ids: string[], requestedClass?: string | null, requestedSubject?: string | null) {
-    const classLevel = await this.studyClassLevelFor(userId, requestedClass);
-    return this.pyq.questionsByIds(classLevel, ids, this.studySubjectFor(classLevel, requestedSubject));
+    const { classLevel, subject, board } = await this.studyScope(userId, requestedClass, requestedSubject);
+    return this.pyq.questionsByIds(classLevel, ids, subject, board);
   }
 
   async saveStudyPyqSolution(
@@ -118,29 +118,35 @@ export class StudentsService {
     if (!input.solution.trim() && !input.finalAnswer.trim()) {
       throw new BadRequestException('Write the working or the final answer before saving');
     }
-    const classLevel = await this.studyClassLevelFor(userId, input.classLevel);
+    const { classLevel, subject, board } = await this.studyScope(userId, input.classLevel, input.subject);
     const saved = await this.pyq.saveEditedSolution(
       classLevel,
       questionId,
       input,
-      this.studySubjectFor(classLevel, input.subject),
+      subject,
+      board,
     );
     if (!saved) throw new NotFoundException('Past paper question not found');
     return saved.solution;
   }
 
   async listPhysicsPracticeChapters(userId: string, subject?: string | null) {
-    await this.assertClassNineStudent(userId);
-    return this.practice.listChapters(classNinePracticeSubject(subject));
+    const profile = await this.assertPracticeStudent(userId);
+    if (profile.classLevel !== '9' || profile.board !== 'CBSE') return [];
+    const bank = this.classNinePracticeBank(subject, profile);
+    if (!bank) return [];
+    return this.practice.listChapters(bank);
   }
 
   async getPhysicsPracticeChapter(userId: string, chapterCode: string) {
-    await this.assertClassNineStudent(userId);
+    const profile = await this.assertClassNineStudent(userId);
+    this.assertClassNineChapter(profile, chapterCode);
     return this.practice.chapterDetail(chapterCode);
   }
 
   async createPhysicsPracticePaper(userId: string, chapterCode: string, counts: unknown) {
-    await this.assertClassNineStudent(userId);
+    const profile = await this.assertClassNineStudent(userId);
+    this.assertClassNineChapter(profile, chapterCode);
     const parsed = parsePracticeCounts(counts);
     if (!parsed) throw new BadRequestException('Choose how many of each question type');
     const paper = await this.practice.createPaper(chapterCode, parsed);
@@ -165,7 +171,7 @@ export class StudentsService {
   }
 
   async listPhysicsPracticePapers(userId: string) {
-    await this.assertClassNineStudent(userId);
+    await this.assertPracticeStudent(userId);
     const papers = await this.prisma.practicePaper.findMany({
       where: { studentId: userId },
       orderBy: { createdAt: 'desc' },
@@ -235,16 +241,18 @@ export class StudentsService {
     },
   ) {
     if (input.source === 'practice') {
-      await this.assertClassNineStudent(userId);
+      const profile = await this.assertClassNineStudent(userId);
       return this.pyqGrading.submit(userId, '9', {
         ...input,
         source: 'practice',
+        board: profile.board,
       });
     }
-    const classLevel = await this.studyClassLevelFor(userId, input.classLevel);
+    const { classLevel, subject, board } = await this.studyScope(userId, input.classLevel, input.subject);
     return this.pyqGrading.submit(userId, classLevel, {
       ...input,
-      subject: this.studySubjectFor(classLevel, input.subject),
+      subject,
+      board,
     });
   }
 
@@ -281,17 +289,44 @@ export class StudentsService {
     return this.pyqGrading.getAttempt(userId, attempt.id);
   }
 
-  private async studyClassLevelFor(userId: string, requested?: string | null) {
-    if (requested === '10' || requested === '12') return requested;
+  private async studyProfile(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { gradeLevel: true },
+      select: { role: true, gradeLevel: true, board: true, stream: true },
     });
-    return this.studyClassLevel(user?.gradeLevel);
+    if (!user || user.role !== UserRole.STUDENT) throw new ForbiddenException('Student role required');
+    if (!user.board) throw new BadRequestException('Choose your board before opening study');
+    const classLevel = this.studyClassLevel(user.gradeLevel);
+    if (!classLevel) throw new BadRequestException('Set your class before opening study');
+    return { ...user, board: user.board, classLevel };
+  }
+
+  private async studyScope(userId: string, requestedClass?: string | null, requestedSubject?: string | null) {
+    const profile = await this.studyProfile(userId);
+    if (requestedClass && requestedClass !== profile.classLevel) {
+      throw new BadRequestException('That class does not match your account');
+    }
+    if (profile.classLevel !== '10' && profile.classLevel !== '12') {
+      throw new BadRequestException('Previous year questions are only for Class 10 and Class 12');
+    }
+    const subject = pyqStudySubject(requestedSubject);
+    const canonical = subject === 'maths' ? 'math' : subject;
+    if (!subject || !canonical || !studentSubjects(profile.board, profile.gradeLevel, profile.stream).includes(canonical)) {
+      throw new BadRequestException('This subject is not available for your board and class');
+    }
+    return { classLevel: profile.classLevel, subject, board: profile.board };
+  }
+
+  private async studyClassLevelFor(userId: string, requested?: string | null) {
+    const profile = await this.studyProfile(userId);
+    if (requested && requested !== profile.classLevel) {
+      throw new BadRequestException('That class does not match your account');
+    }
+    return profile.classLevel;
   }
 
   private async ownedPracticePaper(userId: string, paperId: string) {
-    await this.assertClassNineStudent(userId);
+    await this.assertPracticeStudent(userId);
     if (!isPracticePaperId(paperId)) throw new NotFoundException('Practice paper not found');
     const paper = await this.prisma.practicePaper.findFirst({
       where: { id: paperId, studentId: userId },
@@ -326,19 +361,46 @@ export class StudentsService {
     };
   }
 
+  private async assertPracticeStudent(userId: string) {
+    const profile = await this.studyProfile(userId);
+    if (profile.classLevel === '10' || profile.classLevel === '12') {
+      throw new ForbiddenException('Practice papers are for classes other than Class 10 and Class 12');
+    }
+    return profile;
+  }
+
   private async assertClassNineStudent(userId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true, gradeLevel: true },
-    });
-    if (!user || user.role !== UserRole.STUDENT || this.studyClassLevel(user.gradeLevel) !== '9') {
-      throw new ForbiddenException('Class 9 physics practice is only for Class 9 students');
+    const profile = await this.assertPracticeStudent(userId);
+    if (profile.classLevel !== '9') {
+      throw new ForbiddenException('This practice bank is only for Class 9');
+    }
+    return profile;
+  }
+
+  private assertClassNineChapter(
+    profile: { board: 'CBSE' | 'ICSE'; gradeLevel: string | null; stream: string | null },
+    chapterCode: string,
+  ) {
+    if (profile.board !== 'CBSE') throw new NotFoundException('Practice chapter not found');
+    const bank = chapterCode.trim().startsWith('C9-') ? 'math' : chapterCode.trim().startsWith('P9-') ? 'science' : null;
+    if (!bank || !studentSubjects(profile.board, profile.gradeLevel, profile.stream).includes(bank)) {
+      throw new NotFoundException('Practice chapter not found');
     }
   }
 
-  /** Physics papers are Class 12 only. Every other class stays on maths. */
-  private studySubjectFor(classLevel: string, requested?: string | null) {
-    return classLevel === '12' ? pyqStudySubject(requested) : 'maths';
+  /** CBSE Class 9 Maths uses the maths bank. CBSE Science uses the physics bank. */
+  private classNinePracticeBank(
+    subject: string | null | undefined,
+    profile: { board: 'CBSE' | 'ICSE'; gradeLevel: string | null; stream: string | null },
+  ): 'math' | 'physics' | null {
+    const asked = pyqStudySubject(subject);
+    const canonical = asked === 'maths' ? 'math' : asked === 'science' ? 'science' : asked;
+    if (!canonical || !studentSubjects(profile.board, profile.gradeLevel, profile.stream).includes(canonical)) {
+      return null;
+    }
+    if (canonical === 'math') return 'math';
+    if (canonical === 'science') return 'physics';
+    return null;
   }
 
   /** Chapters for an individual student's own class. Same source as teacher quick worksheets. */

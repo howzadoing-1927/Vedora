@@ -7,14 +7,14 @@ import TeacherShell from '../components/teacher/TeacherShell';
 import { SupportCallStrip } from '../components/support/SupportCallStrip';
 import { useAuth } from '../context/AuthContext';
 import { createTeacherClass, fetchTeacherClasses } from '../lib/queries';
-import { type CanonicalSubject, subjectLabel, subjectsForGrade } from '../lib/subject';
+import { type CanonicalSubject, type SchoolBoard, subjectLabel, teacherSubjects } from '../lib/subject';
 import { buildTeacherClassName, deriveClassIdentity, formatGradeLabel } from '../lib/teacherClassroom';
 
 const GRADE_OPTIONS = ['CLASS_6', 'CLASS_7', 'CLASS_8', 'CLASS_9', 'CLASS_10', 'CLASS_11', 'CLASS_12'] as const;
 
-function nextSubjectForGrade(gradeLevel: string, current: CanonicalSubject): CanonicalSubject {
-  const allowed = subjectsForGrade(gradeLevel);
-  return allowed.includes(current) ? current : 'math';
+function nextSubject(gradeLevel: string, board: SchoolBoard, current: CanonicalSubject): CanonicalSubject {
+  const allowed = teacherSubjects(board, gradeLevel);
+  return allowed.includes(current) ? current : allowed[0] ?? 'math';
 }
 
 export default function TeacherClassPickerPage() {
@@ -24,6 +24,7 @@ export default function TeacherClassPickerPage() {
   const [gradeLevel, setGradeLevel] = useState<(typeof GRADE_OPTIONS)[number]>('CLASS_10');
   const [section, setSection] = useState('A');
   const [subject, setSubject] = useState<CanonicalSubject>('math');
+  const [board, setBoard] = useState<SchoolBoard>('CBSE');
   const [createOpen, setCreateOpen] = useState(false);
 
   const classes = useQuery({ queryKey: ['teacher-classes'], queryFn: fetchTeacherClasses });
@@ -33,6 +34,7 @@ export default function TeacherClassPickerPage() {
       gradeLevel,
       section,
       subject,
+      board,
     }),
     onSuccess: async (created) => {
       setSection('A');
@@ -45,7 +47,12 @@ export default function TeacherClassPickerPage() {
 
   const changeGrade = (nextGrade: (typeof GRADE_OPTIONS)[number]) => {
     setGradeLevel(nextGrade);
-    setSubject((current) => nextSubjectForGrade(nextGrade, current));
+    setSubject((current) => nextSubject(nextGrade, board, current));
+  };
+
+  const changeBoard = (nextBoard: SchoolBoard) => {
+    setBoard(nextBoard);
+    setSubject((current) => nextSubject(gradeLevel, nextBoard, current));
   };
 
   const submit = (event: FormEvent) => {
@@ -71,7 +78,7 @@ export default function TeacherClassPickerPage() {
   const teacherName = user?.name?.trim() || 'Teacher';
   const forceCreate = !classes.isLoading && rows.length === 0;
   const previewName = buildTeacherClassName({ gradeLevel, section, name: '' });
-  const subjectOptions = subjectsForGrade(gradeLevel);
+  const subjectOptions = teacherSubjects(board, gradeLevel);
 
   const formFields = (
     <>
@@ -98,6 +105,14 @@ export default function TeacherClassPickerPage() {
           placeholder="Section"
         />
       </div>
+      <select
+        aria-label="Board"
+        value={board}
+        onChange={(event) => changeBoard(event.target.value as SchoolBoard)}
+      >
+        <option value="CBSE">CBSE</option>
+        <option value="ICSE">ICSE</option>
+      </select>
       <select
         aria-label="Subject"
         value={subject}
@@ -155,7 +170,7 @@ export default function TeacherClassPickerPage() {
                   type="button"
                 >
                   <span className="teacher-class-card__label">{identity.className}</span>
-                  <span className="teacher-muted">{identity.subjectLabel}</span>
+                  <span className="teacher-muted">{classRoom.board ?? 'CBSE'} · {identity.subjectLabel}</span>
                   <span className="teacher-muted">{classRoom.studentCount} students</span>
                 </button>
               );
