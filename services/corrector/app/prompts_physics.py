@@ -1356,6 +1356,7 @@ Question-paper tables in the stem:
 
 Award depth by mark weight (STRICT — do not over-demand working):
 - An MCQ or assertion-reason question is fully answered by the selected option letter. Do not require working, a formula, or a reason. If that letter is the correct option, award full marks. Do not ask the student to show a calculation.
+- A case-study or multi-part question whose parts are themselves MCQs is a set of separate MCQs, not one long answer. Each part is binary: the selected letter is the whole answer for that part. A correct letter earns that part's full share of {max_marks}. A wrong letter earns 0 for that part. Do not give a fraction of a part, and do not require working on any part. The 2-mark and 3-mark working rules below do not apply to these parts.
 - 1 mark: if the student's final answer / required response is correct, award full marks even when
   little or no working is shown. Do NOT deduct for missing steps on 1-mark questions.
 - 2 marks: for full marks require a correct final answer and at least one correct supporting step

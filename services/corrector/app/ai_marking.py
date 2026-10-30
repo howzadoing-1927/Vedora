@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 from typing import NamedTuple
 
 from app.llm import structured
@@ -537,35 +538,77 @@ def _official_mcq_option_letter(
     return None
 
 
+_PART_LABEL_RE = re.compile(
+    r"(?=\(\s*(?:i{1,3}|iv|vi{0,3})\s*\))",
+    re.IGNORECASE,
+)
+
+
+def _mcq_part_count(text: str) -> int:
+    """How many sub-parts of this stem are themselves printed MCQs."""
+    chunks = _PART_LABEL_RE.split(text or "")
+    return sum(1 for chunk in chunks if parse_mcq_choices(chunk))
+
+
 def _apply_correct_one_mark_mcq_full_award(
     result: AiMarkingResult,
     item: MatchedQuestionAnswer,
 ) -> AiMarkingResult:
-    """Deterministic guard: correct 1-mark MCQ option → full marks (no working required).
+    """Deterministic guard: a correct MCQ letter gets full marks, with no working.
 
-    Only fires when the stem is a clear printed MCQ, maxMarks ≤ 1, and both the
-    student selection and official finalAnswer resolve to the same option letter.
-    Otherwise leaves the LLM ledger untouched.
+    A stored answer key wins when it names one option. With no key, the guard
+    still awards full marks when the marker itself set finalAnswerCorrect on a
+    1-mark MCQ, or on a case study whose parts are all MCQs. A wrong stored
+    letter is left untouched.
     """
     max_marks = round_half(float(item.maxMarks))
-    if max_marks <= 0 or max_marks > 1.0 + 1e-9:
+    if max_marks <= 0:
         return result
     if result.awardedMarks >= max_marks - 1e-9:
         return result
 
+    part_count = _mcq_part_count(item.question or "")
     choices = parse_mcq_choices(item.question or "")
-    if not choices:
+    single_mcq = bool(choices) and part_count <= 1
+    case_mcqs = part_count >= 2
+    if not single_mcq and not case_mcqs:
         return result
-    choice_labels = {label for label, _ in choices}
-
-    official = _official_mcq_option_letter(item.solution, choice_labels)
-    if not official:
-        return result
-    selected = _student_mcq_option_letter(item, choice_labels)
-    if not selected or selected != official:
+    if single_mcq and max_marks > 1.0 + 1e-9:
         return result
 
-    evidence = selected
+    choice_labels = {label for label, _ in choices} if choices else set("ABCD")
+    official = _official_mcq_option_letter(item.solution, choice_labels) if single_mcq else None
+    selected = _student_mcq_option_letter(item, choice_labels) if single_mcq else None
+    if official:
+        if not selected or selected != official:
+            return result
+    elif not result.finalAnswerCorrect:
+        return result
+    elif single_mcq and not selected:
+        return result
+
+    if case_mcqs:
+        evidence = "correct MCQ parts"
+        reason = (
+            "Each case-study MCQ is binary. The marker marked the selected "
+            "letters correct, so the question gets full marks with no working."
+        )
+        feedback = "The selected options are correct."
+        rationale = (
+            "Case-study MCQs: a correct letter on a part gets that part's "
+            "full marks. No working is required."
+        )
+    else:
+        evidence = selected or ""
+        reason = (
+            f"Correct option {selected} on a 1-mark MCQ; "
+            "full marks without requiring working."
+        )
+        feedback = f"You selected the correct option {selected}."
+        rationale = (
+            f"1-mark MCQ: selected option {selected} is correct; "
+            "awarded full marks without requiring working."
+        )
     result.awardedMarks = max_marks
     result.totalMarks = max_marks
     result.finalAnswerCorrect = True
@@ -578,24 +621,22 @@ def _apply_correct_one_mark_mcq_full_award(
             awardedMarks=max_marks,
             status="AWARDED",
             evidenceQuote=evidence,
-            reason=(
-                f"Correct option {selected} on a 1-mark MCQ; "
-                "full marks without requiring working."
-            ),
+            reason=reason,
             isSatisfied=True,
         )
     ]
     result.satisfiedSteps = ["Correct option selected"]
     result.missingSteps = []
     result.conceptualWeaknesses = []
-    result.overallFeedback = f"You selected the correct option {selected}."
-    result.markingRationale = (
-        f"1-mark MCQ: selected option {selected} matches the answer key; "
-        "awarded full marks without requiring working."
-    )
+    result.overallFeedback = feedback
+    result.markingRationale = rationale
     result.improvementFocus = ""
     if not result.strengths:
-        result.strengths = [f"Selected the correct option {selected}."]
+        result.strengths = (
+            [f"Selected the correct option {selected}."]
+            if selected
+            else ["Selected the correct options."]
+        )
     return result
 
 
