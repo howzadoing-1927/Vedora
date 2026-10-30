@@ -852,6 +852,83 @@ def test_one_mark_mcq_wrong_option_is_not_overridden():
     assert out.awardedMarks == 0.5
 
 
+def test_one_mark_mcq_without_key_gets_full_marks_when_marker_says_correct():
+    item = MatchedQuestionAnswer(
+        index=0,
+        questionNumber="5",
+        questionLabel="Q5",
+        question=_TRIG_MCQ_STEM,
+        maxMarks=1,
+        studentAnswer="C",
+        hasStudentWork=False,
+        solution=None,
+    )
+    out = _apply_correct_one_mark_mcq_full_award(_partial_one_mark_result(), item)
+    assert out.awardedMarks == 1.0
+    assert out.finalAnswerCorrect is True
+    assert "working" not in out.overallFeedback.lower()
+
+
+def test_one_mark_mcq_without_key_stays_partial_when_marker_says_wrong():
+    item = MatchedQuestionAnswer(
+        index=0,
+        questionNumber="5",
+        questionLabel="Q5",
+        question=_TRIG_MCQ_STEM,
+        maxMarks=1,
+        studentAnswer="A",
+        hasStudentWork=False,
+        solution=None,
+    )
+    result = _partial_one_mark_result()
+    result.finalAnswerCorrect = False
+    out = _apply_correct_one_mark_mcq_full_award(result, item)
+    assert out.awardedMarks == 0.5
+
+
+_CASE_MCQ = """
+Two slits.
+(i) Peaks inside the central peak
+(A) 2
+(B) 3
+(C) 4
+(D) 6
+
+(ii) Peaks if the slit width is doubled
+(A) 1
+(B) 2
+(C) 3
+(D) 4
+"""
+
+
+def test_case_study_mcqs_get_full_marks_when_marker_says_correct():
+    item = MatchedQuestionAnswer(
+        index=0,
+        questionNumber="30",
+        questionLabel="Q30",
+        question=_CASE_MCQ,
+        maxMarks=4,
+        studentAnswer="(i) D; (ii) C",
+        hasStudentWork=False,
+        solution=None,
+    )
+    result = AiMarkingResult(
+        awardedMarks=1.0,
+        totalMarks=4.0,
+        finalAnswerCorrect=True,
+        overallFeedback="Show the counting.",
+        markingRationale="partial",
+        strengths=[],
+        conceptualWeaknesses=[],
+        improvementFocus="Show working",
+        stepResults=[],
+    )
+    out = _apply_correct_one_mark_mcq_full_award(result, item)
+    assert out.awardedMarks == 4.0
+    assert out.finalAnswerCorrect is True
+
+
 def test_two_mark_mcq_correct_option_is_not_overridden():
     item = MatchedQuestionAnswer(
         index=0,

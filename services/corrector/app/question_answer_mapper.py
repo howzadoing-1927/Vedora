@@ -38,6 +38,34 @@ from app.utils import (
 
 logger = logging.getLogger(__name__)
 
+
+def marking_question_text(question: ExtractedQuestion) -> str:
+    """Stem plus printed choices, so an MCQ is marked as an MCQ.
+
+    Options and case-study sub-parts are stored beside the stem. The marker
+    and the full-mark guard only see ``question``, so those choices have to
+    be in that string.
+    """
+    chunks = [format_question_text(question.passage, question.question)]
+    option_lines = []
+    for option in question.options or []:
+        key = (option.key or "").strip()
+        text = (option.text or "").strip()
+        if key or text:
+            option_lines.append(f"({key}) {text}".strip())
+    if option_lines:
+        chunks.append("\n".join(option_lines))
+    parts = []
+    for part in question.subQuestions or []:
+        label = (part.questionNumber or "").strip()
+        body = (part.body or "").strip()
+        if not label and not body:
+            continue
+        parts.append(f"{label} {body}".strip() if label else body)
+    if parts:
+        chunks.append("\n\n".join(parts))
+    return "\n\n".join(chunk for chunk in chunks if chunk and chunk.strip())
+
 # Non-exact matches and slice fallbacks stay below Nest's 0.65 review bar.
 NON_EXACT_CONFIDENCE_CAP = 0.6
 _MAX_OFFSET = 3
@@ -230,7 +258,7 @@ def map_questions_to_answers(
             "index": index,
             "questionNumber": question.questionNumber,
             "questionLabel": question.questionLabel,
-            "question": format_question_text(question.passage, question.question),
+            "question": marking_question_text(question),
             "passage": question.passage,
             "orBranches": question.orBranches,
             "hasInternalChoice": bool(question.hasInternalChoice or question.orBranches),

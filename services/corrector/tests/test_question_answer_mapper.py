@@ -2,8 +2,10 @@
 
 from app.question_answer_mapper import map_questions_to_answers
 from app.schemas import (
+    ExtractedOption,
     ExtractedQuestion,
     ExtractedStudentAnswer,
+    ExtractedSubQuestion,
     QuestionMarks,
     QuestionOnlySetup,
 )
@@ -45,6 +47,46 @@ def _item(
         hasStudentWork=bool(work),
         confidence=confidence,
     )
+
+
+def test_map_questions_to_answers_includes_mcq_choices():
+    setup = QuestionOnlySetup(
+        questions=[
+            ExtractedQuestion(
+                questionNumber="5",
+                questionLabel="Q5",
+                question="Work done rotating the loop is closest to :",
+                confidence=0.9,
+                options=[
+                    ExtractedOption(key="A", text="- 0.3 MB"),
+                    ExtractedOption(key="B", text="0.3 MB"),
+                    ExtractedOption(key="C", text="- 1.7 MB"),
+                    ExtractedOption(key="D", text="1.7 MB"),
+                ],
+            ),
+            ExtractedQuestion(
+                questionNumber="29",
+                questionLabel="Q29",
+                question="29.",
+                passage="Four pairs of plates.",
+                confidence=0.9,
+                subQuestions=[
+                    ExtractedSubQuestion(
+                        questionNumber="(i)",
+                        body="Field along i?\n(A) I\n(B) II\n(C) III\n(D) IV",
+                    ),
+                ],
+            ),
+        ],
+        marks=[
+            QuestionMarks(questionNumber="5", maxMarks=1),
+            QuestionMarks(questionNumber="29", maxMarks=4),
+        ],
+    )
+    matched = map_questions_to_answers(setup, [_item("5", "B", answer="B")])
+    by_number = {item.questionNumber: item.question for item in matched}
+    assert "(B) 0.3 MB" in by_number["5"]
+    assert "(D) IV" in by_number["29"]
 
 
 def test_map_questions_to_answers_by_number():
