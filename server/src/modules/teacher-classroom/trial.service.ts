@@ -9,10 +9,8 @@ import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { StorageService } from '../../infrastructure/storage/storage.service';
 import { parseGradingProgress } from '../assignment-grading/grading-progress.util';
 import {
-  isTrialEmail,
-  TRIAL_CLASS_ID,
   TRIAL_STUDENT_COUNT,
-  trialStudentId,
+  trialAccountForEmail,
 } from './trial.constants';
 import { TeacherClassroomService } from './teacher-classroom.service';
 
@@ -25,15 +23,15 @@ export class TrialService {
   ) {}
 
   async overview(userId: string) {
-    await this.requireTeacher(userId);
+    const account = await this.requireTeacher(userId);
     const classRoom = await this.prisma.teacherClass.findUnique({
-      where: { id: TRIAL_CLASS_ID },
+      where: { id: account.classId },
       select: { id: true, name: true, subject: true, gradeLevel: true },
     });
     if (!classRoom) throw new NotFoundException('Trial class is not ready');
 
     const assignment = await this.prisma.classAssignment.findFirst({
-      where: { classId: TRIAL_CLASS_ID, status: { not: AssignmentStatus.CLOSED } },
+      where: { classId: account.classId, status: { not: AssignmentStatus.CLOSED } },
       orderBy: { createdAt: 'desc' },
       select: {
         id: true,
@@ -46,7 +44,7 @@ export class TrialService {
     });
     const published = assignment?.status === AssignmentStatus.PUBLISHED;
     const students = await this.prisma.user.findMany({
-      where: { id: { in: Array.from({ length: TRIAL_STUDENT_COUNT }, (_, index) => trialStudentId(index + 1)) } },
+      where: { id: { in: Array.from({ length: TRIAL_STUDENT_COUNT }, (_, index) => account.studentId(index + 1)) } },
       orderBy: { id: 'asc' },
       select: { id: true, name: true },
     });
@@ -96,9 +94,9 @@ export class TrialService {
   }
 
   async student(userId: string, slot: number) {
-    await this.requireTeacher(userId);
-    const studentId = this.studentId(slot);
-    const assignment = await this.publishedOrLatest();
+    const account = await this.requireTeacher(userId);
+    const studentId = this.studentId(account, slot);
+    const assignment = await this.publishedOrLatest(account.classId);
     const submission = assignment
       ? await this.prisma.assignmentSubmission.findUnique({
           where: { assignmentId_studentId: { assignmentId: assignment.id, studentId } },
@@ -120,7 +118,7 @@ export class TrialService {
       slot,
       studentId,
       name: `Student ${slot}`,
-      classId: TRIAL_CLASS_ID,
+      classId: account.classId,
       assignmentId: assignment?.id ?? null,
       uploadsOpen: assignment?.status === AssignmentStatus.PUBLISHED,
       paperTitle: assignment?.title ?? null,
@@ -145,34 +143,34 @@ export class TrialService {
     slot: number,
     payload: { answerText?: string; files?: Express.Multer.File[]; pageNumbers?: number[] },
   ) {
-    await this.requireTeacher(userId);
-    const assignment = await this.publishedOrLatest();
+    const account = await this.requireTeacher(userId);
+    const assignment = await this.publishedOrLatest(account.classId);
     if (!assignment || assignment.status !== AssignmentStatus.PUBLISHED) {
       throw new BadRequestException('Checking opens after the paper answers are approved.');
     }
     if (!payload.files?.length && !payload.answerText?.trim()) {
       throw new BadRequestException('Upload a PDF or photos of the answer sheet.');
     }
-    return this.classroom.submitStudentAssignment(this.studentId(slot), TRIAL_CLASS_ID, assignment.id, payload);
+    return this.classroom.submitStudentAssignment(this.studentId(account, slot), account.classId, assignment.id, payload);
   }
 
   async gradingResult(userId: string, slot: number, style: 'en' | 'hinglish') {
-    await this.requireTeacher(userId);
-    const assignment = await this.publishedOrLatest();
+    const account = await this.requireTeacher(userId);
+    const assignment = await this.publishedOrLatest(account.classId);
     if (!assignment) throw new NotFoundException('No paper is ready');
-    return this.classroom.getStudentGradingResult(this.studentId(slot), TRIAL_CLASS_ID, assignment.id, style);
+    return this.classroom.getStudentGradingResult(this.studentId(account, slot), account.classId, assignment.id, style);
   }
 
-  private studentId(slot: number) {
+  private studentId(account: { studentId: (slot: number) => string }, slot: number) {
     if (!Number.isInteger(slot) || slot < 1 || slot > TRIAL_STUDENT_COUNT) {
       throw new BadRequestException('Choose a student from 1 to 10.');
     }
-    return trialStudentId(slot);
+    return account.studentId(slot);
   }
 
-  private async publishedOrLatest() {
+  private async publishedOrLatest(classId: string) {
     return this.prisma.classAssignment.findFirst({
-      where: { classId: TRIAL_CLASS_ID },
+      where: { classId },
       orderBy: { createdAt: 'desc' },
       select: { id: true, title: true, status: true },
     });
@@ -183,9 +181,10 @@ export class TrialService {
       where: { id: userId },
       select: { id: true, email: true, role: true },
     });
-    if (!user || user.role !== UserRole.TEACHER || !isTrialEmail(user.email)) {
+    const account = trialAccountForEmail(user?.email);
+    if (!user || user.role !== UserRole.TEACHER || !account) {
       throw new ForbiddenException('This page is only for the trial login.');
     }
-    return user;
+    return account;
   }
 }
