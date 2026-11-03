@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
-import { regenerateClassJoinCode } from '../../lib/queries';
+import { regenerateClassJoinCode, updateTeacherClassBoard } from '../../lib/queries';
 import CopyTextButton from '../CopyTextButton';
 import TeacherErrorState from './TeacherErrorState';
 
@@ -8,6 +8,7 @@ type ClassHubHeaderProps = {
   classId: string;
   className: string;
   subjectLabel: string;
+  board?: 'CBSE' | 'ICSE' | null;
   studentCount: number;
   joinCode?: string | null;
   joinCodeEnabled?: boolean;
@@ -17,11 +18,19 @@ export default function ClassHubHeader({
   classId,
   className,
   subjectLabel,
+  board,
   studentCount,
   joinCode,
   joinCodeEnabled = true,
 }: ClassHubHeaderProps) {
   const qc = useQueryClient();
+  const saveBoard = useMutation({
+    mutationFn: (next: 'CBSE' | 'ICSE') => updateTeacherClassBoard(classId, next),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['teacher-class', classId] });
+      await qc.invalidateQueries({ queryKey: ['teacher-classes'] });
+    },
+  });
   const regenerate = useMutation({
     mutationFn: () => regenerateClassJoinCode(classId),
     onSuccess: async () => {
@@ -34,7 +43,18 @@ export default function ClassHubHeader({
 
   return (
     <header className="teacher-class-hub-header">
-      <p className="teacher-class-hub-header__eyebrow">{subjectLabel}</p>
+      <p className="teacher-class-hub-header__eyebrow">
+        {subjectLabel}
+        {' · '}
+        <select
+          aria-label="Board"
+          value={board === 'ICSE' ? 'ICSE' : 'CBSE'}
+          onChange={(event) => saveBoard.mutate(event.target.value as 'CBSE' | 'ICSE')}
+        >
+          <option value="CBSE">CBSE</option>
+          <option value="ICSE">ICSE</option>
+        </select>
+      </p>
 
       <div className="teacher-class-hub-header__title-row">
         <h1>{className}</h1>
@@ -72,6 +92,9 @@ export default function ClassHubHeader({
         </div>
       </div>
 
+      {saveBoard.error ? (
+        <TeacherErrorState error={saveBoard.error} title="Could not change the board" />
+      ) : null}
       {regenerate.error ? (
         <TeacherErrorState error={regenerate.error} title="Could not update class code" />
       ) : null}

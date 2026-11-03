@@ -37,11 +37,22 @@ export function needsSeniorStream(gradeLevel: OnboardingGradeLevel | '' | null |
 /** Reserved class-list id for the Vedora classroom. Not a teacher class. */
 export const VEDORA_CLASSROOM_ID = 'vedora';
 
-export type VedoraSubject = 'maths' | 'physics';
+export const VEDORA_SUBJECTS = ['maths', 'science', 'physics', 'chemistry', 'biology'] as const;
+export type VedoraSubject = (typeof VEDORA_SUBJECTS)[number];
+
+export function parseVedoraSubject(value: string | null | undefined): VedoraSubject | null {
+  return VEDORA_SUBJECTS.includes(value as VedoraSubject) ? (value as VedoraSubject) : null;
+}
+
+export function vedoraSubjectLabel(subject: VedoraSubject): string {
+  if (subject === 'maths') return 'Maths';
+  return subject.charAt(0).toUpperCase() + subject.slice(1);
+}
 
 export function vedoraSubjectFromPath(pathname: string): VedoraSubject | null {
-  if (/\/physics(\/|$)/.test(pathname)) return 'physics';
-  if (/\/maths(\/|$)/.test(pathname)) return 'maths';
+  for (const subject of VEDORA_SUBJECTS) {
+    if (new RegExp(`/${subject}(/|$)`).test(pathname)) return subject;
+  }
   return null;
 }
 
@@ -62,6 +73,11 @@ export function vedoraClassroomTitle(gradeLevel?: string | null): string {
 
 export type VedoraStudySection = 'pyqs' | 'personalized' | 'practice';
 
+/** Past papers exist only for Class 10 and Class 12. Every other class uses practice. */
+export function hasPastPapers(classLevel: string | null | undefined): boolean {
+  return classLevel === '10' || classLevel === '12';
+}
+
 /** Study page opened from the Vedora classroom. */
 export function vedoraPracticePath(
   gradeLevel: string | null | undefined,
@@ -69,27 +85,15 @@ export function vedoraPracticePath(
   subject: VedoraSubject = 'maths',
 ): string {
   const classLevel = classNumberFromGrade(gradeLevel);
-  if (classLevel === '9') {
-    const chosen = subject === 'physics' ? 'physics' : 'maths';
-    if (section === 'personalized') return `/app/study/9/${chosen}/personalized`;
-    return `/app/study/9/${chosen}/practice`;
-  }
-  const chosen = classLevel === '12' && subject === 'physics' ? 'physics' : 'maths';
-  if (classLevel === '10' || classLevel === '12') {
-    const boardSection = section === 'personalized' ? 'personalized' : 'pyqs';
-    return `/app/study/${classLevel}/${chosen}/${boardSection}`;
-  }
-  if (classLevel) return `/app/study/${classLevel}`;
-  return '/app/study';
+  if (!classLevel) return '/app/study';
+  if (section === 'personalized') return `/app/study/${classLevel}/${subject}/personalized`;
+  if (hasPastPapers(classLevel)) return `/app/study/${classLevel}/${subject}/pyqs`;
+  return `/app/study/${classLevel}/${subject}/practice`;
 }
 
 /** Individual study account for the class chosen at signup. */
-export function individualStudyPath(gradeLevel?: string | null): string {
-  const match = gradeLevel?.match(/(\d{1,2})/);
-  const classLevel = match ? String(Number(match[1])) : '';
-  if (classLevel === '10' || classLevel === '12') return `/app/study/${classLevel}/maths`;
-  if (classLevel) return `/app/study/${classLevel}`;
-  return '/app/study';
+export function individualStudyPath(_gradeLevel?: string | null): string {
+  return `/app/classes/${VEDORA_CLASSROOM_ID}`;
 }
 
 export function parseOnboardingGradeLevel(value: unknown): OnboardingGradeLevel | '' {

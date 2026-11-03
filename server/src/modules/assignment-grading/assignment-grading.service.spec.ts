@@ -1,6 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { AssignmentGradingStatus, AssignmentSubmissionStatus } from '@prisma/client';
-import { AssignmentGradingService } from './assignment-grading.service';
+import { AssignmentGradingService, isConnectionDroppedMessage, isTransientGradingFailureMessage } from './assignment-grading.service';
 import { CorrectorService } from './corrector.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { StorageService } from '../../infrastructure/storage/storage.service';
@@ -760,5 +760,18 @@ describe('AssignmentGradingService', () => {
     expect(q10Text).toContain('(a) Make the largest number');
     expect(q10Text).toContain('(b) Make the smallest number');
     expect(q10Text).toContain('(c) Find the difference of the two numbers');
+  });
+});
+
+describe('corrector connection drops', () => {
+  it('retries a terminated marking stream', () => {
+    const message = 'terminated';
+    expect(isTransientGradingFailureMessage(message)).toBe(true);
+    expect(isConnectionDroppedMessage(message)).toBe(true);
+  });
+
+  it('still retries fetch failed', () => {
+    expect(isTransientGradingFailureMessage('fetch failed')).toBe(true);
+    expect(isConnectionDroppedMessage('fetch failed')).toBe(true);
   });
 });

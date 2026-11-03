@@ -34,7 +34,7 @@ from app.schemas import (
     StageEvent,
     UploadFileMeta,
 )
-from app.stream_utils import emit_heartbeat, heartbeat_while
+from app.stream_utils import completed_with_heartbeat, emit_heartbeat, heartbeat_while
 from app.utils import (
     normalize_question_number,
     prepare_answer_sheet_ocr_for_extraction,
@@ -296,10 +296,16 @@ async def run_homework_mark_stage(
     ]
 
     final_items: list[FinalPerQuestionResult | None] = [None] * len(matched_items)
-    for completed in asyncio.as_completed(tasks):
-        result = await completed
-        final_items[result.index] = result
-        yield _emit(ItemResultEvent(data=result))
+    async for item in completed_with_heartbeat(
+        tasks,
+        message=f"AI marking {len(matched_items)} question(s) for {candidate_name}…",
+        node="mark_answers",
+    ):
+        if isinstance(item, str):
+            yield item
+            continue
+        final_items[item.index] = item
+        yield _emit(ItemResultEvent(data=item))
 
     ordered_items = [item for item in final_items if item is not None]
     total_awarded = sum(item.marking.awardedMarks for item in ordered_items)
@@ -418,10 +424,16 @@ async def run_candidate_marking_stream(
     ]
 
     final_items: list[FinalPerQuestionResult | None] = [None] * len(matched_items)
-    for completed in asyncio.as_completed(tasks):
-        result = await completed
-        final_items[result.index] = result
-        yield _emit(ItemResultEvent(data=result))
+    async for item in completed_with_heartbeat(
+        tasks,
+        message=f"AI marking {len(matched_items)} question(s) for {candidate_name}…",
+        node="mark_answers",
+    ):
+        if isinstance(item, str):
+            yield item
+            continue
+        final_items[item.index] = item
+        yield _emit(ItemResultEvent(data=item))
 
     ordered_items = [item for item in final_items if item is not None]
     total_awarded = sum(item.marking.awardedMarks for item in ordered_items)

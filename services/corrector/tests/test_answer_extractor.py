@@ -11,6 +11,7 @@ from app.answer_extractor import (
     _ocr_for_batch,
     _questions_json_for_extract,
     extract_answers,
+    keep_option_letter_with_following_text,
 )
 from app.schemas import AnswerExtractResult, ExtractedQuestion, ExtractedStudentAnswer
 
@@ -208,3 +209,19 @@ def test_answer_extract_prompt_covers_numeric_crossed_out_rewrite():
     assert "Ans 1 [STRIKE]123[ENDSTRIKE] 242" in ANSWER_EXTRACT_PROMPT
     assert 'studentAnswer is "242"' in ANSWER_EXTRACT_PROMPT
     assert 'studentAnswer is "5,000"' in ANSWER_EXTRACT_PROMPT
+
+
+def test_option_letter_and_fraction_are_both_kept():
+    item = ExtractedStudentAnswer(
+        questionNumber="20",
+        questionLabel="Q20",
+        studentWork=r"\(\frac{1}{12}\)",
+        studentAnswer=r"\(\frac{1}{12}\)",
+        hasStudentWork=True,
+        confidence=0.85,
+    )
+    out = keep_option_letter_with_following_text(item, "(a)\n\\(\\frac{1}{12}\\)")
+    assert "(a)" in (out.studentWork or "")
+    assert "1}{12}" in (out.studentWork or "")
+    assert "(a)" in (out.studentAnswer or "")
+    assert "1}{12}" in (out.studentAnswer or "")

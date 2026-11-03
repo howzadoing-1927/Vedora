@@ -9,7 +9,7 @@ import { get, patch, post } from '../../lib/api';
 import { expandTopLevelOr, formatPyqNumber, formatSelectedMarkCounts, groupPyqMarkBands, preparePyqStem, PYQ_MARK_BANDS, pyqBandHeading, withPaperNumber } from '../../lib/pyq-stem';
 import { AppScaffold } from '../../components/main/AppScaffold';
 import { StudyBackButton } from '../../components/student/StudyChrome';
-import { VEDORA_CLASSROOM_ID, vedoraClassroomPath, type VedoraSubject } from '../../lib/student-onboarding';
+import { vedoraClassroomPath, type VedoraSubject } from '../../lib/student-onboarding';
 
 type PyqPaper = {
   id: string;
@@ -49,12 +49,17 @@ type PyqPaperDetail = { id: string; title: string; questions: PyqQuestion[] };
 
 const BASKET_KEY = 'vedora.study.pyq.basket';
 
-export function studyClassLevel(value: string | undefined): '10' | '12' {
-  return value === '10' ? '10' : '12';
+export function studyClassLevel(value: string | undefined): string {
+  const number = Number(value);
+  if (Number.isInteger(number) && number >= 6 && number <= 12) return String(number);
+  return '';
 }
 
 function studySubject(value: string | undefined): VedoraSubject {
-  return value === 'physics' ? 'physics' : 'maths';
+  if (value === 'physics' || value === 'science' || value === 'chemistry' || value === 'biology' || value === 'maths') {
+    return value;
+  }
+  return 'maths';
 }
 
 function useStudyScope() {
@@ -69,8 +74,8 @@ function studyBase(classLevel: string, subject: VedoraSubject) {
   return `/app/study/${studyClassLevel(classLevel)}/${subject}`;
 }
 
-function classroomBack(classLevel: string, subject: VedoraSubject) {
-  return classLevel === '12' ? vedoraClassroomPath(subject) : `/app/classes/${VEDORA_CLASSROOM_ID}`;
+function classroomBack(_classLevel: string, subject: VedoraSubject) {
+  return vedoraClassroomPath(subject);
 }
 /** This item's diagram is a scan of the whole question. Each choice already has its own diagram. */
 const STEM_DIAGRAM_HIDDEN = new Set(['9e0525d8-1c9b-5f81-a099-a8311225f69e']);
@@ -162,7 +167,7 @@ function Frame({
 
 export function StudyPyqHome() {
   const { classLevel, subject } = useStudyScope();
-  const subjectName = subject === 'physics' ? 'physics' : 'maths';
+  const subjectName = subject === 'maths' ? 'maths' : subject;
   const [mode, setMode] = useState<'sets' | 'chapters'>('sets');
   const papers = useQuery({
     queryKey: ['study-pyqs', classLevel, subject],

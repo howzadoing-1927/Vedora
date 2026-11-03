@@ -23,6 +23,7 @@ type ProfileForm = {
   email: string;
   gradeLevel: GradeLevel | '';
   studyGoal: StudyGoal | '';
+  board: 'CBSE' | 'ICSE' | '';
 };
 
 const gradeOptions: Array<{ value: GradeLevel; label: string }> = [
@@ -50,6 +51,7 @@ function profileDefaults(me: Me | undefined): ProfileForm {
     email: me?.email ?? '',
     gradeLevel: me?.gradeLevel ?? '',
     studyGoal: me?.studyGoal ?? '',
+    board: me?.board ?? '',
   };
 }
 
@@ -94,6 +96,7 @@ export function SettingsScreen({ embedded = false }: { embedded?: boolean }) {
         name: profile.name.trim(),
         gradeLevel: profile.gradeLevel || undefined,
         studyGoal: profile.studyGoal || undefined,
+        ...(me.data?.role === 'STUDENT' && profile.board ? { board: profile.board } : {}),
       }),
     onSuccess: (data) => {
       qc.setQueryData(['me'], data);
@@ -124,7 +127,8 @@ export function SettingsScreen({ embedded = false }: { embedded?: boolean }) {
   const hasProfileChanges =
     profile.name.trim() !== initialProfile.name
     || profile.gradeLevel !== initialProfile.gradeLevel
-    || profile.studyGoal !== initialProfile.studyGoal;
+    || profile.studyGoal !== initialProfile.studyGoal
+    || profile.board !== initialProfile.board;
 
   const page = (
     <>
@@ -206,6 +210,27 @@ export function SettingsScreen({ embedded = false }: { embedded?: boolean }) {
                   </div>
                 </div>
               </div>
+
+              {me.data?.role === 'STUDENT' ? (
+                <div className="app-field">
+                  <label className="app-field__label">Board</label>
+                  <div className="app-select-wrap">
+                    <select
+                      className="app-select"
+                      onChange={(event) => {
+                        setProfileNotice(null);
+                        setProfile((current) => ({ ...current, board: event.target.value as ProfileForm['board'] }));
+                      }}
+                      value={profile.board}
+                    >
+                      <option value="">Select board</option>
+                      <option value="CBSE">CBSE</option>
+                      <option value="ICSE">ICSE</option>
+                    </select>
+                    <ChevronDown className="app-select-icon" size={16} />
+                  </div>
+                </div>
+              ) : null}
 
               <div className="app-setting-row">
                 <div className="app-setting-row__body">

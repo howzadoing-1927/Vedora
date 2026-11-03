@@ -18,6 +18,7 @@ export type PendingOnboardingDraft = {
   gradeLevel?: OnboardingGradeLevel;
   schoolName?: string;
   stream?: StudentStream;
+  board?: 'CBSE' | 'ICSE';
   promoCode?: string;
 };
 

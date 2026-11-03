@@ -235,9 +235,10 @@ export class TeacherClassroomService {
   async createClass(userId: string, dto: CreateClassDto) {
     const requester = await this.getRequester(userId);
     this.assertTeacherOrAdmin(requester);
+    const board = dto.board === 'ICSE' ? 'ICSE' : 'CBSE';
     let subject: string;
     try {
-      subject = assertSubjectForGrade(dto.subject, dto.gradeLevel);
+      subject = assertSubjectForGrade(dto.subject, dto.gradeLevel, board);
     } catch (error) {
       throw new BadRequestException(error instanceof Error ? error.message : 'Invalid subject');
     }
@@ -249,6 +250,7 @@ export class TeacherClassroomService {
           tenantId: requester.tenantId,
           name: dto.name,
           subject,
+          board,
           gradeLevel: dto.gradeLevel,
           section: dto.section,
           currentChapter: dto.currentChapter,
@@ -361,8 +363,9 @@ export class TeacherClassroomService {
   }
 
   async addStudent(userId: string, classId: string, dto: AddStudentDto) {
-    await this.getAccessibleClass(userId, classId);
+    const classRoom = await this.getAccessibleClass(userId, classId);
     const student = await this.findStudent(dto);
+    this.assertSameBoard(student.board, classRoom.board);
     return this.prisma.classEnrollment.upsert({
       where: { classId_studentId: { classId, studentId: student.id } },
       create: { classId, studentId: student.id, status: ClassEnrollmentStatus.ACTIVE },
@@ -2954,10 +2957,37 @@ export class TeacherClassroomService {
     };
   }
 
+  async updateClassBoard(userId: string, classId: string, board: 'CBSE' | 'ICSE') {
+    const classRoom = await this.getAccessibleClass(userId, classId);
+    try {
+      assertSubjectForGrade(classRoom.subject, classRoom.gradeLevel, board);
+    } catch (error) {
+      throw new BadRequestException(error instanceof Error ? error.message : 'Invalid subject');
+    }
+    await this.prisma.teacherClass.update({
+      where: { id: classRoom.id },
+      data: { board },
+    });
+    await this.prisma.classEnrollment.updateMany({
+      where: {
+        classId: classRoom.id,
+        status: ClassEnrollmentStatus.ACTIVE,
+        student: { OR: [{ board: null }, { board: { not: board } }] },
+      },
+      data: { status: ClassEnrollmentStatus.ARCHIVED, archivedAt: new Date() },
+    });
+    return this.getClass(userId, classId);
+  }
+
   async joinByCode(userId: string, joinCode: string) {
     const requester = await this.getRequester(userId);
     if (requester.role !== UserRole.STUDENT) throw new ForbiddenException('Student role required');
     const classRoom = await this.getClassByJoinCode(joinCode);
+    const student = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { board: true },
+    });
+    this.assertSameBoard(student?.board, classRoom.board);
     return this.prisma.classEnrollment.upsert({
       where: { classId_studentId: { classId: classRoom.id, studentId: userId } },
       create: { classId: classRoom.id, studentId: userId, status: ClassEnrollmentStatus.ACTIVE },
@@ -3656,6 +3686,11 @@ export class TeacherClassroomService {
     }
   }
 
+  private assertSameBoard(studentBoard: 'CBSE' | 'ICSE' | null | undefined, classBoard: 'CBSE' | 'ICSE') {
+    if (!studentBoard) throw new BadRequestException('Choose your board before joining a class');
+    if (studentBoard !== classBoard) throw new BadRequestException('This class is for a different board');
+  }
+
   private async findStudent(dto: AddStudentDto) {
     if (!dto.studentId && !dto.email) throw new BadRequestException('studentId or email is required');
     const student = await this.prisma.user.findFirst({
@@ -3664,7 +3699,7 @@ export class TeacherClassroomService {
         deletedAt: null,
         ...(dto.studentId ? { id: dto.studentId } : { email: dto.email }),
       },
-      select: { id: true },
+      select: { id: true, board: true },
     });
     if (!student) throw new NotFoundException('Student not found');
     return student;
@@ -4486,6 +4521,7 @@ export class TeacherClassroomService {
     id: string;
     name: string;
     subject: string;
+    board?: 'CBSE' | 'ICSE' | null;
     gradeLevel: GradeLevel | null;
     section: string | null;
     currentChapter?: string | null;
@@ -4505,6 +4541,7 @@ export class TeacherClassroomService {
       id: classRoom.id,
       name: classRoom.name,
       subject: classRoom.subject,
+      board: classRoom.board ?? 'CBSE',
       gradeLevel: classRoom.gradeLevel,
       section: classRoom.section,
       currentChapter: classRoom.currentChapter ?? null,

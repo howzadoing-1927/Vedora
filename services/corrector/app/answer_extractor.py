@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 
 from app.answer_slicer import build_slice_hints
 from app.concurrency_limits import clamp_int
@@ -92,6 +93,7 @@ Rules:
 - Combine continuation work across files in logical mathematical order.
 - hasStudentWork = false when no attempt is visible for that question.
 - For MCQs / circled options, put the selected option letter (A/B/C/D) in studentAnswer when visible.
+- If the same answer contains an option letter and other text (a number or fraction), keep both in studentWork and in studentAnswer. Do not drop the letter.
 - If the student changed their MCQ choice, use the final non-crossed-out selection (not an earlier rejected one).
 - If OCR contains SELECTED: B (or CIRCLED: C), map that to studentAnswer (last non-rejected if multiple).
 - If the student writes the option value instead of the letter (e.g. x = 2 rather than B), put that value in studentAnswer.
@@ -145,6 +147,86 @@ def _normalize_extract_result(
             normalized = normalized.model_copy(update={"llmStudentWork": raw_work})
         normalized_items.append(normalized)
     result.items = normalized_items
+    return result
+
+
+_OPTION_LINE_RE = re.compile(
+    r"^(?:\(?)?(?:option\s*)?([a-e])(?:\)?)?\.?\s*$",
+    re.IGNORECASE,
+)
+
+
+def _leading_option_letter(text: str) -> tuple[str, str] | None:
+    """First line that is only an option letter, plus the remaining slice text."""
+    lines = [line.strip() for line in (text or "").splitlines() if line.strip()]
+    if len(lines) < 2:
+        return None
+    match = _OPTION_LINE_RE.match(lines[0])
+    if not match:
+        return None
+    rest = "\n".join(lines[1:]).strip()
+    if not rest:
+        return None
+    return match.group(1).upper(), rest
+
+
+def _text_has_option_letter(text: str, letter: str) -> bool:
+    if not (text or "").strip():
+        return False
+    if re.search(rf"\(\s*{letter}\s*\)", text, re.IGNORECASE):
+        return True
+    return bool(_OPTION_LINE_RE.match(text.strip())) and text.strip().upper().endswith(letter)
+
+
+def keep_option_letter_with_following_text(
+    item: ExtractedStudentAnswer,
+    slice_text: str | None,
+) -> ExtractedStudentAnswer:
+    """Keep an option letter that extraction dropped when the slice also has other text.
+
+    A slice of ``(a)`` plus ``1/12`` must reach the marker as both lines. The
+    letter is put back without removing the number.
+    """
+    parsed = _leading_option_letter(slice_text or "")
+    if parsed is None:
+        return item
+    letter, rest = parsed
+    letter_line = f"({letter.lower()})"
+    work = (item.studentWork or "").strip()
+    answer = (item.studentAnswer or "").strip()
+
+    new_work = work
+    if not _text_has_option_letter(new_work, letter):
+        new_work = f"{letter_line}\n{new_work}".strip() if new_work else letter_line
+    if rest not in new_work:
+        new_work = f"{new_work}\n{rest}".strip()
+
+    new_answer = answer
+    if not _text_has_option_letter(new_answer, letter):
+        new_answer = f"{letter_line}\n{new_answer}".strip() if new_answer else letter_line
+
+    if new_work == work and new_answer == answer:
+        return item
+    return item.model_copy(
+        update={
+            "studentWork": new_work,
+            "studentAnswer": new_answer or None,
+            "hasStudentWork": True,
+        }
+    )
+
+
+def restore_option_letters_from_slices(
+    result: AnswerExtractResult,
+    answer_slices: dict[str, str] | None,
+) -> AnswerExtractResult:
+    if not answer_slices:
+        return result
+    restored = []
+    for item in result.items:
+        key = normalize_question_number(item.questionNumber)
+        restored.append(keep_option_letter_with_following_text(item, answer_slices.get(key)))
+    result.items = restored
     return result
 
 
@@ -271,13 +353,16 @@ async def extract_answers(
     if len(known) <= EXTRACT_BATCH_SIZE:
         ocr = _ocr_for_batch(answer_sheet_ocr, answer_slices, known) if known else answer_sheet_ocr
         hints = _hints_for_batch(slice_hints, answer_slices, known) if known else slice_hints
-        return await _extract_answers_once(
-            ocr,
-            known,
-            student_answer_override=student_answer_override,
-            slice_hints=hints,
-            subject=subject,
-            language=language,
+        return restore_option_letters_from_slices(
+            await _extract_answers_once(
+                ocr,
+                known,
+                student_answer_override=student_answer_override,
+                slice_hints=hints,
+                subject=subject,
+                language=language,
+            ),
+            answer_slices,
         )
 
     batches = [
@@ -333,5 +418,6 @@ async def extract_answers(
         )
 
     merged = _merge_batch_results(batch_results, known)
+    merged = restore_option_letters_from_slices(merged, answer_slices)
     logger.info("extract_answers finished with %s items", len(merged.items))
     return merged

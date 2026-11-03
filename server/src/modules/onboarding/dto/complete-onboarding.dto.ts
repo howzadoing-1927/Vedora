@@ -5,6 +5,9 @@ import { USER_ROLES, RegisterRole } from '../../auth/dto/register.dto';
 export const STUDENT_STREAMS = ['PCM', 'PCB', 'COMMERCE', 'ARTS'] as const;
 export type StudentStream = (typeof STUDENT_STREAMS)[number];
 
+export const SCHOOL_BOARDS = ['CBSE', 'ICSE'] as const;
+export type SchoolBoard = (typeof SCHOOL_BOARDS)[number];
+
 export class CompleteOnboardingDto {
   @IsString()
   name!: string;
@@ -27,6 +30,11 @@ export class CompleteOnboardingDto {
   @IsString()
   @IsIn(STUDENT_STREAMS as unknown as string[])
   stream?: StudentStream;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(SCHOOL_BOARDS as unknown as string[])
+  board?: SchoolBoard;
 
   @IsOptional()
   @IsString()

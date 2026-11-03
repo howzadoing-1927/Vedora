@@ -10,6 +10,7 @@ from app.ai_marking import (
     _normalize_mark_ledger,
     build_combined_mark_prompt,
     mark_with_ai,
+    question_with_assertion_choices,
     render_class_level_for_prompt,
     render_internal_choice_rules,
     render_solution_for_prompt,
@@ -1038,3 +1039,98 @@ def test_combined_mark_prompt_uses_physics_examiner_for_physics_subject():
     )
     assert "mathematics examiner" in math_prompt
     assert "physics examiner" not in math_prompt
+
+
+_ASSERTION_STEM = (
+    "Assertion (A): The roots of the quadratic equation are imaginary.\n\n"
+    "Reason (R): If the discriminant is negative, the equation has no real roots."
+)
+
+
+def _zero_one_mark_result() -> AiMarkingResult:
+    return _partial_one_mark_result().model_copy(
+        update={
+            "awardedMarks": 0.0,
+            "finalAnswerCorrect": False,
+            "overallFeedback": "No answer was written.",
+            "markingRationale": "Nothing was written.",
+            "strengths": [],
+        }
+    )
+
+
+def test_assertion_reason_letter_with_stray_fraction_scores_full_marks():
+    item = MatchedQuestionAnswer(
+        index=0,
+        questionNumber="20",
+        questionLabel="Q20",
+        question=_ASSERTION_STEM,
+        maxMarks=1,
+        studentWork="(a)\n\\(\\frac{1}{12}\\)",
+        studentAnswer="(a)\n\\(\\frac{1}{12}\\)",
+        hasStudentWork=True,
+        solution=QuestionSolution(
+            finalAnswer="A is true; R is true and correctly explains A.",
+            keyIdea="A negative discriminant shows there are no real roots.",
+        ),
+    )
+    out = _apply_correct_one_mark_mcq_full_award(_zero_one_mark_result(), item)
+    assert out.awardedMarks == 1.0
+    assert out.finalAnswerCorrect is True
+    assert "correct option A" in out.overallFeedback
+
+
+def test_assertion_reason_wrong_letter_is_not_overridden():
+    item = MatchedQuestionAnswer(
+        index=0,
+        questionNumber="20",
+        questionLabel="Q20",
+        question=_ASSERTION_STEM,
+        maxMarks=1,
+        studentAnswer="(b)",
+        hasStudentWork=False,
+        solution=QuestionSolution(finalAnswer="both true and R explains A"),
+    )
+    out = _apply_correct_one_mark_mcq_full_award(_zero_one_mark_result(), item)
+    assert out.awardedMarks == 0.0
+
+
+def test_assertion_reason_guard_does_not_change_a_three_mark_question():
+    item = MatchedQuestionAnswer(
+        index=0,
+        questionNumber="28",
+        questionLabel="Q28",
+        question=_ASSERTION_STEM,
+        maxMarks=3,
+        studentAnswer="(a)",
+        hasStudentWork=False,
+        solution=QuestionSolution(finalAnswer="both true and R explains A"),
+    )
+    out = _apply_correct_one_mark_mcq_full_award(_zero_one_mark_result(), item)
+    assert out.awardedMarks == 0.0
+
+
+def test_assertion_reason_prompt_includes_choices_and_both_student_lines():
+    item = MatchedQuestionAnswer(
+        index=0,
+        questionNumber="20",
+        questionLabel="Q20",
+        question=_ASSERTION_STEM,
+        maxMarks=1,
+        studentWork="(a)\n\\(\\frac{1}{12}\\)",
+        studentAnswer="(a)\n\\(\\frac{1}{12}\\)",
+        hasStudentWork=True,
+    )
+    prompt = build_combined_mark_prompt(
+        item,
+        student_work=item.studentWork or "",
+        student_answer=item.studentAnswer or "",
+    )
+    assert "(A) Both Assertion (A) and Reason (R) are true" in prompt
+    assert "(a)" in prompt
+    assert "1}{12}" in prompt
+    assert "not a replacement for the letter" in prompt
+    assert question_with_assertion_choices(_ASSERTION_STEM) != _ASSERTION_STEM
+    assert question_with_assertion_choices(
+        question_with_assertion_choices(_ASSERTION_STEM)
+    ).count("(A) Both Assertion") == 1

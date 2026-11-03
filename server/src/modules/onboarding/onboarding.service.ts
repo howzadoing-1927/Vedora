@@ -80,6 +80,9 @@ export class OnboardingService {
       if (needsStream(gradeLevel) && !dto.stream) {
         throw new BadRequestException('stream is required for Class 11 and 12');
       }
+      if (dto.board !== 'CBSE' && dto.board !== 'ICSE') {
+        throw new BadRequestException('board is required');
+      }
     }
 
     const existing = await this.prisma.user.findUnique({
@@ -113,6 +116,7 @@ export class OnboardingService {
                 gradeLevel: studentGrade,
                 schoolName,
                 stream,
+                board: dto.board,
                 promoCode,
                 complimentaryAccess,
                 trialEndsAt: null,
@@ -123,6 +127,7 @@ export class OnboardingService {
                 gradeLevel: null,
                 schoolName: null,
                 stream: null,
+                board: null,
                 promoCode: null,
                 complimentaryAccess: false,
                 trialEndsAt: null,
@@ -145,6 +150,7 @@ export class OnboardingService {
         gradeLevel: gradeLevel ?? null,
         schoolName,
         stream,
+        board: isStudent ? dto.board ?? null : null,
         promoCode,
         examDate: dto.examDate ?? null,
         language: dto.language ?? null,

@@ -84,6 +84,18 @@ export class TeacherClassroomController {
     return this.service.getClass(userId, classId);
   }
 
+  @Patch(':classId/board')
+  updateClassBoard(
+    @CurrentUser('id') userId: string,
+    @Param('classId') classId: string,
+    @Body() body: { board?: string },
+  ) {
+    if (body.board !== 'CBSE' && body.board !== 'ICSE') {
+      throw new BadRequestException('board must be CBSE or ICSE');
+    }
+    return this.service.updateClassBoard(userId, classId, body.board);
+  }
+
   @Get(':classId/analytics/overview')
   getAnalyticsOverview(@CurrentUser('id') userId: string, @Param('classId') classId: string) {
     return this.analytics.getOverview(userId, classId);

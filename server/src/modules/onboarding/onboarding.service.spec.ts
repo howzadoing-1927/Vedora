@@ -39,6 +39,7 @@ describe('OnboardingService.complete', () => {
         gradeLevel: 'CLASS_12',
         schoolName: 'DPS',
         stream: 'PCM',
+        board: 'CBSE',
         promoCode: ' yec_student ',
       });
 
@@ -72,6 +73,7 @@ describe('OnboardingService.complete', () => {
       role: 'STUDENT',
       gradeLevel: 'CLASS_10',
       schoolName: 'KV',
+      board: 'CBSE',
     });
 
     expect(userUpdate).toHaveBeenCalledWith({
@@ -93,9 +95,23 @@ describe('OnboardingService.complete', () => {
         role: 'STUDENT',
         gradeLevel: 'CLASS_10',
         schoolName: 'KV',
+        board: 'CBSE',
         promoCode: 'WELCOME',
       }),
     ).rejects.toEqual(expect.objectContaining({ message: 'This promo code is not active.' }));
+  });
+
+  it('requires a board for students', async () => {
+    const { prisma } = mockPrisma(jest.fn());
+    const service = new OnboardingService(prisma);
+    await expect(
+      service.complete('user-1', {
+        name: 'Ada',
+        role: 'STUDENT',
+        gradeLevel: 'CLASS_10',
+        schoolName: 'KV',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('requires stream for Class 11 and 12', async () => {
@@ -130,6 +146,7 @@ describe('OnboardingService.complete', () => {
         gradeLevel: null,
         schoolName: null,
         stream: null,
+        board: null,
         promoCode: null,
         complimentaryAccess: false,
         trialEndsAt: null,

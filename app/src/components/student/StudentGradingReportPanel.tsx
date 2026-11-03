@@ -5,7 +5,7 @@ import MathText from '../../components/MathText';
 import StudentGradingReport from '../../components/student/StudentGradingReport';
 import StudentGradingReportHindi from '../../components/student/StudentGradingReportHindi';
 import { writeFeedbackStyle, type FeedbackStyle } from '../../lib/feedback-style';
-import { fetchStudentGradingResult } from '../../lib/queries';
+import { fetchStudentGradingResult, type StudentGradingResult } from '../../lib/queries';
 
 export function StudentGradingReportPanel({
   classId,
@@ -15,6 +15,7 @@ export function StudentGradingReportPanel({
   gradingError,
   compact = false,
   onReopenGradingProgress,
+  fetchResult,
 }: {
   classId: string;
   assignmentId: string;
@@ -23,13 +24,14 @@ export function StudentGradingReportPanel({
   gradingError?: string | null;
   compact?: boolean;
   onReopenGradingProgress?: () => void;
+  fetchResult?: (style: FeedbackStyle) => Promise<StudentGradingResult>;
 }) {
   const canLoadResult = released;
   const [style, setStyle] = useState<FeedbackStyle>('en');
 
   const result = useQuery({
-    queryKey: ['student-grading-result', classId, assignmentId, style],
-    queryFn: () => fetchStudentGradingResult(classId, assignmentId, style),
+    queryKey: ['student-grading-result', classId, assignmentId, style, Boolean(fetchResult)],
+    queryFn: () => (fetchResult ? fetchResult(style) : fetchStudentGradingResult(classId, assignmentId, style)),
     enabled: canLoadResult,
     retry: false,
     placeholderData: keepPreviousData,
@@ -146,7 +148,7 @@ export function StudentGradingReportPanel({
         ) : (
           <StudentGradingReport
             compact={compact}
-            conceptChat={{ classId, assignmentId }}
+            conceptChat={fetchResult ? undefined : { classId, assignmentId }}
             report={result.data.report}
             showStudentAnswer="mcq-only"
             teacherNote={result.data.teacherNote}

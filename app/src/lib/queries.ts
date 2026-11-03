@@ -102,6 +102,7 @@ export type Me = {
   gradeLevel?: GradeLevel | null;
   schoolName?: string | null;
   stream?: 'PCM' | 'PCB' | 'COMMERCE' | 'ARTS' | null;
+  board?: 'CBSE' | 'ICSE' | null;
   promoCode?: string | null;
   studyGoal?: StudyGoal | null;
   role?: UserRole;
@@ -311,6 +312,7 @@ export type TeacherClassRow = {
   id: string;
   name: string;
   subject: string;
+  board?: 'CBSE' | 'ICSE' | null;
   gradeLevel: string | null;
   section: string | null;
   currentChapter?: string | null;
@@ -709,6 +711,7 @@ export const fetchTeacherClasses = () => get<TeacherClassRow[]>('/teacher/classe
 export const createTeacherClass = (body: {
   name: string;
   subject?: string;
+  board?: 'CBSE' | 'ICSE';
   gradeLevel?: string;
   section?: string;
   description?: string;
@@ -718,6 +721,8 @@ export const createTeacherClass = (body: {
 }) =>
   post<TeacherClassRow>('/teacher/classes', body);
 export const fetchTeacherClass = (classId: string) => get<TeacherClassRow>(`/teacher/classes/${classId}`);
+export const updateTeacherClassBoard = (classId: string, board: 'CBSE' | 'ICSE') =>
+  patch<TeacherClassRow>(`/teacher/classes/${classId}/board`, { board });
 export const fetchClassStudents = (classId: string) => get<StudentRow[]>(`/teacher/classes/${classId}/students`);
 export const addStudentToClass = (classId: string, studentId: string) =>
   post<StudentRow>(`/teacher/classes/${classId}/students`, studentId.includes('@') ? { email: studentId } : { studentId });

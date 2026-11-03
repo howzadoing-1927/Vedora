@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { fetchMe } from '../../lib/queries';
 import {
   classNumberFromGrade,
+  hasPastPapers,
   VEDORA_CLASSROOM_ID,
   vedoraPracticePath,
   vedoraSubjectFromPath,
@@ -49,8 +50,7 @@ export function ClassSidebar() {
   const isVedora = classId === VEDORA_CLASSROOM_ID;
   const me = useQuery({ queryKey: ['me'], queryFn: fetchMe, enabled: isVedora });
   const classLevel = classNumberFromGrade(me.data?.gradeLevel);
-  const boardPractice = classLevel === '10' || classLevel === '12';
-  const classNinePractice = classLevel === '9';
+  const pastPapers = hasPastPapers(classLevel);
   const active: ClassTabId = isVedora
     ? 'dashboard'
     : resolveActiveTab(location.pathname, classId);
@@ -58,14 +58,10 @@ export function ClassSidebar() {
 
   const items = isVedora
     ? vedoraTabs.map((tab) => {
-      const closed = Boolean(tab.section) && me.isFetched && !boardPractice && !classNinePractice;
+      const closed = Boolean(tab.section) && me.isFetched && !classLevel;
       return {
         id: tab.id,
-        label: classNinePractice && tab.section === 'pyqs'
-          ? 'Practice questions'
-          : closed && tab.section === 'pyqs'
-            ? 'Practice sessions'
-            : tab.label,
+        label: !pastPapers && tab.section === 'pyqs' ? 'Practice questions' : tab.label,
         icon: tab.icon,
         disabled: closed,
         onClick: () => {
@@ -73,21 +69,12 @@ export function ClassSidebar() {
             if (!tab.section) navigate(`/app/classes/${VEDORA_CLASSROOM_ID}`);
             return;
           }
-          if (classNinePractice) {
-            const practiceSubject = vedoraSubjectFromPath(location.pathname);
-            if (!practiceSubject) {
-              navigate(`/app/classes/${VEDORA_CLASSROOM_ID}`);
-              return;
-            }
-            navigate(vedoraPracticePath(me.data?.gradeLevel, tab.section, practiceSubject));
-            return;
-          }
           const subject = vedoraSubjectFromPath(location.pathname);
-          if (classLevel === '12' && !subject) {
+          if (!subject) {
             navigate(`/app/classes/${VEDORA_CLASSROOM_ID}`);
             return;
           }
-          navigate(vedoraPracticePath(me.data?.gradeLevel, tab.section, subject ?? 'maths'));
+          navigate(vedoraPracticePath(me.data?.gradeLevel, tab.section, subject));
         },
       };
     })

@@ -18,9 +18,12 @@ import '../../styles/study-area.css';
 
 function ClassSubjectRoute({ page }: { page: ReactNode }) {
   const { classLevel, subject } = useParams();
-  if (classLevel !== '10' && classLevel !== '12') return <Navigate to="/app/study" replace />;
-  if (subject !== 'maths' && subject !== 'physics') return <Navigate to={`/app/study/${classLevel}/maths`} replace />;
-  if (subject === 'physics' && classLevel !== '12') return <Navigate to={`/app/study/${classLevel}/maths`} replace />;
+  if (classLevel !== '10' && classLevel !== '12') {
+    return <Navigate to="/app/study" replace />;
+  }
+  if (subject !== 'maths' && subject !== 'science' && subject !== 'physics' && subject !== 'chemistry' && subject !== 'biology') {
+    return <Navigate to="/app/classes/vedora" replace />;
+  }
   return page;
 }
 
@@ -108,8 +111,8 @@ function StudySubjectsPage() {
 
 function StudyComingSoonPage() {
   const classLevel = useParams().classLevel ?? '';
-  if (classLevel === '10' || classLevel === '12') {
-    return <Navigate to={`/app/study/${classLevel}/maths`} replace />;
+  if (classLevel === '9' || classLevel === '10' || classLevel === '11' || classLevel === '12' || classLevel === '6' || classLevel === '7' || classLevel === '8') {
+    return <Navigate to="/app/classes/vedora" replace />;
   }
   const number = Number(classLevel);
   if (!Number.isInteger(number) || number < 6 || number > 12) {
@@ -125,8 +128,10 @@ function StudyComingSoonPage() {
 function StudySubjectHome() {
   const { classLevel: classParam, subject: subjectParam } = useParams();
   const classLevel = studyClassLevel(classParam);
-  const subject = subjectParam === 'physics' ? 'physics' : 'maths';
-  const title = subject === 'physics' ? 'Physics' : 'Maths';
+  const subject = subjectParam === 'physics' || subjectParam === 'science' || subjectParam === 'chemistry' || subjectParam === 'biology' || subjectParam === 'maths'
+    ? subjectParam
+    : 'maths';
+  const title = subject === 'maths' ? 'Maths' : subject.charAt(0).toUpperCase() + subject.slice(1);
   return (
     <StudyHome
       eyebrow={`Class ${classLevel}`}
@@ -159,14 +164,22 @@ function StudySubjectHome() {
   );
 }
 
+function StudySectionRoute() {
+  const classLevel = useParams().classLevel ?? '';
+  if (classLevel === '10' || classLevel === '12') return <StudyPersonalizedPage />;
+  return <ClassNinePhysicsGate page={<StudyPracticePersonalizedPage />} />;
+}
+
 function StudyPersonalizedPage() {
   const { classLevel: classParam, subject: subjectParam } = useParams();
   const classLevel = studyClassLevel(classParam);
-  const subject = subjectParam === 'physics' ? 'physics' : 'maths';
+  const subject = subjectParam === 'physics' || subjectParam === 'science' || subjectParam === 'chemistry' || subjectParam === 'biology' || subjectParam === 'maths'
+    ? subjectParam
+    : 'maths';
   return (
     <StudyFrame
       backLabel="classroom"
-      backTo={classLevel === '12' ? vedoraClassroomPath(subject) : vedoraClassroomPath()}
+      backTo={vedoraClassroomPath(subject)}
       title="Personalized practice"
     >
       <p>Practice questions based on your mistakes</p>
@@ -182,10 +195,9 @@ export default function StudyRoutes() {
     <Routes>
       <Route index element={<StudySubjectsPage />} />
       <Route path="maths/*" element={<LegacyMathsRedirect />} />
-      <Route path="9/:subject/practice" element={<ClassNinePhysicsGate page={<StudyPracticeHome />} />} />
-      <Route path="9/:subject/practice/preview" element={<ClassNinePhysicsGate page={<StudyPracticePreviewPage />} />} />
-      <Route path="9/:subject/practice/attempt" element={<ClassNinePhysicsGate page={<StudyPracticeAttemptPage />} />} />
-      <Route path="9/:subject/personalized" element={<ClassNinePhysicsGate page={<StudyPracticePersonalizedPage />} />} />
+      <Route path=":classLevel/:subject/practice" element={<ClassNinePhysicsGate page={<StudyPracticeHome />} />} />
+      <Route path=":classLevel/:subject/practice/preview" element={<ClassNinePhysicsGate page={<StudyPracticePreviewPage />} />} />
+      <Route path=":classLevel/:subject/practice/attempt" element={<ClassNinePhysicsGate page={<StudyPracticeAttemptPage />} />} />
       <Route path=":classLevel" element={<StudyComingSoonPage />} />
       <Route path=":classLevel/:subject" element={<ClassSubjectRoute page={<StudySubjectHome />} />} />
       <Route path=":classLevel/:subject/pyqs" element={<ClassSubjectRoute page={<StudyPyqHome />} />} />
@@ -195,7 +207,7 @@ export default function StudyRoutes() {
       <Route path=":classLevel/:subject/pyqs/:paperId" element={<ClassSubjectRoute page={<StudyPyqPaperPage />} />} />
       <Route path=":classLevel/:subject/pyqs/:paperId/attempt" element={<ClassSubjectRoute page={<StudyPyqAttemptPage source="paper" />} />} />
       <Route path=":classLevel/:subject/pyqs/:paperId/report" element={<ClassSubjectRoute page={<StudyPyqReportPage />} />} />
-      <Route path=":classLevel/:subject/personalized" element={<ClassSubjectRoute page={<StudyPersonalizedPage />} />} />
+      <Route path=":classLevel/:subject/personalized" element={<StudySectionRoute />} />
       <Route path="*" element={<Navigate to="/app/study" replace />} />
     </Routes>
   );

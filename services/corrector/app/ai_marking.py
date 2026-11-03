@@ -203,6 +203,7 @@ Other rules:
   Rejected work may still count as evidence of method understanding in strengths.
 - If no student attempt is visible, set awardedMarks to 0.
 {internal_choice_rules}- For MCQs, check the selected option against the correct answer.
+- For an assertion-reason question, the selected letter is the whole answer. A written reason is not required. A number kept beside that letter is not a replacement for the letter.
 - For case-study sub-parts, mark only what the student attempted for this specific question.
 - If no student attempt is visible, set awardedMarks to 0 and explain no attempt was found.
 - awardedMarks must be between 0 and {max_marks} inclusive.
@@ -550,6 +551,143 @@ def _mcq_part_count(text: str) -> int:
     return sum(1 for chunk in chunks if parse_mcq_choices(chunk))
 
 
+_ASSERTION_MARKER_RE = re.compile(r"Assertion\s*\(\s*A\s*\)", re.IGNORECASE)
+_REASON_MARKER_RE = re.compile(r"Reason\s*\(\s*R\s*\)", re.IGNORECASE)
+_CHOICE_LINE_RE = re.compile(r"(?m)^\s*\(([A-D])\)\s+(\S.+)$")
+
+# Same four choices as ASSERTION_REASON_OPTIONS in the worksheet parser.
+ASSERTION_REASON_CHOICES: list[tuple[str, str]] = [
+    (
+        "A",
+        "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    ),
+    (
+        "B",
+        "Both Assertion (A) and Reason (R) are true, but Reason (R) is NOT the correct explanation of Assertion (A).",
+    ),
+    (
+        "C",
+        "Assertion (A) is true, but Reason (R) is false.",
+    ),
+    (
+        "D",
+        "Assertion (A) is false, but Reason (R) is true.",
+    ),
+]
+
+
+def _is_assertion_reason_stem(text: str) -> bool:
+    return bool(_ASSERTION_MARKER_RE.search(text or "") and _REASON_MARKER_RE.search(text or ""))
+
+
+def _printed_choice_lines(text: str) -> list[tuple[str, str]]:
+    found: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for match in _CHOICE_LINE_RE.finditer(text or ""):
+        label = match.group(1).upper()
+        if label in seen:
+            continue
+        seen.add(label)
+        found.append((label, match.group(2).strip()))
+    return found if len(found) >= 4 else []
+
+
+def question_with_assertion_choices(question: str) -> str:
+    """Append the standard four choices when an assertion-reason stem has none."""
+    if not _is_assertion_reason_stem(question):
+        return question
+    if _printed_choice_lines(question):
+        return question
+    block = "\n".join(f"({label}) {body}" for label, body in ASSERTION_REASON_CHOICES)
+    return f"{question.rstrip()}\n\n{block}"
+
+
+def _assertion_letter_from_prose(text: str, choices: list[tuple[str, str]]) -> str | None:
+    """Map an official sentence onto one printed assertion-reason choice."""
+    prose = re.sub(r"\s+", " ", (text or "").lower())
+    if not prose or not choices:
+        return None
+    labels = {label for label, _ in choices}
+    explicit = _letters_in_answer(text or "") & labels
+    if len(explicit) == 1 and re.search(r"\(\s*[A-D]\s*\)", text or "", re.IGNORECASE):
+        return next(iter(explicit))
+
+    def score(body: str) -> int:
+        choice = body.lower()
+        points = 0
+        both_true = "both" in prose and "true" in prose
+        a_true = bool(re.search(r"\ba\b(?:\s+is)?\s+true\b", prose))
+        r_true = bool(re.search(r"\br\b(?:\s+is)?\s+true\b", prose))
+        a_false = bool(re.search(r"\ba\b(?:\s+is)?\s+false\b", prose))
+        r_false = bool(re.search(r"\br\b(?:\s+is)?\s+false\b", prose))
+        not_explain = bool(re.search(r"\bnot\b.{0,40}\b(?:explain|explan)", prose))
+        explains = ("explain" in prose or "explan" in prose) and not not_explain
+        if (both_true or (a_true and r_true)) and "both" in choice and "true" in choice:
+            points += 2
+        if not_explain and "not" in choice and ("explain" in choice or "explan" in choice):
+            points += 3
+        elif explains and ("explain" in choice or "explan" in choice) and "not" not in choice:
+            points += 3
+        if r_false and "reason" in choice and "false" in choice and "true" in choice:
+            if choice.find("true") < choice.find("false"):
+                points += 3
+        if a_false and "assertion" in choice and "false" in choice and "true" in choice:
+            if choice.find("false") < choice.find("true"):
+                points += 3
+        return points
+
+    scored = sorted(((score(body), label) for label, body in choices), reverse=True)
+    if scored[0][0] > 0 and (len(scored) == 1 or scored[0][0] > scored[1][0]):
+        return scored[0][1]
+    return None
+
+
+def _award_correct_option(
+    result: AiMarkingResult,
+    max_marks: float,
+    selected: str | None,
+) -> AiMarkingResult:
+    evidence = selected or ""
+    reason = (
+        f"Correct option {selected} on a 1-mark choice; "
+        "full marks without requiring working."
+    )
+    feedback = f"You selected the correct option {selected}."
+    rationale = (
+        f"1-mark choice: selected option {selected} is correct; "
+        "awarded full marks without requiring working."
+    )
+    result.awardedMarks = max_marks
+    result.totalMarks = max_marks
+    result.finalAnswerCorrect = True
+    result.stepResults = [
+        MarkingStepResult(
+            stepId="s1",
+            order=1,
+            criterion="Correct option selected",
+            maxMarks=max_marks,
+            awardedMarks=max_marks,
+            status="AWARDED",
+            evidenceQuote=evidence,
+            reason=reason,
+            isSatisfied=True,
+        )
+    ]
+    result.satisfiedSteps = ["Correct option selected"]
+    result.missingSteps = []
+    result.conceptualWeaknesses = []
+    result.overallFeedback = feedback
+    result.markingRationale = rationale
+    result.improvementFocus = ""
+    if not result.strengths:
+        result.strengths = (
+            [f"Selected the correct option {selected}."]
+            if selected
+            else ["Selected the correct options."]
+        )
+    return result
+
+
 def _apply_correct_one_mark_mcq_full_award(
     result: AiMarkingResult,
     item: MatchedQuestionAnswer,
@@ -566,6 +704,19 @@ def _apply_correct_one_mark_mcq_full_award(
         return result
     if result.awardedMarks >= max_marks - 1e-9:
         return result
+
+    if _is_assertion_reason_stem(item.question or "") and max_marks <= 1.0 + 1e-9:
+        choices = _printed_choice_lines(item.question or "") or ASSERTION_REASON_CHOICES
+        labels = {label for label, _ in choices}
+        prose = item.solution.finalAnswer if item.solution else ""
+        official = _official_mcq_option_letter(item.solution, labels) or _assertion_letter_from_prose(
+            prose or "",
+            choices,
+        )
+        selected = _student_mcq_option_letter(item, labels)
+        if not official or selected != official:
+            return result
+        return _award_correct_option(result, max_marks, selected)
 
     part_count = _mcq_part_count(item.question or "")
     choices = parse_mcq_choices(item.question or "")
@@ -598,46 +749,32 @@ def _apply_correct_one_mark_mcq_full_award(
             "Case-study MCQs: a correct letter on a part gets that part's "
             "full marks. No working is required."
         )
-    else:
-        evidence = selected or ""
-        reason = (
-            f"Correct option {selected} on a 1-mark MCQ; "
-            "full marks without requiring working."
-        )
-        feedback = f"You selected the correct option {selected}."
-        rationale = (
-            f"1-mark MCQ: selected option {selected} is correct; "
-            "awarded full marks without requiring working."
-        )
-    result.awardedMarks = max_marks
-    result.totalMarks = max_marks
-    result.finalAnswerCorrect = True
-    result.stepResults = [
-        MarkingStepResult(
-            stepId="s1",
-            order=1,
-            criterion="Correct option selected",
-            maxMarks=max_marks,
-            awardedMarks=max_marks,
-            status="AWARDED",
-            evidenceQuote=evidence,
-            reason=reason,
-            isSatisfied=True,
-        )
-    ]
-    result.satisfiedSteps = ["Correct option selected"]
-    result.missingSteps = []
-    result.conceptualWeaknesses = []
-    result.overallFeedback = feedback
-    result.markingRationale = rationale
-    result.improvementFocus = ""
-    if not result.strengths:
-        result.strengths = (
-            [f"Selected the correct option {selected}."]
-            if selected
-            else ["Selected the correct options."]
-        )
-    return result
+        result.awardedMarks = max_marks
+        result.totalMarks = max_marks
+        result.finalAnswerCorrect = True
+        result.stepResults = [
+            MarkingStepResult(
+                stepId="s1",
+                order=1,
+                criterion="Correct option selected",
+                maxMarks=max_marks,
+                awardedMarks=max_marks,
+                status="AWARDED",
+                evidenceQuote=evidence,
+                reason=reason,
+                isSatisfied=True,
+            )
+        ]
+        result.satisfiedSteps = ["Correct option selected"]
+        result.missingSteps = []
+        result.conceptualWeaknesses = []
+        result.overallFeedback = feedback
+        result.markingRationale = rationale
+        result.improvementFocus = ""
+        if not result.strengths:
+            result.strengths = ["Selected the correct options."]
+        return result
+    return _award_correct_option(result, max_marks, selected)
 
 
 def _ensure_minimal_evidence(
@@ -763,7 +900,7 @@ def build_combined_mark_prompt(item: MatchedQuestionAnswer, *, student_work: str
         template,
         max_marks=item.maxMarks,
         question_number=item.questionNumber,
-        question=item.question,
+        question=question_with_assertion_choices(item.question or ""),
         official_answer_key=render_official_answer_key(item.solution),
         student_work=student_work or "(none extracted)",
         student_answer=student_answer,

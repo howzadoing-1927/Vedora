@@ -56,9 +56,17 @@ export class UsersService {
     if (dto.studyGoal !== undefined) data.studyGoal = dto.studyGoal;
     if (dto.examDate !== undefined) data.examDate = new Date(dto.examDate);
 
+    if (dto.board !== undefined) {
+      if (current.role !== UserRole.STUDENT) {
+        throw new BadRequestException('Only students choose a board');
+      }
+      data.board = dto.board;
+    }
+
     if (dto.role && dto.role !== 'STUDENT') {
       data.gradeLevel = null;
       data.studyGoal = null;
+      data.board = null;
     }
 
     if (Object.keys(data).length === 0) {
@@ -66,6 +74,16 @@ export class UsersService {
     }
 
     await this.repo.update(id, data);
+    if (dto.board && dto.board !== current.board && current.role === UserRole.STUDENT) {
+      await this.prisma.classEnrollment.updateMany({
+        where: {
+          studentId: id,
+          status: 'ACTIVE',
+          classRoom: { board: { not: dto.board } },
+        },
+        data: { status: 'ARCHIVED', archivedAt: new Date() },
+      });
+    }
     return this.findOne(id);
   }
 

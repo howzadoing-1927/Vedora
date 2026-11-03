@@ -1,4 +1,4 @@
-import { IsEnum, IsNumber, IsOptional, IsString, Max, Min, MaxLength } from 'class-validator';
+import { IsEnum, IsIn, IsNumber, IsOptional, IsString, Max, Min, MaxLength } from 'class-validator';
 import { GradeLevel } from '@prisma/client';
 
 export class CreateClassDto {
@@ -10,6 +10,10 @@ export class CreateClassDto {
   @IsString()
   @MaxLength(80)
   subject?: string;
+
+  @IsOptional()
+  @IsIn(['CBSE', 'ICSE'])
+  board?: 'CBSE' | 'ICSE';
 
   @IsOptional()
   @IsEnum(GradeLevel)

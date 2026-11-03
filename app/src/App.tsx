@@ -7,7 +7,7 @@ import ImpersonationBanner from './components/ImpersonationBanner';
 import { AuthLoadingScreen } from './components/auth/AuthLanding';
 import LoginPage from './pages/LoginPage';
 import OnboardingPage from './pages/OnboardingPage';
-import { getHomePathForRole, useAuth } from './context/AuthContext';
+import { homePathForUser, useAuth } from './context/AuthContext';
 import './styles/student-grading-report.css';
 import './styles/principal.css';
 import { ToastHost } from './components/Toast';
@@ -30,6 +30,11 @@ const TeacherStudentAnalyticsPage = lazy(() => import('./pages/TeacherStudentAna
 const TeacherSettingsPage = lazy(() => import('./pages/TeacherSettingsPage'));
 const WorksheetPrintPage = lazy(() => import('./pages/WorksheetPrintPage'));
 const JoinClassPage = lazy(() => import('./pages/JoinClassPage'));
+const BoardPromptPage = lazy(() => import('./pages/BoardPromptPage'));
+const TrialHomePage = lazy(() => import('./pages/trial/TrialHomePage'));
+const TrialPaperPage = lazy(() => import('./pages/trial/TrialPaperPage'));
+const TrialStudentsPage = lazy(() => import('./pages/trial/TrialStudentsPage'));
+const TrialStudentPage = lazy(() => import('./pages/trial/TrialStudentPage'));
 const PrincipalDashboardPage = lazy(() => import('./pages/PrincipalDashboardPage'));
 const PrincipalTeachersPage = lazy(() => import('./pages/PrincipalTeachersPage'));
 const PrincipalTeacherActivityPage = lazy(() => import('./pages/PrincipalTeacherActivityPage'));
@@ -203,6 +208,23 @@ export default function App() {
           />
 
           <Route
+            path="/app/trial"
+            element={<ProtectedRoute><TrialHomePage /></ProtectedRoute>}
+          />
+          <Route
+            path="/app/trial/paper"
+            element={<ProtectedRoute><TrialPaperPage /></ProtectedRoute>}
+          />
+          <Route
+            path="/app/trial/students"
+            element={<ProtectedRoute><TrialStudentsPage /></ProtectedRoute>}
+          />
+          <Route
+            path="/app/trial/students/:slot"
+            element={<ProtectedRoute><TrialStudentPage /></ProtectedRoute>}
+          />
+
+          <Route
             path="/app/principal"
             element={
               <ProtectedRoute>
@@ -272,6 +294,14 @@ export default function App() {
             }
           />
           <Route
+            path="/app/board"
+            element={
+              <ProtectedRoute>
+                <BoardPromptPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/app/*"
             element={
               <ProtectedRoute>
@@ -309,7 +339,7 @@ export default function App() {
 function RootRedirect() {
   const { user, ready } = useAuth();
   if (!ready) return <AuthLoadingScreen />;
-  if (user) return <Navigate to={getHomePathForRole(user.role)} replace />;
+  if (user) return <Navigate to={homePathForUser(user)} replace />;
   return <Navigate to="/login" replace />;
 }
 

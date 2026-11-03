@@ -6,6 +6,8 @@ import { MathHelperModule } from '../math-helper/math-helper.module';
 import { AssignmentGradingModule } from '../assignment-grading/assignment-grading.module';
 import { MemoryModule } from '../memory/memory.module';
 import { TeacherClassroomController, ClassJoinCodeController, StudentClassroomController, ServeFileController } from './teacher-classroom.controller';
+import { TrialController } from './trial.controller';
+import { TrialService } from './trial.service';
 import { PostHomeworkRecommendationService } from './post-homework-recommendation.service';
 import { TeacherClassroomService } from './teacher-classroom.service';
 import { QuickWorksheetPlanner } from './quick-worksheet/quick-worksheet.planner';
@@ -16,9 +18,10 @@ import { TeacherAnalyticsService } from '../teacher-analytics/teacher-analytics.
 
 @Module({
   imports: [KbModule, MathOcrModule, MathHelperModule, AssignmentGradingModule, StorageModule, MemoryModule],
-  controllers: [TeacherClassroomController, ClassJoinCodeController, StudentClassroomController, ServeFileController],
+  controllers: [TeacherClassroomController, ClassJoinCodeController, StudentClassroomController, ServeFileController, TrialController],
   providers: [
     TeacherClassroomService,
+    TrialService,
     TeacherAnalyticsService,
     PostHomeworkRecommendationService,
     QuickWorksheetPlanner,

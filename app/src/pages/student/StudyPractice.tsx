@@ -28,7 +28,9 @@ import { preparePyqStem } from '../../lib/pyq-stem';
 import { fetchMe } from '../../lib/queries';
 import {
   classNumberFromGrade,
+  hasPastPapers,
   individualStudyPath,
+  parseVedoraSubject,
   vedoraClassroomPath,
 } from '../../lib/student-onboarding';
 import { AnswerSheet } from './StudyPyq';
@@ -80,7 +82,12 @@ function emptyCounts(): PracticeCounts {
 
 function usePracticeSubject(): PracticeUiSubject {
   const { subject } = useParams();
-  return subject === 'maths' ? 'maths' : 'physics';
+  return parseVedoraSubject(subject) ?? 'maths';
+}
+
+function usePracticeClass(): string {
+  const { classLevel } = useParams();
+  return classLevel && /^([6-9]|11)$/.test(classLevel) ? classLevel : '9';
 }
 
 function errorText(error: unknown, fallback: string) {
@@ -91,8 +98,8 @@ function errorText(error: unknown, fallback: string) {
 }
 
 export function ClassNinePhysicsGate({ page }: { page: ReactNode }) {
-  const { subject } = useParams();
-  const practiceSubject: PracticeUiSubject | null = subject === 'maths' || subject === 'physics' ? subject : null;
+  const { classLevel, subject } = useParams();
+  const practiceSubject = parseVedoraSubject(subject);
   const me = useQuery({ queryKey: ['me'], queryFn: fetchMe });
   if (!practiceSubject) return <Navigate to={vedoraClassroomPath()} replace />;
   if (me.isLoading) {
@@ -102,7 +109,8 @@ export function ClassNinePhysicsGate({ page }: { page: ReactNode }) {
       </PracticeFrame>
     );
   }
-  if (classNumberFromGrade(me.data?.gradeLevel) !== '9') {
+  const ownClass = classNumberFromGrade(me.data?.gradeLevel);
+  if (hasPastPapers(ownClass) || ownClass !== classLevel) {
     return <Navigate to={individualStudyPath(me.data?.gradeLevel)} replace />;
   }
   return page;
@@ -120,7 +128,8 @@ export function StudyPracticePersonalizedPage() {
 export function StudyPracticeHome() {
   const navigate = useNavigate();
   const subject = usePracticeSubject();
-  const home = practiceHome(subject);
+  const classLevel = usePracticeClass();
+  const home = practiceHome(subject, classLevel);
   const [chapterCode, setChapterCode] = useState('');
   const [counts, setCounts] = useState<PracticeCounts>(emptyCounts);
   const [error, setError] = useState('');
@@ -244,8 +253,9 @@ export function StudyPracticePreviewPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const subject = usePracticeSubject();
-  const home = practiceHome(subject);
-  const examPath = practiceExamPath(subject);
+  const classLevel = usePracticeClass();
+  const home = practiceHome(subject, classLevel);
+  const examPath = practiceExamPath(subject, classLevel);
   const stored = readPracticePaper(subject);
   const ids = stored?.ids ?? [];
   const paper = useQuery({
@@ -301,7 +311,8 @@ export function StudyPracticeAttemptPage() {
   const [params] = useSearchParams();
   const [hidePaper, setHidePaper] = useState(false);
   const subject = usePracticeSubject();
-  const home = practiceHome(subject);
+  const classLevel = usePracticeClass();
+  const home = practiceHome(subject, classLevel);
   const stored = readPracticePaper(subject);
   const ids = stored?.ids ?? [];
   const mode = params.get('mode') === 'exam' ? 'exam' : 'casual';
