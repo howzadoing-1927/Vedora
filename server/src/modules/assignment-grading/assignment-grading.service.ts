@@ -45,6 +45,30 @@ import {
 } from './grading-artifacts';
 import type { QuestionMappingItem } from './corrector.service';
 
+export function isTransientGradingFailureMessage(message: string): boolean {
+  const text = message.toLowerCase();
+  return (
+    text.includes('operation was aborted')
+    || text.includes('aborted')
+    || text.includes('timed out')
+    || text.includes('timeout')
+    || text.includes('fetch failed')
+    || text.includes('econnreset')
+    || text.includes('terminated')
+    || text.includes('503')
+    || text.includes('504')
+    || text.includes('429')
+    || text.includes('rate limit')
+    || text.includes('rate_limit')
+    || text.includes('too many requests')
+    || text.includes('marking llm rate limited')
+  );
+}
+
+export function isConnectionDroppedMessage(message: string): boolean {
+  return /fetch failed|econnreset|aborted|timed out|timeout|terminated/i.test(message);
+}
+
 @Injectable()
 export class AssignmentGradingService {
   private readonly logger = new Logger(AssignmentGradingService.name);
@@ -803,22 +827,8 @@ export class AssignmentGradingService {
   }
 
   private isTransientGradingError(error: unknown): boolean {
-    const message = (error instanceof Error ? error.message : String(error)).toLowerCase();
-    return (
-      message.includes('operation was aborted')
-      || message.includes('aborted')
-      || message.includes('timed out')
-      || message.includes('timeout')
-      || message.includes('fetch failed')
-      || message.includes('econnreset')
-      || message.includes('503')
-      || message.includes('504')
-      || message.includes('429')
-      || message.includes('rate limit')
-      || message.includes('rate_limit')
-      || message.includes('too many requests')
-      || message.includes('marking llm rate limited')
-    );
+    const message = error instanceof Error ? error.message : String(error);
+    return isTransientGradingFailureMessage(message);
   }
 
   private async loadReferenceImages(
@@ -858,9 +868,7 @@ export class AssignmentGradingService {
         }
         const message = error instanceof Error ? error.message : String(error);
         const rateLimited = /rate limit|rate_limit|too many requests|429/i.test(message);
-        const connectionDropped = /fetch failed|econnreset|aborted|timed out|timeout/i.test(
-          message,
-        );
+        const connectionDropped = isConnectionDroppedMessage(message);
         // Long cool-down between full pipeline retries — in-request LLM backoff
         // is intentionally short so the HTTP call does not get aborted.
         const delayMs = rateLimited || connectionDropped ? 90_000 : 5_000;

@@ -103,6 +103,23 @@ describe('grading-progress.util', () => {
     expect(progress.label).toBe('Reading your answer sheet (OCR)… 16s');
   });
 
+  it('does not let a marking heartbeat replace the question count', () => {
+    const progress = gradingProgressFromCorrectorEvent(
+      {
+        node: 'mark',
+        label: 'AI marking question 37 of 38…',
+        markedCount: 37,
+        totalCount: 38,
+        startedAt: new Date().toISOString(),
+      },
+      { type: 'heartbeat', node: 'mark_answers', stage: 'AI marking 38 question(s)…' },
+      38,
+    );
+    expect(progress.node).toBe('mark');
+    expect(progress.markedCount).toBe(37);
+    expect(progress.label).toBe('AI marking question 37 of 38…');
+  });
+
   it('keeps failure highlight on the stage that was running', () => {
     expect(
       stageIndexFromProgress(

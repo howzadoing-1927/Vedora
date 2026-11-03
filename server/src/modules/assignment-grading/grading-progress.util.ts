@@ -77,6 +77,9 @@ export function gradingProgressFromCorrectorEvent(
   }
 
   if (event.type === 'heartbeat' && typeof event.stage === 'string') {
+    if (current.node === 'mark' && (current.markedCount ?? 0) > 0) {
+      return current;
+    }
     return { ...current, label: event.stage };
   }
 

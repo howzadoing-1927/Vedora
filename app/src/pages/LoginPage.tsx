@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AuthLanding, AuthLoadingScreen } from '../components/auth/AuthLanding';
-import { getHomePathForRole, useAuth } from '../context/AuthContext';
+import { homePathForUser, useAuth } from '../context/AuthContext';
 import { tokens } from '../lib/api';
 import { captureSchoolOnboardingFromSearch, isSchoolOnboardingEnabled } from '../lib/onboarding-mode';
 import '../styles/auth.css';
@@ -14,7 +14,7 @@ export default function LoginPage() {
   const onboardingPath = isSchoolOnboardingEnabled() ? '/onboarding?mode=school' : '/onboarding';
 
   useEffect(() => {
-    if (ready && user) navigate(getHomePathForRole(user.role), { replace: true });
+    if (ready && user) navigate(homePathForUser(user), { replace: true });
   }, [ready, user, navigate]);
 
   if (!ready || (!user && tokens.get())) return <AuthLoadingScreen />;

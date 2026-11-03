@@ -16,7 +16,7 @@ import {
   VedoraTextLink,
 } from '../components/auth/AuthGate';
 import { clearPendingDraft, loadPendingDraft, savePendingDraft, type OnboardingRole } from '../components/auth/onboarding-draft';
-import { getHomePathForRole, useAuth } from '../context/AuthContext';
+import { homePathForUser, useAuth } from '../context/AuthContext';
 import { get, patch, post, tokens } from '../lib/api';
 import { buildIdentifierPayload, maskIdentifier } from '../lib/auth-identifier';
 import { track } from '../lib/analytics';
@@ -163,7 +163,7 @@ export default function OnboardingPage() {
       if (!active) return;
 
       if (session?.completedAt) {
-        navigate(getHomePathForRole(user.role), { replace: true });
+        navigate(homePathForUser(user), { replace: true });
         return;
       }
 

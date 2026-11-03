@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, ReactNode 
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { post, tokens, get, AUTH_REQUEST_TIMEOUT_MS, startImpersonation, stopImpersonation, isImpersonating, isUnauthorizedSessionError } from '../lib/api';
+import { isTrialAccount } from '../lib/trial-account';
 import type { AuthIdentifierPayload } from '../lib/auth-identifier';
 import { setSessionExpiredHandler } from '../lib/auth-session';
 import type { Me } from '../lib/queries';
@@ -51,6 +52,11 @@ export function getHomePathForRole(role?: Me['role']) {
   if (role === 'TEACHER') return TEACHER_HOME;
   if (role === 'PRINCIPAL') return PRINCIPAL_HOME;
   return APP_HOME;
+}
+
+export function homePathForUser(user?: { role?: Me['role']; email?: string | null } | null) {
+  if (isTrialAccount(user?.email)) return '/app/trial';
+  return getHomePathForRole(user?.role);
 }
 
 function getJwtExpiryMs(token: string): number | null {
@@ -193,7 +199,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
     const me = await establishSession(t.accessToken, t.refreshToken);
     track('auth.login', { method: 'password', channel: identifier.phone ? 'phone' : 'email' });
-    navigate(getHomePathForRole(me.role), { replace: true });
+    navigate(homePathForUser(me), { replace: true });
   };
 
   const loginWithOtp = async (identifier: AuthIdentifierPayload, code: string) => {
@@ -204,7 +210,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
     const me = await establishSession(t.accessToken, t.refreshToken);
     track('auth.login', { method: 'otp', channel: identifier.phone ? 'phone' : 'email' });
-    navigate(getHomePathForRole(me.role), { replace: true });
+    navigate(homePathForUser(me), { replace: true });
   };
 
   const loginWithGoogle = async (idToken: string): Promise<GoogleLoginResult> => {
@@ -222,7 +228,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return {
       onboardingRequired: t.onboardingRequired,
       isNewUser: t.isNewUser,
-      homePath: getHomePathForRole(me.role),
+      homePath: homePathForUser(me),
     };
   };
 
@@ -249,7 +255,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const me = await get<Me>('/users/me', undefined, { timeout: AUTH_REQUEST_TIMEOUT_MS });
     setUser(me);
-    navigate(restored.returnPath || getHomePathForRole(me.role), { replace: true });
+    navigate(restored.returnPath || homePathForUser(me), { replace: true });
   };
 
   const logout = async () => {
@@ -272,7 +278,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           password: DEMO_PASSWORD,
         });
         const me = await establishSession(t.accessToken, t.refreshToken);
-        navigate(getHomePathForRole(me.role), { replace: true });
+        navigate(homePathForUser(me), { replace: true });
         return;
       } catch { /* fall through */ }
     }

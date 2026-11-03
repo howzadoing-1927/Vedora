@@ -44,6 +44,28 @@ async def heartbeat_while(
         raise
 
 
+async def completed_with_heartbeat(
+    tasks: list[asyncio.Task[T]],
+    *,
+    message: str = "Still marking…",
+    interval: float = HEARTBEAT_INTERVAL_SECONDS,
+    node: str | None = "mark_answers",
+) -> AsyncIterator[str | T]:
+    """Yield task results, and a heartbeat whenever none finish within ``interval``."""
+    pending = set(tasks)
+    while pending:
+        done, pending = await asyncio.wait(
+            pending,
+            timeout=interval,
+            return_when=asyncio.FIRST_COMPLETED,
+        )
+        if not done:
+            yield emit_heartbeat(message, node=node)
+            continue
+        for task in done:
+            yield task.result()
+
+
 async def run_with_heartbeats(
     coro: Awaitable[T],
     *,
