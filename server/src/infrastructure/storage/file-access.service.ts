@@ -30,6 +30,31 @@ export class FileAccessService {
       )) return;
       return this.deny();
     }
+    if (parts[0] === 'teacher-classroom' && parts.length >= 4 && parts[2] === 'paper') {
+      const classId = parts[1];
+      const room = await this.prisma.teacherClass.findUnique({ where: { id: classId } });
+      if (!room || room.archivedAt) return this.deny();
+      const published = await this.prisma.classAssignment.findFirst({
+        where: {
+          classId,
+          status: { in: ['PUBLISHED', 'CLOSED'] },
+          OR: [
+            { fileUrl: `/uploads/${key}` },
+            { worksheetDraft: { uploadedFileUrl: `/uploads/${key}` } },
+          ],
+        },
+        select: { id: true },
+      });
+      if (!published) return this.deny();
+      if ((user.role === 'TEACHER' && room.teacherId === userId) ||
+        (user.role === 'PRINCIPAL' && user.tenantId && room.tenantId === user.tenantId)) return;
+      const enrollment = await this.prisma.classEnrollment.findFirst({
+        where: { studentId: userId, classId, status: 'ACTIVE', archivedAt: null },
+        select: { id: true },
+      });
+      if (enrollment) return;
+      return this.deny();
+    }
     if (parts[0] === 'teacher-classroom' && parts.length >= 4 && parts[2] === 'worksheets') {
       const classId = parts[1];
       const room = await this.prisma.teacherClass.findUnique({ where: { id: classId } });

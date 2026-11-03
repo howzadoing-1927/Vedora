@@ -25,6 +25,12 @@ describe('private file access', () => {
     prisma.classAssignment.findFirst.mockResolvedValue(null);
     await expect(access.assertRead('alice', 'teacher-classroom/class/worksheets/draft/assets/a.png')).rejects.toBeInstanceOf(NotFoundException);
   });
+  it('allows the class teacher to open a published question paper', async () => {
+    prisma.user.findUnique.mockResolvedValue({ role: 'TEACHER', emailVerifiedAt: new Date() });
+    prisma.teacherClass.findUnique.mockResolvedValue({ teacherId: 'alice', archivedAt: null });
+    prisma.classAssignment.findFirst.mockResolvedValue({ id: 'assignment' });
+    await expect(access.assertRead('alice', 'teacher-classroom/class/paper/test.pdf')).resolves.toBeUndefined();
+  });
   it('allows published material for an enrolled student', async () => {
     prisma.teacherClass.findUnique.mockResolvedValue({ teacherId: 'teacher' });
     prisma.classEnrollment.findFirst.mockResolvedValue({ id: 'enrollment' });
