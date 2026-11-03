@@ -1,5 +1,5 @@
-export const TRIAL_EMAIL = 'tarunsir@menonvedora.com';
+const TRIAL_EMAILS = ['tarunsir@menonvedora.com', 'prakhar@menonvedora.com'];
 
 export function isTrialAccount(email?: string | null) {
-  return (email ?? '').trim().toLowerCase() === TRIAL_EMAIL;
+  return TRIAL_EMAILS.includes((email ?? '').trim().toLowerCase());
 }
